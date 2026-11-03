@@ -1,0 +1,86 @@
+export interface ProblemDetailsInvalidParam {
+  name: string;
+  reason: string;
+}
+
+export interface ProblemDetailsResponse {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+  detail: string;
+  instance: string;
+  invalidParams?: ProblemDetailsInvalidParam[];
+  timestamp: string;
+}
+
+export class DomainHttpException extends Error {
+  public readonly status: number;
+  public readonly code: string;
+  public readonly type: string;
+  public readonly detail: string;
+  public readonly invalidParams?: ProblemDetailsInvalidParam[];
+
+  constructor(params: {
+    status: number;
+    code: string;
+    title: string;
+    detail: string;
+    type?: string;
+    invalidParams?: ProblemDetailsInvalidParam[];
+  }) {
+    super(params.detail);
+    this.name = "DomainHttpException";
+    this.status = params.status;
+    this.code = params.code;
+    this.type = params.type || `https://troki.app/errors/${params.code.toLowerCase().replace(/_/g, "-")}`;
+    this.detail = params.detail;
+    this.invalidParams = params.invalidParams;
+  }
+
+  public toProblemDetails(instance: string): ProblemDetailsResponse {
+    return {
+      type: this.type,
+      title: this.message,
+      status: this.status,
+      code: this.code,
+      detail: this.detail,
+      instance,
+      invalidParams: this.invalidParams,
+      timestamp: new Date().toISOString(),
+    };
+  }
+}
+
+export class InsufficientBalanceException extends DomainHttpException {
+  constructor(available: number, required: number) {
+    super({
+      status: 422,
+      code: "ERR_INSUFFICIENT_FUNDS",
+      title: "Saldo de Trokilines Insuficiente",
+      detail: `La operación requiere ${required} TL, pero tu saldo disponible actual es de ${available} TL.`,
+    });
+  }
+}
+
+export class EntityNotFoundException extends DomainHttpException {
+  constructor(entityName: string, id: string) {
+    super({
+      status: 404,
+      code: "ERR_NOT_FOUND",
+      title: `${entityName} no encontrado`,
+      detail: `No se encontró ${entityName} con el identificador ${id}.`,
+    });
+  }
+}
+
+export class InvalidOperationException extends DomainHttpException {
+  constructor(code: string, detail: string) {
+    super({
+      status: 422,
+      code,
+      title: "Operación no permitida",
+      detail,
+    });
+  }
+}
