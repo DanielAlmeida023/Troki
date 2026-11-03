@@ -20,7 +20,7 @@ export class ProcessExpiredEscrowsUseCase {
     const expiredIds: string[] = [];
 
     for (const escrow of expiredList) {
-      escrow.updateStatus(EscrowStatus.EXPIRED_72H);
+      escrow.updateStatus(EscrowStatus.EXPIRED);
 
       // Refund locked funds
       if (escrow.totalAmountTL > 0) {

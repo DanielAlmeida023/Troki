@@ -27,6 +27,9 @@ export class RequestItemEscrowUseCase {
 
   public async execute(dto: RequestItemEscrowDTO): Promise<EscrowCreationResult> {
     return await this.lockManager.acquire(`item_lock_${dto.itemId}`, async () => {
+      if (!this.itemStockReader.getItemDetails) {
+        throw new InvalidOperationException("ERR_ITEM_DETAILS_UNAVAILABLE", "Lector de inventario no disponible.");
+      }
       const item = await this.itemStockReader.getItemDetails(dto.itemId);
       if (!item) {
         throw new EntityNotFoundException("Artículo de catálogo", dto.itemId);

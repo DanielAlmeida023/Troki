@@ -69,7 +69,7 @@ export class EscrowContract {
       [EscrowStatus.LOCKED_72H]: [
         EscrowStatus.MEETING_SCHEDULED,
         EscrowStatus.CANCELLED_FREE,
-        EscrowStatus.EXPIRED_72H,
+        EscrowStatus.EXPIRED,
         EscrowStatus.DISPUTED,
       ],
       [EscrowStatus.MEETING_SCHEDULED]: [
@@ -78,7 +78,7 @@ export class EscrowContract {
         EscrowStatus.CANCELLED_FREE,
         EscrowStatus.CANCELLED_LATE,
         EscrowStatus.CANCELLED_NO_SHOW,
-        EscrowStatus.EXPIRED_72H,
+        EscrowStatus.EXPIRED,
         EscrowStatus.DISPUTED,
       ],
       [EscrowStatus.CHECKED_IN_ONE]: [
@@ -95,7 +95,7 @@ export class EscrowContract {
       [EscrowStatus.CANCELLED_FREE]: [],
       [EscrowStatus.CANCELLED_LATE]: [],
       [EscrowStatus.CANCELLED_NO_SHOW]: [],
-      [EscrowStatus.EXPIRED_72H]: [],
+      [EscrowStatus.EXPIRED]: [],
       [EscrowStatus.REJECTED_PHYSICAL]: [],
       [EscrowStatus.DISPUTED]: [
         EscrowStatus.COMPLETED,

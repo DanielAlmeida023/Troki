@@ -7,11 +7,15 @@ node_modules/
 dist/
 build/
 out/
+.next/
+next-env.d.ts
 *.tsbuildinfo
 
 # Cobertura y reportes de tests
 coverage/
 *.lcov
+test-results/
+.local/
 
 # Variables de entorno y secretos
 .env

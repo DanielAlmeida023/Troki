@@ -17,6 +17,6 @@ export class CatalogController {
   }
 
   public async search(query: unknown) {
-    return await this.catalogRepo.search(query as any);
+    return await this.catalogRepo.search(query as Parameters<ICatalogRepository['search']>[0]);
   }
 }

@@ -1,21 +1,25 @@
-import { defineConfig } from "vitest/config";
-import path from "node:path";
+import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
   test: {
-    globals: true,
-    environment: "node",
-    include: ["tests/**/*.test.ts"],
+    include: [
+      'tests/dev1/**/*.test.ts',
+      'tests/dev2/**/*.test.ts',
+      'tests/integration/**/*.test.ts',
+    ],
+    testTimeout: 20000,
+    hookTimeout: 60000,
+    fileParallelism: false,
     coverage: {
-      provider: "v8",
-      reporter: ["text", "json", "html"],
-    },
-  },
-  resolve: {
-    alias: {
-      "@/shared": path.resolve(import.meta.dirname, "./src/shared"),
-      "@/modules": path.resolve(import.meta.dirname, "./src/modules"),
-      "@/core": path.resolve(import.meta.dirname, "./src/core"),
+      provider: 'v8',
+      include: [
+        'src/modules/**/*.ts',
+        'src/shared/contracts/marketplace-specifications.ts',
+        'src/shared/value-objects.ts',
+      ],
+      exclude: ['src/modules/**/*.routes.ts', 'src/modules/**/infrastructure/**'],
+      reporter: ['text', 'json-summary', 'html'],
+      thresholds: { lines: 80, branches: 75, functions: 80, statements: 80 },
     },
   },
 });

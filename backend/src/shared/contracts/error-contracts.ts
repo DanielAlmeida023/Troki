@@ -1,22 +1,42 @@
+export class AppError extends Error {
+  constructor(
+    public readonly status: number,
+    public readonly code: string,
+    message: string,
+  ) {
+    super(message);
+    this.name = 'AppError';
+  }
+}
+
+export function invariant(
+  condition: unknown,
+  status: number,
+  code: string,
+  detail: string,
+): asserts condition {
+  if (!condition) throw new AppError(status, code, detail);
+}
+
 export interface ProblemDetailsInvalidParam {
   name: string;
   reason: string;
 }
 
-export interface ProblemDetailsResponse {
+export interface ProblemDetails {
   type: string;
   title: string;
   status: number;
-  code: string;
   detail: string;
   instance: string;
+  code: string;
   invalidParams?: ProblemDetailsInvalidParam[];
-  timestamp: string;
+  timestamp?: string;
 }
 
-export class DomainHttpException extends Error {
-  public readonly status: number;
-  public readonly code: string;
+export type ProblemDetailsResponse = ProblemDetails;
+
+export class DomainHttpException extends AppError {
   public readonly type: string;
   public readonly detail: string;
   public readonly invalidParams?: ProblemDetailsInvalidParam[];
@@ -29,16 +49,14 @@ export class DomainHttpException extends Error {
     type?: string;
     invalidParams?: ProblemDetailsInvalidParam[];
   }) {
-    super(params.detail);
-    this.name = "DomainHttpException";
-    this.status = params.status;
-    this.code = params.code;
-    this.type = params.type || `https://troki.app/errors/${params.code.toLowerCase().replace(/_/g, "-")}`;
+    super(params.status, params.code, params.detail);
+    this.name = 'DomainHttpException';
+    this.type = params.type || `https://troki.app/errors/${params.code.toLowerCase().replace(/_/g, '-')}`;
     this.detail = params.detail;
     this.invalidParams = params.invalidParams;
   }
 
-  public toProblemDetails(instance: string): ProblemDetailsResponse {
+  public toProblemDetails(instance: string): ProblemDetails {
     return {
       type: this.type,
       title: this.message,
@@ -56,8 +74,8 @@ export class InsufficientBalanceException extends DomainHttpException {
   constructor(available: number, required: number) {
     super({
       status: 422,
-      code: "ERR_INSUFFICIENT_FUNDS",
-      title: "Saldo de Trokilines Insuficiente",
+      code: 'ERR_INSUFFICIENT_FUNDS',
+      title: 'Saldo de Trokilines Insuficiente',
       detail: `La operación requiere ${required} TL, pero tu saldo disponible actual es de ${available} TL.`,
     });
   }
@@ -67,7 +85,7 @@ export class EntityNotFoundException extends DomainHttpException {
   constructor(entityName: string, id: string) {
     super({
       status: 404,
-      code: "ERR_NOT_FOUND",
+      code: 'ERR_NOT_FOUND',
       title: `${entityName} no encontrado`,
       detail: `No se encontró ${entityName} con el identificador ${id}.`,
     });
@@ -79,7 +97,7 @@ export class InvalidOperationException extends DomainHttpException {
     super({
       status: 422,
       code,
-      title: "Operación no permitida",
+      title: 'Operación no permitida',
       detail,
     });
   }

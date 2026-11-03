@@ -22,7 +22,7 @@ describe("M6: WAL - Trokilines Ledger & Wallet Service", () => {
     expect(wallet.balanceLocked).toBe(0);
     expect(wallet.totalBalance).toBe(50);
     expect(wallet.recentTransactions.length).toBe(1);
-    expect(wallet.recentTransactions[0].type).toBe("SEED_BONUS");
+    expect(wallet.recentTransactions[0]!.type).toBe("SEED_BONUS");
   });
 
   it("should reject double claiming seed bonus (idempotency)", async () => {
@@ -47,7 +47,7 @@ describe("M6: WAL - Trokilines Ledger & Wallet Service", () => {
 
     // Lock 20 TL
     await container.walletService.lockEscrowFunds(testUserId, escrowId, 20);
-    let balance = await container.walletService.getAvailableBalance(testUserId);
+    const balance = await container.walletService.getAvailableBalance(testUserId);
     expect(balance.availableTL).toBe(30);
     expect(balance.lockedTL).toBe(20);
     expect(balance.totalTL).toBe(50);
@@ -78,15 +78,16 @@ describe("M6: WAL - Trokilines Ledger & Wallet Service", () => {
     const history = await container.ledgerRepo.findByWalletId(wallet!.id);
     expect(history.length).toBe(3);
 
+    const first = history[0]!;
     const tamperedEntry = new LedgerEntry({
-      id: history[0].id,
-      walletId: history[0].walletId,
-      transactionType: history[0].transactionType,
+      id: first.id,
+      walletId: first.walletId,
+      transactionType: first.transactionType,
       amount: 99999, // tampered amount
-      balanceAfter: history[0].balanceAfter,
-      previousHash: history[0].previousHash,
-      timestamp: history[0].timestamp,
-      currentHash: history[0].currentHash, // hash no longer matches data
+      balanceAfter: first.balanceAfter,
+      previousHash: first.previousHash,
+      timestamp: first.timestamp,
+      currentHash: first.currentHash, // hash no longer matches data
     });
 
     expect(tamperedEntry.verifyIntegrity()).toBe(false);

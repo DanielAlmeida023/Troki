@@ -6,7 +6,6 @@ import { LedgerEntry, LedgerTransactionType } from "../domain/LedgerEntry.js";
 import { Trokilines } from "../domain/Trokilines.js";
 import { IUnitOfWork } from "../../../shared/db/unit-of-work.js";
 import { IWalletServiceContract } from "../../../shared/contracts/exchange-contracts.js";
-import { EntityNotFoundException } from "../../../shared/contracts/error-contracts.js";
 
 export class TrokilinesLedgerService implements IWalletServiceContract {
   constructor(
@@ -63,8 +62,15 @@ export class TrokilinesLedgerService implements IWalletServiceContract {
     };
   }
 
+  private async executeInTx<T>(fn: () => Promise<T>): Promise<T> {
+    if (this.uow.runInTransaction) {
+      return await this.uow.runInTransaction(fn);
+    }
+    return await this.uow.run({ system: true }, async () => await fn());
+  }
+
   public async lockEscrowFunds(buyerId: string, escrowId: string, amountTL: number): Promise<void> {
-    await this.uow.runInTransaction(async () => {
+    await this.executeInTx(async () => {
       const wallet = await this.getOrCreateWallet(buyerId);
       wallet.lockFunds(Trokilines.of(amountTL));
 
@@ -74,7 +80,7 @@ export class TrokilinesLedgerService implements IWalletServiceContract {
   }
 
   public async unlockEscrowFunds(buyerId: string, escrowId: string, amountTL: number): Promise<void> {
-    await this.uow.runInTransaction(async () => {
+    await this.executeInTx(async () => {
       const wallet = await this.getOrCreateWallet(buyerId);
       wallet.unlockFunds(Trokilines.of(amountTL));
 
@@ -90,7 +96,7 @@ export class TrokilinesLedgerService implements IWalletServiceContract {
     amountTL: number,
     isSafePoint = false
   ): Promise<void> {
-    await this.uow.runInTransaction(async () => {
+    await this.executeInTx(async () => {
       const buyerWallet = await this.getOrCreateWallet(buyerId);
       const sellerWallet = await this.getOrCreateWallet(sellerId);
 
@@ -125,7 +131,7 @@ export class TrokilinesLedgerService implements IWalletServiceContract {
     type: "GHOSTING_FINE" | "LATE_CANCEL_FINE",
     referenceId: string
   ): Promise<void> {
-    await this.uow.runInTransaction(async () => {
+    await this.executeInTx(async () => {
       const wallet = await this.getOrCreateWallet(userId);
       wallet.applyPenalty(Trokilines.of(amountTL));
 
@@ -135,7 +141,7 @@ export class TrokilinesLedgerService implements IWalletServiceContract {
   }
 
   public async applyCompensation(userId: string, amountTL: number, referenceId: string): Promise<void> {
-    await this.uow.runInTransaction(async () => {
+    await this.executeInTx(async () => {
       const wallet = await this.getOrCreateWallet(userId);
       wallet.creditAvailable(Trokilines.of(amountTL));
 

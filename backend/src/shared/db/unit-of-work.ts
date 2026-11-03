@@ -2,8 +2,21 @@
  * Unit of Work & Concurrency Primitives for Troki Backend
  */
 
+export interface SqlClient {
+  query<T extends object = Record<string, unknown>>(
+    sql: string,
+    values?: unknown[],
+  ): Promise<{ rows: T[]; rowCount: number | null }>;
+}
+
+export interface Actor {
+  userId?: string;
+  system?: boolean;
+}
+
 export interface IUnitOfWork {
-  runInTransaction<T>(fn: () => Promise<T>): Promise<T>;
+  run<T>(actor: Actor, work: (tx: SqlClient) => Promise<T>): Promise<T>;
+  runInTransaction?<T>(fn: () => Promise<T>): Promise<T>;
 }
 
 /**
@@ -43,8 +56,16 @@ export class InMemoryUnitOfWork implements IUnitOfWork {
     this.lockManager = lockManager ?? new AsyncLockManager();
   }
 
+  public async run<T>(_actor: Actor, work: (tx: SqlClient) => Promise<T>): Promise<T> {
+    const mockTx: SqlClient = {
+      async query<R extends object = Record<string, unknown>>() {
+        return { rows: [] as R[], rowCount: 0 };
+      },
+    };
+    return await work(mockTx);
+  }
+
   public async runInTransaction<T>(fn: () => Promise<T>): Promise<T> {
-    // In-memory atomic transaction simulation
     return await fn();
   }
 

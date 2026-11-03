@@ -13,7 +13,11 @@ export class CreditSeedBonusUseCase {
   ) {}
 
   public async execute(userId: string): Promise<{ walletId: string; balance: number; message: string }> {
-    return await this.uow.runInTransaction(async () => {
+    const runTx = this.uow.runInTransaction
+      ? <T>(fn: () => Promise<T>) => this.uow.runInTransaction!(fn)
+      : <T>(fn: () => Promise<T>) => this.uow.run({ system: true }, async () => await fn());
+
+    return await runTx(async () => {
       let wallet = await this.walletRepo.findByUserId(userId);
       const now = new Date().toISOString();
 

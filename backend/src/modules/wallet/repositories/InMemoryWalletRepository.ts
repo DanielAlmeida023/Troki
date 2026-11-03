@@ -28,7 +28,7 @@ export class InMemoryWalletRepository implements IWalletRepository {
   }
 
   public clear(): void {
-    this.wallets.clear;
+    this.wallets.clear();
     this.userIndex.clear();
   }
 }
@@ -50,7 +50,7 @@ export class InMemoryLedgerRepository implements ILedgerRepository {
   public async getLatestEntry(walletId: string): Promise<LedgerEntry | null> {
     const walletEntries = this.entries.filter((e) => e.walletId === walletId);
     if (walletEntries.length === 0) return null;
-    return walletEntries[walletEntries.length - 1];
+    return walletEntries[walletEntries.length - 1] ?? null;
   }
 
   public async verifyChainIntegrity(walletId: string): Promise<{ isValid: boolean; brokenAtId?: string }> {

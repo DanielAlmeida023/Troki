@@ -47,7 +47,7 @@ export class Ed25519QRSigner {
     let result = "TRK-";
     const bytes = crypto.randomBytes(3);
     for (let i = 0; i < 3; i++) {
-      result += chars[bytes[i] % chars.length];
+      result += chars[bytes[i]! % chars.length];
     }
     return result;
   }
@@ -109,7 +109,8 @@ export class Ed25519QRSigner {
       });
     }
 
-    const [payloadBase64, signatureBase64] = parts;
+    const payloadBase64 = parts[0]!;
+    const signatureBase64 = parts[1]!;
     const payloadBuf = Buffer.from(payloadBase64, "utf-8");
     const signature = Buffer.from(signatureBase64, "base64url");
 

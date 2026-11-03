@@ -47,7 +47,7 @@ export class ResolveDisputeUseCase {
     report.resolve(dto.resolution as DisputeStatus, dto.notes);
     await this.govRepo.saveReport(report);
 
-    let nextEscrowStatus = escrow.getStatus();
+    let nextEscrowStatus: EscrowStatus;
 
     if (dto.resolution === "RESOLVED_REFUND") {
       if (escrow.totalAmountTL > 0) {

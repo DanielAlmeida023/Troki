@@ -7,7 +7,6 @@ import {
   AttireColorEnum,
   AttireUpperEnum,
   PredefinedMeetingStatus,
-  EscrowStatus,
 } from "../../../shared/contracts/exchange-contracts.js";
 import {
   EntityNotFoundException,

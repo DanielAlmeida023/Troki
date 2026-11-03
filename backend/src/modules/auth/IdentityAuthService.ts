@@ -1,0 +1,126 @@
+import { createHash, randomBytes } from 'node:crypto';
+import type { Clock } from '../../shared/clock.js';
+import { invariant } from '../../shared/contracts/error-contracts.js';
+import type { IUnitOfWork, SqlClient } from '../../shared/db/unit-of-work.js';
+import type { IIdentityVerifier, User } from './domain/identity.js';
+import { isFreshman } from './domain/services/FreshmanDetector.js';
+export const hashSecret = (value: string): string =>
+  createHash('sha256').update(value).digest('hex');
+export class IdentityAuthService {
+  constructor(
+    private readonly db: IUnitOfWork,
+    private readonly identity: IIdentityVerifier,
+    private readonly clock: Clock,
+  ) {}
+  async challenge() {
+    const secret = randomBytes(32).toString('base64url');
+    const nonce = randomBytes(32).toString('base64url');
+    const expiresAt = new Date(this.clock.now().getTime() + 600000);
+    await this.db.run({ system: true }, async (tx) => {
+      await tx.query('DELETE FROM auth_challenges WHERE expires_at <= $1', [this.clock.now()]);
+      await tx.query('INSERT INTO auth_challenges(secret_hash,nonce,expires_at) VALUES($1,$2,$3)', [
+        hashSecret(secret),
+        nonce,
+        expiresAt,
+      ]);
+    });
+    return { secret, nonce, expiresAt };
+  }
+  async callback(idToken: string, secret: string) {
+    const challenge = await this.db.run(
+      { system: true },
+      async (tx) =>
+        (
+          await tx.query<{ nonce: string }>(
+            'SELECT nonce FROM auth_challenges WHERE secret_hash=$1 AND expires_at>$2',
+            [hashSecret(secret), this.clock.now()],
+          )
+        ).rows[0],
+    );
+    invariant(
+      challenge,
+      401,
+      'INVALID_AUTH_CHALLENGE',
+      'El desafío de autenticación no existe o caducó.',
+    );
+    const profile = await this.identity.verify(idToken, challenge.nonce);
+    const token = randomBytes(32).toString('base64url');
+    const now = this.clock.now();
+    invariant(
+      profile.expiresAt === undefined ||
+        (Number.isFinite(profile.expiresAt.getTime()) && profile.expiresAt > now),
+      401,
+      'INVALID_ID_TOKEN',
+      'La credencial del proveedor ha caducado.',
+    );
+    const expiresAt = new Date(
+      Math.min(now.getTime() + 7 * 86400000, profile.expiresAt?.getTime() ?? Infinity),
+    );
+    const user = await this.db.run({ system: true }, async (tx) => {
+      const consumed = await tx.query(
+        'DELETE FROM auth_challenges WHERE secret_hash=$1 AND expires_at>$2 RETURNING id',
+        [hashSecret(secret), this.clock.now()],
+      );
+      invariant(
+        consumed.rowCount === 1,
+        401,
+        'REPLAYED_AUTH_CHALLENGE',
+        'Desafío de autenticación ya utilizado.',
+      );
+      const result = await tx.query<User>(
+        `INSERT INTO users(google_sub,email,full_name,is_freshman) VALUES($1,$2,$3,$4)
+        ON CONFLICT(google_sub) DO UPDATE SET email=excluded.email,full_name=excluded.full_name,is_freshman=excluded.is_freshman,updated_at=$5
+        RETURNING id,email,full_name,is_freshman,role`,
+        [
+          profile.sub,
+          profile.email,
+          profile.name,
+          isFreshman(profile.email, this.clock.now()),
+          this.clock.now(),
+        ],
+      );
+      const found = result.rows[0]!;
+      await tx.query(
+        'INSERT INTO sessions(token_hash,user_id,expires_at,oidc_token_hash,oidc_expires_at) VALUES($1,$2,$3,$4,$5)',
+        [
+          hashSecret(token),
+          found.id,
+          expiresAt,
+          profile.expiresAt ? hashSecret(idToken) : null,
+          profile.expiresAt ?? null,
+        ],
+      );
+      return found;
+    });
+    return { token, user, expiresAt };
+  }
+  async authenticate(token: string): Promise<User> {
+    const user = await this.db.run(
+      { system: true },
+      async (tx) =>
+        (
+          await tx.query<User>(
+            `SELECT u.id,u.email,u.full_name,u.is_freshman,u.role FROM sessions s JOIN users u ON u.id=s.user_id WHERE (s.token_hash=$1 OR (s.oidc_token_hash=$1 AND s.oidc_expires_at>$2)) AND s.expires_at>$2`,
+            [hashSecret(token), this.clock.now()],
+          )
+        ).rows[0],
+    );
+    invariant(user, 401, 'UNAUTHENTICATED', 'La sesión no es válida.');
+    // Eligibility follows the current Lima academic year even for an existing session.
+    return { ...user, is_freshman: isFreshman(user.email, this.clock.now()) };
+  }
+  async logout(token: string): Promise<void> {
+    await this.db.run({ system: true }, async (tx) => {
+      await tx.query('DELETE FROM sessions WHERE token_hash=$1 OR oidc_token_hash=$1', [
+        hashSecret(token),
+      ]);
+    });
+  }
+  async isFreshmanInTransaction(tx: SqlClient, userId: string): Promise<boolean> {
+    const user = (
+      await tx.query<{ email: string }>('SELECT email FROM users WHERE id=$1', [userId])
+    ).rows[0];
+    invariant(user, 401, 'UNAUTHENTICATED', 'La identidad no existe.');
+    return isFreshman(user.email, this.clock.now());
+  }
+}

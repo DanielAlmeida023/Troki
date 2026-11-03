@@ -1,0 +1,89 @@
+import { z } from 'zod';
+import {
+  boundedBody,
+  currentUser,
+  json,
+  mutationUser,
+  readJson,
+  type HttpContext,
+} from '../../http/context.js';
+import { AppError, invariant } from '../../shared/contracts/error-contracts.js';
+import { createItemSchema, patchItemSchema } from '../../shared/contracts/marketplace-contracts.js';
+export async function catalogRoute(
+  req: Request,
+  ctx: HttpContext,
+  path: string,
+): Promise<Response | undefined> {
+  if (path === 'images' && req.method === 'POST') {
+    const user = await mutationUser(ctx, req);
+    const type = req.headers.get('content-type');
+    invariant(
+      type?.startsWith('multipart/form-data;'),
+      415,
+      'UNSUPPORTED_MEDIA_TYPE',
+      'Se requiere multipart/form-data.',
+    );
+    const body = await boundedBody(req, 4 * 1024 * 1024 + 16384);
+    let data: FormData;
+    try {
+      data = await new Response(new Uint8Array(body), {
+        headers: { 'content-type': type! },
+      }).formData();
+    } catch {
+      throw new AppError(400, 'INVALID_MULTIPART', 'Multipart inválido.');
+    }
+    const entries = [...data.entries()];
+    invariant(
+      entries.length === 1 && entries[0]?.[1] instanceof File,
+      422,
+      'PHOTO_REQUIRED',
+      'Envía exactamente una foto.',
+    );
+    const file = entries[0][1] as File;
+    invariant(
+      file.size <= 4 * 1024 * 1024,
+      413,
+      'IMAGE_TOO_LARGE',
+      'La foto no puede superar 4 MiB.',
+    );
+    return json(
+      await ctx.container.images.upload(user.id, Buffer.from(await file.arrayBuffer())),
+      201,
+    );
+  }
+  const image = /^images\/([^/]+)$/.exec(path);
+  if (image && req.method === 'GET') {
+    const id = z.uuid().parse(image[1]);
+    const user = await currentUser(ctx, req, false);
+    const result = await ctx.container.images.resolveRead(id, user?.id);
+    return 'signedUrl' in result
+      ? new Response(null, { status: 307, headers: { Location: result.signedUrl } })
+      : new Response(new Uint8Array(result.body), { headers: { 'Content-Type': 'image/webp' } });
+  }
+  if (path === '' && req.method === 'POST') {
+    const user = await mutationUser(ctx, req);
+    return json(
+      await ctx.container.catalog.create(user.id, createItemSchema.parse(await readJson(req))),
+      201,
+    );
+  }
+  const match = /^([^/]+)(\/pause)?$/.exec(path);
+  if (!match) return;
+  if (!['GET', 'PATCH', 'DELETE'].includes(req.method)) return;
+  const id = z.uuid().parse(match[1]);
+  if (!match[2] && req.method === 'GET') {
+    const user = await currentUser(ctx, req, false);
+    return json(await ctx.container.catalog.get(id, user?.id));
+  }
+  if (!match[2] && req.method === 'PATCH') {
+    const user = await mutationUser(ctx, req);
+    return json(
+      await ctx.container.catalog.patch(user.id, id, patchItemSchema.parse(await readJson(req))),
+    );
+  }
+  if (match[2] && req.method === 'DELETE') {
+    const user = await mutationUser(ctx, req);
+    await ctx.container.catalog.pause(user.id, id);
+    return new Response(null, { status: 204 });
+  }
+}

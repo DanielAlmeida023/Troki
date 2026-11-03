@@ -32,12 +32,12 @@ describe("M10: GAM - Impact Gamification & LCA Calculations", () => {
     const profile = UserImpactProfile.createDefault(testUserId);
 
     // 1st exchange -> NOVATO
-    let newBadges = profile.recordExchange(2.7, 1200, 0.8, false);
-    expect(newBadges.some((b) => b.id === BadgeId.NOVATO)).toBe(true);
+    const novatoBadges = profile.recordExchange(2.7, 1200, 0.8, false);
+    expect(novatoBadges.some((b) => b.id === BadgeId.NOVATO)).toBe(true);
 
     // 4 more exchanges (total 5) -> EXPLORADOR_CIRCULAR
     for (let i = 0; i < 4; i++) {
-      newBadges = profile.recordExchange(2.7, 1200, 0.8, false);
+      profile.recordExchange(2.7, 1200, 0.8, false);
     }
     expect(profile.totalExchanges).toBe(5);
     expect(profile.badges.has(BadgeId.EXPLORADOR_CIRCULAR)).toBe(true);

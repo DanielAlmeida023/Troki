@@ -44,7 +44,7 @@ export class StudentUser {
   } {
     const codeMatch = email.match(/^(\d{4})\d{4}@pucp\.edu\.pe$/i);
     if (codeMatch) {
-      const admissionYear = parseInt(codeMatch[1], 10);
+      const admissionYear = parseInt(codeMatch[1]!, 10);
       const isCachimbo = admissionYear === currentYear;
       return {
         category: isCachimbo ? StudentCategory.CACHIMBO : StudentCategory.REGULAR,
