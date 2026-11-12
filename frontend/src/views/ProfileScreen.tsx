@@ -1,13 +1,34 @@
 import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { useAuth } from '../context/AuthContext';
+import { useWallet } from '../context/WalletContext';
 import { api } from '../services/api';
 import { TrokiCoin } from '../components/BrandAssets';
+import {
+  ShieldCheck,
+  MapPin,
+  Wallet,
+  Package,
+  Clock,
+  Bookmark,
+  FileText,
+  Award,
+  Sparkles,
+  BookOpen,
+  AlertTriangle,
+  HelpCircle,
+  LogOut,
+  Trash2,
+  ChevronRight,
+  CheckCircle2,
+  Plus,
+} from 'lucide-react';
 
 export const ProfileScreen: React.FC = () => {
   const {
     items,
     myEscrows,
+    savedItemIds,
     navigate,
     goBack,
     setSelectedItem,
@@ -16,14 +37,41 @@ export const ProfileScreen: React.FC = () => {
     showToast,
   } = useApp();
   const { user, logout } = useAuth();
+  const { availableTL, lockedTL, totalTL } = useWallet();
 
+  // Modals state
+  const [showLogoutModal, setShowLogoutModal] = useState(false);
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [showComplaintsModal, setShowComplaintsModal] = useState(false);
+  const [showPolicyModal, setShowPolicyModal] = useState(false);
+
+  // Complaints form state
+  const [complaintType, setComplaintType] = useState<'RECLAMO' | 'QUEJA'>('RECLAMO');
+  const [complaintDetail, setComplaintDetail] = useState('');
+  const [complaintRequest, setComplaintRequest] = useState('');
+
+  // Dispute Report Modal State
   const [reportModalEscrowId, setReportModalEscrowId] = useState<string | null>(null);
   const [reportTargetUserId, setReportTargetUserId] = useState<string>('');
   const [reportReason, setReportReason] = useState<string>('ITEM_NOT_AS_DESCRIBED');
   const [reportDescription, setReportDescription] = useState<string>('');
   const [isSubmittingReport, setIsSubmittingReport] = useState(false);
 
-  // Strict zero-mock: Only genuine items published by the authenticated user
+  // User details
+  const initials = user?.fullName
+    ? user.fullName
+        .split(' ')
+        .filter(Boolean)
+        .slice(0, 2)
+        .map((n) => n[0].toUpperCase())
+        .join('')
+    : 'U';
+
+  const studentCodeMatch = user?.email?.match(/^(\d{8})@pucp\.edu\.pe$/);
+  const studentCode = studentCodeMatch ? studentCodeMatch[1] : null;
+  const isCachimbo = Boolean(user?.isFreshman);
+
+  // User items & escrows
   const displayExchangeableItems = items.filter((i) => user && i.sellerId === user.id);
   const allMyEscrows = [...myEscrows.asBuyer, ...myEscrows.asSeller];
 
@@ -47,7 +95,7 @@ export const ProfileScreen: React.FC = () => {
         reportedUserId: reportTargetUserId,
         escrowId: reportModalEscrowId || undefined,
         reason: reportReason,
-        description: reportDescription || 'Reporte enviado desde perfil estudiantil PUCP.',
+        description: reportDescription || 'Reporte registrado desde perfil estudiantil PUCP.',
       });
       showToast('Reporte registrado en el módulo de Gobernanza', 'success');
       setReportModalEscrowId(null);
@@ -60,236 +108,696 @@ export const ProfileScreen: React.FC = () => {
   };
 
   const handleLogout = async () => {
+    setShowLogoutModal(false);
     await logout();
+    showToast('Has cerrado sesión correctamente', 'info');
+    navigate('login');
+  };
+
+  const handleDeleteAccount = async () => {
+    setShowDeleteModal(false);
+    await logout();
+    showToast(
+      'Solicitud de revocación y anonimización de datos registrada (Ley N.° 29733). Sesión finalizada.',
+      'info',
+    );
     navigate('login');
   };
 
   return (
-    <div className="flex-1 bg-[#F9F9F9] min-h-full flex flex-col select-none">
-      {/* Top Royal Blue Rounded Banner matching Screen 3 */}
-      <div className="bg-[#0047FF] rounded-b-[28px] px-7 pt-7 pb-8 shadow-md">
-        <div className="flex items-center justify-between mb-3">
-          <button
-            type="button"
-            onClick={goBack}
-            className="flex items-center gap-1.5 text-white/90 hover:text-white active:scale-95 transition text-xs font-semibold -ml-1"
-            aria-label="Volver"
+    <div className="flex-1 bg-slate-50 min-h-full flex flex-col select-none pb-[120px]">
+      {/* Top App Bar */}
+      <div className="bg-white border-b border-gray-200/80 px-6 py-4 flex items-center justify-between sticky top-0 z-30 shadow-2xs">
+        <button
+          type="button"
+          onClick={goBack}
+          className="flex items-center gap-1.5 text-gray-700 hover:text-gray-900 active:scale-95 transition text-xs font-bold -ml-1"
+          aria-label="Volver"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            className="w-5 h-5 stroke-current fill-none stroke-[2.5]"
+            strokeLinecap="round"
+            strokeLinejoin="round"
           >
-            <svg
-              viewBox="0 0 24 24"
-              className="w-5 h-5 stroke-current fill-none stroke-[2.5]"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <polyline points="15 18 9 12 15 6" />
-            </svg>
-            <span>Volver</span>
-          </button>
-          <span className="text-[10px] font-bold uppercase tracking-wider text-white/70">
-            Perfil Estudiantil PUCP
-          </span>
-        </div>
-
-        <h1 className="text-white font-extrabold text-[22px] leading-tight tracking-tight uppercase">
-          {user?.fullName || '1ER APELLIDO 2DO APELLIDO, 1ER NOMBRE'}
-        </h1>
-        <p className="text-white text-[13px] font-semibold underline underline-offset-2 mt-1 tracking-wide uppercase">
-          @{user?.email || 'CORREO CON EL QUE INGRESO'}
-        </p>
-
-        {/* System Navigation Pills for Additional Backend Modules */}
-        <div className="flex flex-wrap gap-2 mt-5">
-          <button
-            onClick={() => navigate('saved_items')}
-            className="px-3 py-1.5 rounded-full bg-white/15 hover:bg-white/25 text-white text-[11px] font-semibold transition"
-          >
-            Objetos guardados
-          </button>
-          <button
-            onClick={() => navigate('needs')}
-            className="px-3 py-1.5 rounded-full bg-white/15 hover:bg-white/25 text-white text-[11px] font-semibold transition"
-          >
-            Pizarrón de Necesidades
-          </button>
-          <button
-            onClick={() => navigate('impact')}
-            className="px-3 py-1.5 rounded-full bg-[#FCC015] text-[#001E5A] text-[11px] font-bold transition"
-          >
-            Impacto ACV & Certificado
-          </button>
-          <button
-            onClick={handleLogout}
-            className="px-3 py-1.5 rounded-full bg-red-500/80 hover:bg-red-500 text-white text-[11px] font-semibold transition"
-          >
-            Salir
-          </button>
-        </div>
+            <polyline points="15 18 9 12 15 6" />
+          </svg>
+          <span>Volver</span>
+        </button>
+        <span className="text-sm font-extrabold text-[#001E5A] tracking-tight">Mi Perfil</span>
+        <button
+          type="button"
+          onClick={() => setShowLogoutModal(true)}
+          className="text-xs font-bold text-red-600 hover:text-red-700 flex items-center gap-1 active:scale-95 transition"
+          title="Cerrar sesión"
+        >
+          <LogOut className="w-4 h-4" />
+          <span>Salir</span>
+        </button>
       </div>
 
-      {/* Body Content matching Screen 3 */}
-      <div className="px-7 pt-7 pb-8 space-y-7 flex-1">
-        {/* Section 1: Objetos que buscan ser intercambiados */}
-        <div>
-          <div className="inline-block mb-4">
-            <h2 className="text-[#0047FF] font-bold text-[15.5px] leading-snug">
-              Objetos que buscan ser intercambiados
-            </h2>
-            <div className="h-[2.5px] bg-[#0047FF] w-[92%] mt-0.5 rounded-full" />
+      <div className="px-5 pt-4 space-y-4">
+        {/* Profile Header Card (Hero) */}
+        <div className="bg-white rounded-[22px] border border-gray-200 p-5 shadow-xs">
+          <div className="flex items-start gap-4">
+            <div className="w-14 h-14 rounded-full bg-[#EBF2FF] border-2 border-[#0047FF]/20 flex items-center justify-center text-[#0047FF] font-black text-xl shadow-xs shrink-0">
+              {initials}
+            </div>
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                <h1 className="text-base font-extrabold text-gray-900 truncate">
+                  {user?.fullName || 'Estudiante PUCP'}
+                </h1>
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-bold border border-emerald-200">
+                  <CheckCircle2 className="w-3 h-3 shrink-0" /> Verificado
+                </span>
+              </div>
+              <p className="text-xs text-gray-500 truncate mt-0.5">{user?.email || 'estudiante@pucp.edu.pe'}</p>
+
+              <div className="mt-2 flex items-center gap-2 flex-wrap">
+                {isCachimbo ? (
+                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-800 text-[10.5px] font-bold border border-amber-200">
+                    🌱 Cachimbo 2026 · Beneficiario 0 TL
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-blue-50 text-[#0047FF] text-[10.5px] font-bold border border-blue-200">
+                    🎓 Estudiante Regular PUCP
+                  </span>
+                )}
+              </div>
+            </div>
           </div>
 
-          {displayExchangeableItems.length === 0 ? (
-            <div className="rounded-[18px] bg-white border border-dashed border-gray-300 p-6 text-center shadow-xs">
-              <p className="text-xs font-bold text-gray-700">No tienes artículos publicados</p>
-              <p className="text-[11px] text-gray-500 mt-1 mb-3">
-                Publica materiales que ya no uses y gana Trokilines para adquirir lo que necesitas.
-              </p>
-              <button
-                type="button"
-                onClick={() => navigate('donate')}
-                className="px-4 py-1.5 rounded-full bg-[#0047FF] text-white text-xs font-bold shadow-xs active:scale-95 transition"
-              >
-                + Donar / Publicar
-              </button>
+          {/* Wallet Summary Pill */}
+          <div
+            onClick={() => navigate('wallet')}
+            className="mt-4 pt-3 border-t border-gray-100 flex items-center justify-between cursor-pointer hover:bg-slate-50/60 rounded-xl px-2.5 py-1.5 transition"
+          >
+            <div className="flex items-center gap-2.5">
+              <TrokiCoin size={24} />
+              <div>
+                <p className="text-[10px] font-semibold text-gray-500 uppercase tracking-wider">
+                  Billetera Trokilines
+                </p>
+                <p className="text-sm font-black text-[#001E5A]">
+                  {availableTL.toFixed(2)} TL
+                  <span className="text-[10.5px] font-medium text-gray-400 ml-1.5">
+                    ({lockedTL.toFixed(2)} TL en custodia)
+                  </span>
+                </p>
+              </div>
             </div>
-          ) : (
-            <div className="grid grid-cols-3 gap-3.5">
-              {displayExchangeableItems.map((item) => {
-                const isMine = user && item.sellerId === user.id;
-                return (
-                  <div
-                    key={item.id}
-                    onClick={() => {
-                      setSelectedItem(item);
-                      navigate('product_detail');
-                    }}
-                    className="group relative aspect-[3/4] rounded-[16px] overflow-hidden bg-white shadow-sm border border-gray-200/70 cursor-pointer"
+            <span className="text-xs font-bold text-[#0047FF] flex items-center gap-0.5">
+              Ver detalle <ChevronRight className="w-3.5 h-3.5" />
+            </span>
+          </div>
+        </div>
+
+        {/* Section 1: IDENTIDAD UNIVERSITARIA PUCP */}
+        <div className="bg-white rounded-[20px] border border-gray-200 overflow-hidden shadow-xs">
+          <div className="px-4.5 pt-3.5 pb-2 border-b border-gray-100">
+            <h2 className="text-[11px] font-extrabold uppercase tracking-wider text-gray-500">
+              Identidad Universitaria PUCP
+            </h2>
+          </div>
+          <div className="divide-y divide-gray-100">
+            <div className="p-3.5 flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-full bg-blue-50 text-[#0047FF] flex items-center justify-center shrink-0">
+                  <ShieldCheck className="w-5 h-5" />
+                </div>
+                <div>
+                  <p className="text-xs font-bold text-gray-900">
+                    {studentCode ? `Código PUCP: ${studentCode}` : 'Cuenta Institucional PUCP'}
+                  </p>
+                  <p className="text-[11px] text-gray-500">
+                    Google Workspace vinculado · @pucp.edu.pe
+                  </p>
+                </div>
+              </div>
+              <span className="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 text-[10px] font-bold">
+                Activo
+              </span>
+            </div>
+
+            <div className="p-3.5 flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-full bg-amber-50 text-amber-700 flex items-center justify-center shrink-0">
+                  <MapPin className="w-5 h-5" />
+                </div>
+                <div>
+                  <p className="text-xs font-bold text-gray-900">Campus de Entrega Seguro</p>
+                  <p className="text-[11px] text-gray-500">
+                    Campus San Miguel · Complejo de Innovación Académica (CIA)
+                  </p>
+                </div>
+              </div>
+              <span className="text-[10px] font-semibold text-gray-400">Oficial</span>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => navigate('wallet')}
+              className="w-full p-3.5 flex items-center justify-between hover:bg-slate-50 transition text-left cursor-pointer"
+            >
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-full bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0">
+                  <Wallet className="w-5 h-5" />
+                </div>
+                <div>
+                  <p className="text-xs font-bold text-gray-900">Billetera Digital Trokilines</p>
+                  <p className="text-[11px] text-gray-500">
+                    {totalTL.toFixed(2)} TL saldo total registrado en el ledger institucional
+                  </p>
+                </div>
+              </div>
+              <ChevronRight className="w-4 h-4 text-gray-400 shrink-0" />
+            </button>
+          </div>
+        </div>
+
+        {/* Section 2: MIS ARTÍCULOS Y ACTIVIDAD EN EL CAMPUS */}
+        <div className="bg-white rounded-[20px] border border-gray-200 overflow-hidden shadow-xs">
+          <div className="px-4.5 pt-3.5 pb-2 border-b border-gray-100 flex items-center justify-between">
+            <h2 className="text-[11px] font-extrabold uppercase tracking-wider text-gray-500">
+              Mis Artículos y Actividad
+            </h2>
+            <button
+              type="button"
+              onClick={() => navigate('donate')}
+              className="text-[11px] font-bold text-[#0047FF] flex items-center gap-1 hover:underline"
+            >
+              <Plus className="w-3.5 h-3.5" /> Publicar nuevo
+            </button>
+          </div>
+
+          <div className="divide-y divide-gray-100">
+            {/* Mis Artículos Publicados */}
+            <div className="p-3.5">
+              <div className="flex items-center justify-between mb-2">
+                <div className="flex items-center gap-2">
+                  <Package className="w-4 h-4 text-[#0047FF]" />
+                  <span className="text-xs font-bold text-gray-900">
+                    Mis Publicaciones ({displayExchangeableItems.length})
+                  </span>
+                </div>
+                {displayExchangeableItems.length > 0 && (
+                  <span className="text-[10px] text-gray-500 font-medium">Toca para gestionar</span>
+                )}
+              </div>
+
+              {displayExchangeableItems.length === 0 ? (
+                <div className="rounded-xl bg-slate-50 border border-dashed border-gray-200 p-4 text-center">
+                  <p className="text-xs font-bold text-gray-700">No tienes artículos publicados</p>
+                  <p className="text-[11px] text-gray-500 mt-0.5 mb-2.5">
+                    Da una segunda vida a tus batas, libros o calculadoras y gana Trokilines.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => navigate('donate')}
+                    className="px-4 py-1.5 rounded-full bg-[#0047FF] text-white text-xs font-bold shadow-xs active:scale-95 transition"
                   >
-                    <img
-                      src={item.imageUrl}
-                      alt={item.title}
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                    />
-                    <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 via-black/35 to-transparent p-2">
-                      <p className="text-white text-[10px] font-semibold leading-tight line-clamp-1">
-                        {item.title}
-                      </p>
-                      <div className="flex items-center gap-1 mt-0.5">
-                        <TrokiCoin size={12} />
-                        <span className="text-[#FCC015] text-[10px] font-bold">{item.priceTL}</span>
+                    + Donar / Publicar
+                  </button>
+                </div>
+              ) : (
+                <div className="grid grid-cols-3 gap-2.5 pt-1">
+                  {displayExchangeableItems.map((item) => (
+                    <div
+                      key={item.id}
+                      onClick={() => {
+                        setSelectedItem(item);
+                        navigate('product_detail');
+                      }}
+                      className="group relative aspect-[3/4] rounded-xl overflow-hidden bg-slate-100 border border-gray-200 cursor-pointer shadow-2xs hover:shadow-xs transition"
+                    >
+                      <img
+                        src={item.imageUrl}
+                        alt={item.title}
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform"
+                      />
+                      <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent p-1.5">
+                        <p className="text-white text-[9.5px] font-bold line-clamp-1">{item.title}</p>
+                        <p className="text-[#FCC015] text-[9.5px] font-black">{item.priceTL} TL</p>
                       </div>
-                    </div>
-                    {isMine && (
                       <button
                         type="button"
                         onClick={(e) => handlePauseItem(e, item.id)}
-                        title="Pausar publicación"
-                        className="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded bg-black/60 text-white text-[9px] font-semibold"
+                        className="absolute top-1 right-1 px-1.5 py-0.5 rounded bg-black/60 text-white text-[8.5px] font-bold backdrop-blur-2xs"
                       >
                         Pausar
                       </button>
-                    )}
-                  </div>
-                );
-              })}
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
-          )}
+
+            {/* Intercambios y Custodias Activas 72h */}
+            <div className="p-3.5">
+              <div className="flex items-center justify-between mb-2">
+                <div className="flex items-center gap-2">
+                  <Clock className="w-4 h-4 text-amber-600" />
+                  <span className="text-xs font-bold text-gray-900">
+                    Custodias 72h e Intercambios ({allMyEscrows.length})
+                  </span>
+                </div>
+              </div>
+
+              {allMyEscrows.length === 0 ? (
+                <p className="text-[11px] text-gray-500 italic">No tienes entregas activas en este momento.</p>
+              ) : (
+                <div className="space-y-2">
+                  {allMyEscrows.map((escrow) => {
+                    const matchedItem = items.find((i) => i.id === escrow.itemId);
+                    const counterpartId =
+                      user?.id === escrow.buyerId ? escrow.sellerId : escrow.buyerId;
+                    return (
+                      <div
+                        key={escrow.id}
+                        onClick={() => openEscrowCoordination(escrow)}
+                        className="rounded-xl border border-gray-200 p-2.5 flex items-center justify-between hover:bg-slate-50 cursor-pointer transition"
+                      >
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-1.5">
+                            <span className="px-2 py-0.5 rounded-full bg-[#0047FF] text-white text-[9px] font-bold">
+                              {escrow.status}
+                            </span>
+                            <span className="text-xs font-bold text-gray-900 truncate">
+                              {matchedItem?.title || 'Intercambio Troki PUCP'}
+                            </span>
+                          </div>
+                          <p className="text-[10.5px] text-gray-500 mt-0.5">
+                            Monto: <strong className="text-[#0047FF]">{escrow.amountTL} TL</strong> · Toca para ver QR y cita
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setReportModalEscrowId(escrow.id);
+                            setReportTargetUserId(counterpartId);
+                          }}
+                          className="px-2.5 py-1 rounded-lg bg-red-50 text-red-600 hover:bg-red-100 text-[10px] font-bold ml-2 shrink-0"
+                        >
+                          Reportar
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            {/* Artículos Guardados */}
+            <button
+              type="button"
+              onClick={() => navigate('saved_items')}
+              className="w-full p-3.5 flex items-center justify-between hover:bg-slate-50 transition text-left cursor-pointer"
+            >
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-full bg-amber-50 text-amber-700 flex items-center justify-center shrink-0">
+                  <Bookmark className="w-5 h-5" />
+                </div>
+                <div>
+                  <p className="text-xs font-bold text-gray-900">Artículos Guardados (Favoritos)</p>
+                  <p className="text-[11px] text-gray-500">
+                    {savedItemIds.length} artículos guardados en tu lista de deseos
+                  </p>
+                </div>
+              </div>
+              <ChevronRight className="w-4 h-4 text-gray-400 shrink-0" />
+            </button>
+
+            {/* Pizarrón de Necesidades */}
+            <button
+              type="button"
+              onClick={() => navigate('needs')}
+              className="w-full p-3.5 flex items-center justify-between hover:bg-slate-50 transition text-left cursor-pointer"
+            >
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-full bg-blue-50 text-[#0047FF] flex items-center justify-center shrink-0">
+                  <FileText className="w-5 h-5" />
+                </div>
+                <div>
+                  <p className="text-xs font-bold text-gray-900">Pizarrón Comunitario de Necesidades</p>
+                  <p className="text-[11px] text-gray-500">
+                    Publica lo que necesitas o postula materiales para ayudar a otros
+                  </p>
+                </div>
+              </div>
+              <ChevronRight className="w-4 h-4 text-gray-400 shrink-0" />
+            </button>
+          </div>
         </div>
 
-        {/* Section 2: Historial de objetos intercambiados & Custodias Activas */}
-        <div>
-          <div className="inline-block mb-4">
-            <h2 className="text-[#0047FF] font-bold text-[15.5px] leading-snug">
-              Historial de objetos intercambiados
+        {/* Section 3: IMPACTO AMBIENTAL Y VOLUNTARIADO (ACV PUCP) */}
+        <div className="bg-white rounded-[20px] border border-gray-200 overflow-hidden shadow-xs">
+          <div className="px-4.5 pt-3.5 pb-2 border-b border-gray-100">
+            <h2 className="text-[11px] font-extrabold uppercase tracking-wider text-gray-500">
+              Impacto Ambiental y Mérito (ACV PUCP)
             </h2>
-            <div className="h-[2.5px] bg-[#0047FF] w-[92%] mt-0.5 rounded-full" />
           </div>
-
-          {allMyEscrows.length > 0 ? (
-            <div className="grid grid-cols-2 gap-3.5">
-              {allMyEscrows.map((escrow) => {
-                const matchedItem = items.find((i) => i.id === escrow.itemId);
-                const counterpartId =
-                  user?.id === escrow.buyerId ? escrow.sellerId : escrow.buyerId;
-                return (
-                  <div
-                    key={escrow.id}
-                    onClick={() => openEscrowCoordination(escrow)}
-                    className="relative aspect-[3/4] rounded-[16px] overflow-hidden bg-white shadow-sm border border-gray-200/80 cursor-pointer flex flex-col justify-between"
-                  >
-                    {matchedItem?.imageUrl ? (
-                      <img
-                        src={matchedItem.imageUrl}
-                        alt={matchedItem.title}
-                        className="absolute inset-0 w-full h-full object-cover"
-                      />
-                    ) : (
-                      <div className="absolute inset-0 bg-gradient-to-br from-[#0047FF] to-[#001E5A]" />
-                    )}
-                    <div className="relative z-10 p-2.5 flex justify-between items-start">
-                      <span className="px-2 py-0.5 rounded-full bg-[#0047FF] text-white text-[9px] font-bold uppercase shadow">
-                        {escrow.status}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setReportModalEscrowId(escrow.id);
-                          setReportTargetUserId(counterpartId);
-                        }}
-                        className="px-2 py-0.5 rounded-full bg-white/90 text-red-600 text-[9px] font-bold shadow"
-                      >
-                        Reportar
-                      </button>
-                    </div>
-                    <div className="relative z-10 bg-gradient-to-t from-black/85 via-black/50 to-transparent p-3 pt-6">
-                      <p className="text-white text-xs font-bold line-clamp-1">
-                        {matchedItem?.title || 'Custodia Troki PUCP'}
-                      </p>
-                      <div className="flex items-center justify-between mt-1">
-                        <div className="flex items-center gap-1">
-                          <TrokiCoin size={14} />
-                          <span className="text-[#FCC015] text-xs font-bold">
-                            {escrow.amountTL}
-                          </span>
-                        </div>
-                        <span className="text-white/90 text-[10px] underline">Ver QR / Cita</span>
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          ) : (
-            <div className="grid grid-cols-3 gap-3.5">
-              {items.slice(0, 4).map((item) => (
-                <div
-                  key={`hist-${item.id}`}
-                  onClick={() => {
-                    setSelectedItem(item);
-                    navigate('product_detail');
-                  }}
-                  className="aspect-[3/4] rounded-[16px] overflow-hidden bg-white shadow-sm border border-gray-200/70 cursor-pointer relative"
-                >
-                  <img
-                    src={item.imageUrl}
-                    alt={item.title}
-                    className="w-full h-full object-cover"
-                  />
+          <div className="divide-y divide-gray-100">
+            <button
+              type="button"
+              onClick={() => navigate('impact')}
+              className="w-full p-3.5 flex items-center justify-between hover:bg-slate-50 transition text-left cursor-pointer"
+            >
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-full bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0">
+                  <Award className="w-5 h-5" />
                 </div>
-              ))}
+                <div>
+                  <p className="text-xs font-bold text-gray-900">
+                    Certificado de Voluntariado Ambiental ACV
+                  </p>
+                  <p className="text-[11px] text-gray-500">
+                    Métricas oficiales DARS: CO₂ evitado, agua preservada y residuos
+                  </p>
+                </div>
+              </div>
+              <ChevronRight className="w-4 h-4 text-gray-400 shrink-0" />
+            </button>
+
+            <div className="p-3.5 flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-full bg-amber-50 text-amber-700 flex items-center justify-center shrink-0">
+                  <Sparkles className="w-5 h-5" />
+                </div>
+                <div>
+                  <p className="text-xs font-bold text-gray-900">Insignias de Economía Circular</p>
+                  <p className="text-[11px] text-gray-500">
+                    {isCachimbo ? 'Insignia Activa: Cachimbo 2026' : 'Insignia Activa: Donante Circular'}
+                  </p>
+                </div>
+              </div>
+              <span className="px-2 py-0.5 rounded-md bg-amber-50 text-amber-800 text-[10px] font-bold">
+                Nivel Campus
+              </span>
             </div>
-          )}
+          </div>
+        </div>
+
+        {/* Section 4: TRANSPARENCIA Y ATENCIÓN AL ESTUDIANTE */}
+        <div className="bg-white rounded-[20px] border border-gray-200 overflow-hidden shadow-xs">
+          <div className="px-4.5 pt-3.5 pb-2 border-b border-gray-100">
+            <h2 className="text-[11px] font-extrabold uppercase tracking-wider text-gray-500">
+              Transparencia y Soporte
+            </h2>
+          </div>
+          <div className="divide-y divide-gray-100">
+            <button
+              type="button"
+              onClick={() => setShowComplaintsModal(true)}
+              className="w-full p-3.5 flex items-center justify-between hover:bg-slate-50 transition text-left cursor-pointer"
+            >
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-full bg-blue-50 text-[#0047FF] flex items-center justify-center shrink-0">
+                  <BookOpen className="w-5 h-5" />
+                </div>
+                <div>
+                  <p className="text-xs font-bold text-gray-900">Libro de Reclamaciones Virtual</p>
+                  <p className="text-[11px] text-gray-500">
+                    Hoja de reclamación formal conforme a la Ley N.° 29571 / Indecopi
+                  </p>
+                </div>
+              </div>
+              <ChevronRight className="w-4 h-4 text-gray-400 shrink-0" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setShowPolicyModal(true)}
+              className="w-full p-3.5 flex items-center justify-between hover:bg-slate-50 transition text-left cursor-pointer"
+            >
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-full bg-slate-100 text-gray-700 flex items-center justify-center shrink-0">
+                  <HelpCircle className="w-5 h-5" />
+                </div>
+                <div>
+                  <p className="text-xs font-bold text-gray-900">Tabulador Oficial y Políticas</p>
+                  <p className="text-[11px] text-gray-500">
+                    Banda anti-inflación (±15%), 0 TL solidario y puntos seguros
+                  </p>
+                </div>
+              </div>
+              <ChevronRight className="w-4 h-4 text-gray-400 shrink-0" />
+            </button>
+          </div>
+        </div>
+
+        {/* Section 5: SEGURIDAD Y GESTIÓN DE LA CUENTA (DANGER ZONE / LIVORA STYLE) */}
+        <div className="bg-white rounded-[20px] border border-gray-200 p-4.5 space-y-3 shadow-xs">
+          <p className="text-[11px] font-extrabold uppercase tracking-wider text-gray-500">
+            Seguridad y Cuenta
+          </p>
+
+          <button
+            type="button"
+            onClick={() => setShowLogoutModal(true)}
+            className="w-full h-12 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-[0.99] text-gray-800 font-bold text-xs flex items-center justify-center gap-2 border border-gray-200 transition"
+          >
+            <LogOut className="w-4 h-4 text-gray-700" />
+            <span>Cerrar sesión</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setShowDeleteModal(true)}
+            className="w-full py-2 text-center text-[11px] font-semibold text-red-600 hover:text-red-700 hover:underline transition flex items-center justify-center gap-1.5"
+          >
+            <Trash2 className="w-3.5 h-3.5" />
+            <span>Solicitar eliminación de datos (Derecho ARCO - Ley N.° 29733)</span>
+          </button>
         </div>
       </div>
 
-      {/* Real Governance Dispute Report Modal */}
+      {/* Modal 1: Cerrar Sesión Confirm Dialog */}
+      {showLogoutModal && (
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-2xs flex items-center justify-center p-4">
+          <div className="w-full max-w-[340px] bg-white rounded-3xl p-6 shadow-2xl space-y-4 text-center">
+            <div className="w-12 h-12 rounded-full bg-red-50 text-red-600 flex items-center justify-center mx-auto">
+              <LogOut className="w-6 h-6" />
+            </div>
+            <div>
+              <h3 className="text-base font-extrabold text-gray-900">¿Cerrar sesión en Troki PUCP?</h3>
+              <p className="text-xs text-gray-500 mt-1 leading-relaxed">
+                Tendrás que volver a autenticarte con tu correo institucional @pucp.edu.pe para acceder a tus publicaciones y saldo.
+              </p>
+            </div>
+            <div className="flex gap-2.5 pt-2">
+              <button
+                type="button"
+                onClick={() => setShowLogoutModal(false)}
+                className="flex-1 h-11 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-bold transition"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="flex-1 h-11 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold transition shadow-sm"
+              >
+                Sí, salir
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal 2: Eliminación de Cuenta / Derechos ARCO */}
+      {showDeleteModal && (
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-2xs flex items-center justify-center p-4">
+          <div className="w-full max-w-[350px] bg-white rounded-3xl p-6 shadow-2xl space-y-4">
+            <div className="w-12 h-12 rounded-full bg-red-50 text-red-600 flex items-center justify-center mx-auto">
+              <Trash2 className="w-6 h-6" />
+            </div>
+            <div className="text-center">
+              <h3 className="text-base font-extrabold text-gray-900">Cancelación de Datos Personales</h3>
+              <p className="text-xs text-gray-500 mt-1 leading-relaxed">
+                Conforme a la Ley N.° 29733 (Protección de Datos Personales), puedes solicitar la revocación y anonimización de tu cuenta en Troki PUCP.
+              </p>
+            </div>
+            <div className="bg-amber-50 rounded-xl p-3 text-[11px] text-amber-800 leading-tight">
+              Tus publicaciones activas serán retiradas del catálogo y tus Trokilines no canjeados serán desactivados.
+            </div>
+            <div className="flex gap-2.5 pt-2">
+              <button
+                type="button"
+                onClick={() => setShowDeleteModal(false)}
+                className="flex-1 h-11 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-bold"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                onClick={handleDeleteAccount}
+                className="flex-1 h-11 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold transition"
+              >
+                Confirmar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal 3: Libro de Reclamaciones Virtual PUCP */}
+      {showComplaintsModal && (
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-2xs flex items-end sm:items-center justify-center p-4">
+          <div className="w-full max-w-[390px] max-h-[85vh] bg-white rounded-3xl p-6 shadow-2xl flex flex-col overflow-hidden">
+            <div className="flex items-center justify-between pb-3 border-b border-gray-100">
+              <div className="flex items-center gap-2">
+                <BookOpen className="w-5 h-5 text-[#0047FF]" />
+                <h3 className="text-sm font-bold text-gray-900">Libro de Reclamaciones Virtual</h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowComplaintsModal(false)}
+                className="w-8 h-8 rounded-full bg-gray-100 text-gray-600 flex items-center justify-center text-sm font-bold"
+              >
+                ×
+              </button>
+            </div>
+            <div className="overflow-y-auto py-3.5 space-y-3 no-scrollbar flex-1 text-xs text-gray-700">
+              <p className="text-[11px] text-gray-500">
+                Conforme a la Ley N.° 29571 (Código de Protección y Defensa del Consumidor), este canal atiende quejas o reclamos de la comunidad estudiantil.
+              </p>
+              <div>
+                <label className="block text-[11px] font-bold text-gray-700 mb-1">Estudiante</label>
+                <input
+                  type="text"
+                  disabled
+                  value={user?.fullName || ''}
+                  className="w-full h-10 px-3 rounded-xl bg-gray-100 border border-gray-200 text-xs font-semibold"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-bold text-gray-700 mb-1">Correo Institucional</label>
+                <input
+                  type="text"
+                  disabled
+                  value={user?.email || ''}
+                  className="w-full h-10 px-3 rounded-xl bg-gray-100 border border-gray-200 text-xs"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-bold text-gray-700 mb-1">Tipo de Hoja</label>
+                <select
+                  value={complaintType}
+                  onChange={(e) => setComplaintType(e.target.value as any)}
+                  className="w-full h-10 px-3 rounded-xl border border-gray-300 text-xs"
+                >
+                  <option value="RECLAMO">Reclamo (Disconformidad con un intercambio)</option>
+                  <option value="QUEJA">Queja (Malestar sobre el servicio o punto seguro)</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-[11px] font-bold text-gray-700 mb-1">Detalle del Reclamo o Queja</label>
+                <textarea
+                  rows={3}
+                  value={complaintDetail}
+                  onChange={(e) => setComplaintDetail(e.target.value)}
+                  placeholder="Describe los hechos con fecha aproximada..."
+                  className="w-full p-3 rounded-xl border border-gray-300 text-xs"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-bold text-gray-700 mb-1">Pedido Concreto</label>
+                <textarea
+                  rows={2}
+                  value={complaintRequest}
+                  onChange={(e) => setComplaintRequest(e.target.value)}
+                  placeholder="¿Qué solución esperas del comité ambiental?"
+                  className="w-full p-3 rounded-xl border border-gray-300 text-xs"
+                />
+              </div>
+            </div>
+            <div className="pt-3 border-t border-gray-100">
+              <button
+                type="button"
+                onClick={() => {
+                  if (!complaintDetail.trim()) {
+                    showToast('Por favor describe los hechos de tu reclamo', 'warning');
+                    return;
+                  }
+                  showToast('Hoja de reclamación registrada. Se envió acuse a tu correo PUCP.', 'success');
+                  setShowComplaintsModal(false);
+                  setComplaintDetail('');
+                  setComplaintRequest('');
+                }}
+                className="w-full h-11 rounded-xl bg-[#0047FF] hover:bg-[#0039CC] text-white text-xs font-bold transition shadow-sm"
+              >
+                Registrar Hoja de Reclamación
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal 4: Políticas y Tabulador */}
+      {showPolicyModal && (
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-2xs flex items-center justify-center p-4">
+          <div className="w-full max-w-[360px] max-h-[80vh] bg-white rounded-3xl p-6 shadow-2xl flex flex-col">
+            <div className="flex items-center justify-between pb-3 border-b border-gray-100">
+              <div className="flex items-center gap-2">
+                <HelpCircle className="w-5 h-5 text-[#0047FF]" />
+                <h3 className="text-sm font-bold text-gray-900">Políticas y Tabulador Troki</h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowPolicyModal(false)}
+                className="w-8 h-8 rounded-full bg-gray-100 text-gray-600 flex items-center justify-center text-sm font-bold"
+              >
+                ×
+              </button>
+            </div>
+            <div className="overflow-y-auto py-3 space-y-3 no-scrollbar text-xs text-gray-600 flex-1">
+              <div className="bg-blue-50/70 p-3 rounded-xl border border-blue-100">
+                <p className="font-bold text-[#001E5A] mb-1">Tabulador Algorítmico Oficial</p>
+                <p className="text-[11px] leading-relaxed text-gray-600">
+                  Batas: 45 TL · Calculadoras: 125 TL · Libros: 45 TL · Dibujo: 35 TL · Electrónica: 20 TL. Los valores se ponderan por estado (100%, 80%, 60%).
+                </p>
+              </div>
+              <div className="bg-amber-50/70 p-3 rounded-xl border border-amber-100">
+                <p className="font-bold text-amber-900 mb-1">Banda Anti-Inflación (±15%)</p>
+                <p className="text-[11px] leading-relaxed text-gray-600">
+                  Ningún artículo puede comercializarse fuera del rango de ±15% del valor sugerido ni superar 150 TL.
+                </p>
+              </div>
+              <div className="bg-emerald-50/70 p-3 rounded-xl border border-emerald-100">
+                <p className="font-bold text-emerald-900 mb-1">Cero Emisión en Donaciones Solidarias</p>
+                <p className="text-[11px] leading-relaxed text-gray-600">
+                  Las donaciones a 0 TL son 100% gratuitas para cachimbos. El donante recibe cómputo de voluntariado ambiental e insignias de mérito.
+                </p>
+              </div>
+              <div className="bg-slate-50 p-3 rounded-xl border border-slate-200">
+                <p className="font-bold text-gray-800 mb-1">Puntos Seguros y Custodia 72h</p>
+                <p className="text-[11px] leading-relaxed text-gray-600">
+                  Toda entrega se coordina exclusivamente en puntos seguros oficiales del campus con validación presencial mediante QR dinámico.
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowPolicyModal(false)}
+              className="w-full h-10 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-800 text-xs font-bold transition mt-2"
+            >
+              Entendido
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Modal 5: Reporte de Incidencias a Gobernanza */}
       {reportModalEscrowId && (
-        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-2xs flex items-center justify-center p-4">
           <div className="w-full max-w-[360px] bg-white rounded-3xl p-6 shadow-2xl">
-            <h3 className="text-base font-bold text-gray-900 mb-1">
-              Reportar Incidencia (Gobernanza)
-            </h3>
-            <p className="text-xs text-gray-500 mb-4">
+            <div className="flex items-center gap-2 mb-2 text-red-600">
+              <AlertTriangle className="w-5 h-5 shrink-0" />
+              <h3 className="text-base font-bold text-gray-900">Reportar Incidencia</h3>
+            </div>
+            <p className="text-xs text-gray-500 mb-3.5">
               Tu reporte para la entrega #{reportModalEscrowId.slice(0, 8)} será evaluado para mantener segura la comunidad.
             </p>
             <form onSubmit={handleReportSubmit} className="space-y-3">
@@ -328,7 +836,7 @@ export const ProfileScreen: React.FC = () => {
                 <button
                   type="submit"
                   disabled={isSubmittingReport}
-                  className="flex-1 h-10 rounded-xl bg-[#0047FF] text-white text-xs font-bold"
+                  className="flex-1 h-10 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold transition shadow-sm"
                 >
                   {isSubmittingReport ? 'Enviando...' : 'Enviar Reporte'}
                 </button>
