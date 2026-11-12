@@ -87,8 +87,18 @@ export async function handleRoute(request: Request): Promise<Response> {
     return (await singleton).handler(request);
   } catch (error) {
     console.error('[ROUTE_ERROR]:', error);
-    const response = problemResponse(error, request);
-    response.headers.set('Cache-Control', 'no-store');
-    return response;
+    const detailMsg = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
+    const problem = {
+      type: 'https://troki.app/errors/internal-error',
+      title: 'INTERNAL_ERROR',
+      status: 500,
+      detail: detailMsg,
+      instance: new URL(request.url).pathname,
+      code: 'INTERNAL_ERROR',
+    };
+    return new Response(JSON.stringify(problem), {
+      status: 500,
+      headers: { 'Content-Type': 'application/problem+json', 'Cache-Control': 'no-store' },
+    });
   }
 }
