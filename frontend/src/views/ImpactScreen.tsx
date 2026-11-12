@@ -123,7 +123,7 @@ export const ImpactScreen: React.FC = () => {
           className="mt-4 w-full h-11 rounded-xl bg-[#FCC015] text-[#001E5A] font-bold text-xs shadow-xs"
         >
           {isGeneratingCert
-            ? 'Verificando métricas en PostgreSQL...'
+            ? 'Calculando tu impacto ambiental...'
             : 'Generar Certificado Oficial de Voluntariado Ambiental'}
         </button>
       </div>

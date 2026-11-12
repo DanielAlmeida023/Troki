@@ -84,7 +84,7 @@ export const CoordinationScreen: React.FC = () => {
           accessory: attireAccessory,
         },
       });
-      showToast('Custodia 72h y punto de encuentro registrados en PostgreSQL', 'success');
+      showToast('¡Punto de encuentro y custodia de 72h confirmados!', 'success');
       navigate('verification');
     } catch (err: any) {
       showToast(err?.message || 'No se pudo crear la custodia', 'error');
@@ -337,7 +337,7 @@ export const CoordinationScreen: React.FC = () => {
               className="w-full h-12 rounded-2xl bg-[#0047FF] hover:bg-[#0039CC] text-white font-bold text-sm shadow-md transition disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {isSubmitting
-                ? 'Bloqueando Trokilines en Custodia 72h...'
+                ? 'Confirmando entrega segura...'
                 : !selectedSafePointCode
                 ? 'Selecciona un Punto Seguro para continuar'
                 : `Confirmar Pedido (${item.priceTL} TL)`}

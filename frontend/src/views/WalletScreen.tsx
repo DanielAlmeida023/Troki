@@ -23,9 +23,9 @@ export const WalletScreen: React.FC = () => {
   const handleClaimBonus = async () => {
     const ok = await claimSeedBonus();
     if (ok) {
-      showToast('Bono Semilla de 50 TL acreditado en el Ledger SHA-256', 'success');
+      showToast('¡Bono de bienvenida de 50 TL acreditado en tu billetera!', 'success');
     } else {
-      showToast('El Bono Semilla ya fue acreditado en tu billetera', 'info');
+      showToast('El Bono de bienvenida ya fue acreditado en tu billetera', 'info');
     }
   };
 
@@ -72,7 +72,7 @@ export const WalletScreen: React.FC = () => {
               Billetera Trokilines
             </h1>
             <p className="text-xs text-[#666666]">
-              Libro mayor inmutable SHA-256 · {user?.email || 'Estudiante PUCP'}
+              {user?.email || 'Estudiante PUCP'}
             </p>
           </div>
         </div>
@@ -179,7 +179,7 @@ export const WalletScreen: React.FC = () => {
       <div className="mt-6 flex-1">
         <div className="flex items-center justify-between mb-3">
           <h2 className="text-[16px] font-bold text-[#111111]">
-            Movimientos del Ledger Criptográfico
+            Historial de transacciones
           </h2>
           <button
             type="button"
@@ -192,7 +192,7 @@ export const WalletScreen: React.FC = () => {
 
         {transactions.length === 0 ? (
           <div className="rounded-[20px] bg-[#EFEFEF] p-6 text-center text-xs text-gray-600">
-            Inicia sesión o realiza un intercambio para ver tus asientos contables SHA-256.
+            Realiza tu primer intercambio para ver aquí tus movimientos de Trokilines.
           </div>
         ) : (
           <div className="space-y-3">

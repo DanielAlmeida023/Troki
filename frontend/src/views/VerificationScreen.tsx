@@ -117,7 +117,7 @@ export const VerificationScreen: React.FC = () => {
       setQrToken(res.qrToken);
       setFallbackCode(res.alphanumericFallback);
       setRedeemInput(res.alphanumericFallback);
-      showToast('Firma criptográfica Ed25519 generada (TTL 5 min)', 'success');
+      showToast('Código QR de entrega generado (válido por 5 minutos)', 'success');
     } catch (err: any) {
       showToast(err?.message || 'Realiza primero el Check-in en el Tótem PUCP', 'warning');
     } finally {
@@ -209,7 +209,7 @@ export const VerificationScreen: React.FC = () => {
             No tienes una custodia seleccionada
           </p>
           <p className="text-xs text-gray-600 mb-4">
-            Solicita un artículo desde el catálogo para iniciar una custodia de 72h y generar tu QR Ed25519.
+            Solicita un artículo desde el catálogo para coordinar la entrega y generar tu código QR.
           </p>
           <button
             type="button"
@@ -286,10 +286,10 @@ export const VerificationScreen: React.FC = () => {
             </div>
           </div>
 
-          {/* Step 2: Totem Check-in + Ed25519 QR Generation */}
+          {/* Step 2: Confirmation + QR Generation */}
           <div className="rounded-[20px] bg-[#0047FF] p-5 text-white text-center space-y-3 shadow-md">
             <p className="text-xs font-bold uppercase tracking-wider text-[#FCC015]">
-              2. Check-in en Tótem & QR Dinámico Ed25519
+              2. Confirmar llegada y generar código QR
             </p>
             <div className="flex gap-2">
               <button
@@ -302,7 +302,7 @@ export const VerificationScreen: React.FC = () => {
                     : 'bg-white text-[#001E5A] hover:bg-gray-100'
                 }`}
               >
-                {checkinDone ? 'Check-in Tótem Validado' : 'Validar Tótem PUCP (GPS)'}
+                {checkinDone ? 'Llegada confirmada' : 'Confirmar llegada al punto'}
               </button>
               <button
                 type="button"
@@ -310,7 +310,7 @@ export const VerificationScreen: React.FC = () => {
                 onClick={handleGenerateEd25519Qr}
                 className="flex-1 h-10 rounded-xl bg-[#FCC015] text-[#001E5A] font-bold text-xs"
               >
-                Generar QR Ed25519
+                Generar código QR
               </button>
             </div>
 
@@ -318,29 +318,29 @@ export const VerificationScreen: React.FC = () => {
               <div className="bg-white rounded-2xl p-4 mx-auto max-w-[230px] text-[#001E5A] mt-2">
                 <img
                   src={qrDataUrl}
-                  alt="Código QR Ed25519"
+                  alt="Código QR de entrega"
                   className="w-44 h-44 mx-auto object-contain"
                 />
                 <p className="text-xs font-extrabold tracking-widest mt-2">{fallbackCode}</p>
-                <p className="text-[10px] text-gray-500">Firma asimétrica Ed25519 · TTL 5 min</p>
+                <p className="text-[10px] text-gray-500">Válido por 5 minutos para el intercambio</p>
               </div>
             )}
           </div>
 
-          {/* Step 3: Redeem QR / Complete Exchange or Reject without Penalty */}
+          {/* Step 3: Complete Exchange */}
           <form
             onSubmit={handleRedeemQr}
             className="rounded-[20px] bg-[#EFEFEF] p-4 space-y-3"
           >
             <p className="text-xs font-bold text-[#111111]">
-              3. Liquidar Entrega (Escaneo o Código Alfanumérico TRK)
+              3. Completar Entrega (Escaneo o Código Alfanumérico)
             </p>
             <div className="flex gap-2">
               <input
                 type="text"
                 value={redeemInput}
                 onChange={(e) => setRedeemInput(e.target.value)}
-                placeholder="TRK-XXXXXX o Token Ed25519"
+                placeholder="Ingresar código (ej. TRK-...)"
                 className="flex-1 h-10 px-3 rounded-xl bg-white text-xs font-mono uppercase"
               />
               <button

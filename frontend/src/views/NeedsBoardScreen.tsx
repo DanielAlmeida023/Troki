@@ -50,7 +50,7 @@ export const NeedsBoardScreen: React.FC = () => {
       setShowCreateModal(false);
       setTitle('');
       setDescription('');
-      showToast('Necesidad publicada en PostgreSQL', 'success');
+      showToast('¡Tu pedido ha sido publicado en el pizarrón!', 'success');
     } catch (err: any) {
       showToast(err?.message || 'Error al publicar necesidad', 'error');
     } finally {
@@ -73,7 +73,7 @@ export const NeedsBoardScreen: React.FC = () => {
         quantityOffered: 1,
       });
       setActiveNeedForOffer(null);
-      showToast('Oferta enviada al estudiante en PostgreSQL', 'success');
+      showToast('¡Oferta enviada con éxito al estudiante!', 'success');
     } catch (err: any) {
       showToast(err?.message || 'Error al enviar oferta', 'error');
     } finally {

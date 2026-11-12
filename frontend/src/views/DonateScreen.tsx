@@ -64,7 +64,7 @@ export const DonateScreen: React.FC = () => {
     const file = e.target.files?.[0];
     if (!file) return;
     if (!user) {
-      showToast('Inicia sesión con tu cuenta @pucp.edu.pe para subir fotos a Cloudflare R2', 'warning');
+      showToast('Inicia sesión con tu correo @pucp.edu.pe para publicar fotos', 'warning');
       navigate('login');
       return;
     }
@@ -75,9 +75,9 @@ export const DonateScreen: React.FC = () => {
       setUploadedImagePreview(localUrl);
       const uploaded = await api.uploadItemImage(file);
       setUploadedImageId(uploaded.id);
-      showToast('Foto sanitizada en WebP y almacenada en Cloudflare R2', 'success');
+      showToast('Foto cargada exitosamente', 'success');
     } catch (err: any) {
-      showToast(err?.message || 'Error al subir foto a Cloudflare R2', 'error');
+      showToast(err?.message || 'No se pudo subir la foto. Inténtalo de nuevo.', 'error');
     } finally {
       setIsUploadingImage(false);
     }
@@ -106,7 +106,7 @@ export const DonateScreen: React.FC = () => {
       return;
     }
     if (!uploadedImageId) {
-      showToast('Sube una fotografía real del artículo (se almacena en Cloudflare R2)', 'warning');
+      showToast('Por favor sube una foto de tu artículo', 'warning');
       return;
     }
 
@@ -124,7 +124,7 @@ export const DonateScreen: React.FC = () => {
       });
       await refreshCatalog();
       setSelectedItem(created);
-      showToast('Artículo publicado en PostgreSQL y Cloudflare R2', 'success');
+      showToast('¡Artículo publicado con éxito en el catálogo!', 'success');
       navigate('product_detail');
     } catch (err: any) {
       showToast(err?.message || 'Error al publicar artículo', 'error');
@@ -157,14 +157,14 @@ export const DonateScreen: React.FC = () => {
         </h1>
       </div>
       <p className="text-xs text-[#666666] mb-5 pl-11">
-        Almacenamiento real en Cloudflare R2 y tasación algorítmica Trokilines
+        Publica materiales que ya no uses y gana Trokilines
       </p>
 
       <form onSubmit={handlePublish} className="space-y-4">
-        {/* Real Cloudflare R2 Photo Upload Box */}
+        {/* Photo Upload Box */}
         <div>
           <label className="block text-xs font-bold text-[#111111] mb-1.5">
-            Fotografía del Objeto (Cloudflare R2 WebP)
+            Fotografía del artículo
           </label>
           <label className="w-full h-[160px] rounded-[20px] border-2 border-dashed border-[#4D8AF0] bg-[#F5F8FF] flex flex-col items-center justify-center cursor-pointer overflow-hidden relative">
             {uploadedImagePreview ? (
@@ -177,11 +177,11 @@ export const DonateScreen: React.FC = () => {
               <div className="text-center px-4">
                 <p className="text-xs font-bold text-[#0047FF]">
                   {isUploadingImage
-                    ? 'Sanitizando EXIF y subiendo a Cloudflare R2...'
+                    ? 'Subiendo fotografía...'
                     : 'Toca para subir o tomar fotografía'}
                 </p>
                 <p className="text-[11px] text-gray-500 mt-1">
-                  Conversión automática a WebP seguro (&lt; 300 KB)
+                  Sube una foto clara de tu material universitario
                 </p>
               </div>
             )}
@@ -193,8 +193,8 @@ export const DonateScreen: React.FC = () => {
             />
           </label>
           {uploadedImageId && (
-            <p className="text-[10px] text-emerald-700 font-semibold mt-1">
-              R2 Image ID: {uploadedImageId}
+            <p className="text-[11px] text-emerald-700 font-semibold mt-1 flex items-center gap-1">
+              ✓ Fotografía lista para publicar
             </p>
           )}
         </div>
@@ -420,7 +420,7 @@ export const DonateScreen: React.FC = () => {
           disabled={isPublishing || isUploadingImage}
           className="w-full h-[52px] rounded-[18px] bg-[#0047FF] hover:bg-[#0039CC] text-white font-bold text-base shadow-md transition disabled:opacity-50"
         >
-          {isPublishing ? 'Publicando en PostgreSQL...' : 'Publicar en Troki PUCP'}
+          {isPublishing ? 'Publicando artículo...' : 'Publicar en Troki PUCP'}
         </button>
       </form>
     </div>

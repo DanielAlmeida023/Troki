@@ -290,7 +290,7 @@ export const ProfileScreen: React.FC = () => {
               Reportar Incidencia (Gobernanza)
             </h3>
             <p className="text-xs text-gray-500 mb-4">
-              El reporte se registra en PostgreSQL para auditoría de custodia #{reportModalEscrowId.slice(0, 8)}.
+              Tu reporte para la entrega #{reportModalEscrowId.slice(0, 8)} será evaluado para mantener segura la comunidad.
             </p>
             <form onSubmit={handleReportSubmit} className="space-y-3">
               <div>

@@ -55,7 +55,7 @@ export const LoginScreen: React.FC = () => {
               showToast(`Bienvenido(a), ${user.fullName}`, 'success');
               navigate('home');
             } catch (err: any) {
-              showToast(err?.message || 'Error al validar credencial Google OIDC', 'error');
+              showToast(err?.message || 'No se pudo iniciar sesión con Google. Inténtalo nuevamente.', 'error');
             } finally {
               setIsSubmitting(false);
             }
@@ -253,7 +253,7 @@ export const LoginScreen: React.FC = () => {
                 disabled={isSubmitting}
                 className="w-full h-12 rounded-xl bg-[#0047FF] hover:bg-[#0039CC] text-white font-bold text-sm shadow-md transition-all disabled:opacity-50 mt-2"
               >
-                {isSubmitting ? 'Verificando con PostgreSQL...' : 'Acceder con Cuenta PUCP'}
+                {isSubmitting ? 'Iniciando sesión...' : 'Acceder con Cuenta PUCP'}
               </button>
             </form>
           </div>
