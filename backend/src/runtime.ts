@@ -80,11 +80,13 @@ let singleton: ReturnType<typeof createRuntime> | undefined;
 export async function handleRoute(request: Request): Promise<Response> {
   try {
     singleton ??= createRuntime().catch((error) => {
+      console.error('[FATAL_RUNTIME_BOOT_ERROR]:', error);
       singleton = undefined;
       throw error;
     });
     return (await singleton).handler(request);
   } catch (error) {
+    console.error('[ROUTE_ERROR]:', error);
     const response = problemResponse(error, request);
     response.headers.set('Cache-Control', 'no-store');
     return response;
