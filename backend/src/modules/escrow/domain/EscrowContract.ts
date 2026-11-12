@@ -17,6 +17,9 @@ export interface EscrowContractProps {
   createdAt: string;
   updatedAt: string;
   meetingId?: string;
+  checkedInBuyerAt?: string;
+  checkedInSellerAt?: string;
+  fallbackCode?: string;
 }
 
 export class EscrowContract {
@@ -35,6 +38,9 @@ export class EscrowContract {
   public readonly createdAt: string;
   public updatedAt: string;
   public meetingId?: string;
+  public checkedInBuyerAt?: string;
+  public checkedInSellerAt?: string;
+  public fallbackCode?: string;
 
   constructor(props: EscrowContractProps) {
     this.id = props.id;
@@ -52,10 +58,56 @@ export class EscrowContract {
     this.createdAt = props.createdAt;
     this.updatedAt = props.updatedAt;
     this.meetingId = props.meetingId;
+    this.checkedInBuyerAt = props.checkedInBuyerAt;
+    this.checkedInSellerAt = props.checkedInSellerAt;
+    this.fallbackCode = props.fallbackCode;
   }
 
   public getStatus(): EscrowStatus {
     return this.status;
+  }
+
+  public recordPartyCheckin(
+    role: "BUYER" | "SELLER",
+    timestamp = new Date().toISOString(),
+  ): { newStatus: EscrowStatus; checkedInParties: number } {
+    if (role === "BUYER") {
+      if (this.checkedInBuyerAt) {
+        throw new DomainHttpException({
+          status: 409,
+          code: "ERR_ALREADY_CHECKED_IN",
+          title: "Check-In Duplicado",
+          detail: "El comprador ya registró su check-in presencial en el tótem para este intercambio.",
+        });
+      }
+      this.checkedInBuyerAt = timestamp;
+    } else {
+      if (this.checkedInSellerAt) {
+        throw new DomainHttpException({
+          status: 409,
+          code: "ERR_ALREADY_CHECKED_IN",
+          title: "Check-In Duplicado",
+          detail: "El vendedor ya registró su check-in presencial en el tótem para este intercambio.",
+        });
+      }
+      this.checkedInSellerAt = timestamp;
+    }
+
+    const bothCheckedIn = Boolean(this.checkedInBuyerAt && this.checkedInSellerAt);
+    const targetStatus = bothCheckedIn
+      ? EscrowStatus.CHECKED_IN_BOTH
+      : EscrowStatus.CHECKED_IN_ONE;
+
+    if (this.status !== targetStatus) {
+      this.updateStatus(targetStatus);
+    } else {
+      this.updatedAt = timestamp;
+    }
+
+    return {
+      newStatus: this.status,
+      checkedInParties: bothCheckedIn ? 2 : 1,
+    };
   }
 
   public updateStatus(newStatus: EscrowStatus): void {
@@ -75,6 +127,8 @@ export class EscrowContract {
       [EscrowStatus.MEETING_SCHEDULED]: [
         EscrowStatus.CHECKED_IN_ONE,
         EscrowStatus.CHECKED_IN_BOTH,
+        EscrowStatus.COMPLETED,
+        EscrowStatus.REJECTED_PHYSICAL,
         EscrowStatus.CANCELLED_FREE,
         EscrowStatus.CANCELLED_LATE,
         EscrowStatus.CANCELLED_NO_SHOW,
@@ -83,6 +137,8 @@ export class EscrowContract {
       ],
       [EscrowStatus.CHECKED_IN_ONE]: [
         EscrowStatus.CHECKED_IN_BOTH,
+        EscrowStatus.COMPLETED,
+        EscrowStatus.REJECTED_PHYSICAL,
         EscrowStatus.CANCELLED_NO_SHOW,
         EscrowStatus.DISPUTED,
       ],
@@ -135,6 +191,9 @@ export class EscrowContract {
       createdAt: this.createdAt,
       updatedAt: this.updatedAt,
       meetingId: this.meetingId,
+      checkedInBuyerAt: this.checkedInBuyerAt,
+      checkedInSellerAt: this.checkedInSellerAt,
+      fallbackCode: this.fallbackCode,
     };
   }
 }

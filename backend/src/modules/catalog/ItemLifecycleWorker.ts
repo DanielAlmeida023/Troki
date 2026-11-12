@@ -4,10 +4,11 @@ export class ItemLifecycleWorker {
   constructor(
     private readonly db: IUnitOfWork,
     private readonly clock: Clock,
+    private readonly expireEscrows?: (now: Date) => Promise<number>,
   ) {}
-  run() {
-    return this.db.run({ system: true }, async (tx) => {
-      const now = this.clock.now();
+  async run() {
+    const now = this.clock.now();
+    const baseResult = await this.db.run({ system: true }, async (tx) => {
       const items = await tx.query(
         "UPDATE items SET status='EXPIRED' WHERE status='ACTIVE' AND expires_at <= $1 RETURNING id",
         [now],
@@ -20,5 +21,7 @@ export class ItemLifecycleWorker {
       await tx.query('DELETE FROM auth_challenges WHERE expires_at <= $1', [now]);
       return { itemsExpired: items.rowCount ?? 0, needsExpired: needs.rowCount ?? 0 };
     });
+    const escrowsExpired = this.expireEscrows ? await this.expireEscrows(now) : 0;
+    return { ...baseResult, escrowsExpired };
   }
 }

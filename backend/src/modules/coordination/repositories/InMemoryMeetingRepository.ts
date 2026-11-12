@@ -1,6 +1,6 @@
 import { IMeetingRepository, ISafePointRepository } from "./IMeetingRepository.js";
 import { MeetingSchedule } from "../domain/MeetingSchedule.js";
-import { SafePoint, PUCP_SAFE_POINTS } from "../domain/SafePoint.js";
+import { SafePoint, PUCP_SAFE_POINTS, SAFE_POINT_ALIASES } from "../domain/SafePoint.js";
 
 export class InMemoryMeetingRepository implements IMeetingRepository {
   private meetings = new Map<string, MeetingSchedule>();
@@ -40,6 +40,9 @@ export class InMemorySafePointRepository implements ISafePointRepository {
   }
 
   public async findById(id: string): Promise<SafePoint | null> {
-    return this.safePoints.find((sp) => sp.id === id) ?? null;
+    const resolvedId = SAFE_POINT_ALIASES[id] ?? id;
+    const found = this.safePoints.find((sp) => sp.id === resolvedId);
+    if (!found) return null;
+    return resolvedId === id ? found : { ...found, id };
   }
 }

@@ -17,6 +17,10 @@ export class MeetingController {
     return await this.safePointRepo.getAll();
   }
 
+  public async listSafePoints() {
+    return await this.getSafePoints();
+  }
+
   public async propose(body: unknown) {
     const dto = ProposeMeetingSchema.parse(body);
     return await this.proposeMeetingUseCase.execute(dto);

@@ -30,4 +30,8 @@ export class VerificationController {
     const dto = RejectPresencialDeliverySchema.parse(body);
     return await this.rejectDeliveryUseCase.execute(dto);
   }
+
+  public async rejectDelivery(body: unknown) {
+    return await this.rejectPhysical(body);
+  }
 }

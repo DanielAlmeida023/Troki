@@ -109,6 +109,9 @@ export interface IItemStockReaderContract {
     requestedQty: number,
   ): Promise<{ isAvailable: boolean; currentStock: number }>;
   restoreStockOnCancellation(itemId: string, releasedQty: number): Promise<void>;
+  reserveStock?(itemId: string, requestedQty: number): Promise<boolean>;
+  completeReservedStock?(itemId: string, completedQty: number): Promise<void>;
+  isUserFreshman?(userId: string): Promise<boolean | undefined>;
   getItemDetails?(itemId: string): Promise<{
     id: string;
     sellerId: string;

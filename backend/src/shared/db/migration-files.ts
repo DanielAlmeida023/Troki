@@ -23,5 +23,12 @@ export async function loadMigrations(): Promise<SqlMigration[]> {
         'utf8',
       ),
     },
+    {
+      version: 5,
+      sql: await readFile(
+        new URL('./migrations/005-dev2-hardening-and-integrity.sql', import.meta.url),
+        'utf8',
+      ),
+    },
   ];
 }

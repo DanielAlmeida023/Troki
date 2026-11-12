@@ -20,4 +20,8 @@ export class GamificationController {
   public async getCertificate(userId: string, studentName?: string) {
     return await this.generateCertificateUseCase.execute(userId, studentName);
   }
+
+  public async generateCertificate(userId: string, studentName?: string) {
+    return await this.getCertificate(userId, studentName);
+  }
 }

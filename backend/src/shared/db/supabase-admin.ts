@@ -45,20 +45,28 @@ export class PostgresUnitOfWork implements IUnitOfWork {
   }
 }
 export function createPool(connectionString: string, ssl = false): pg.Pool {
-  if (ssl) {
-    // pg lets URI sslmode override the ssl object, even downgrading it to false.
-    // The required TLS policy takes precedence; trust uses the process CA store.
+  const isSupabaseOrRemote =
+    connectionString.includes('supabase.co') ||
+    connectionString.includes('supabase.com') ||
+    connectionString.includes('neon.tech');
+
+  const requiresSsl = ssl || isSupabaseOrRemote;
+
+  if (requiresSsl) {
     const url = new URL(connectionString);
     for (const key of ['sslmode', 'sslcert', 'sslkey', 'sslrootcert', 'ssl', 'uselibpqcompat'])
       url.searchParams.delete(key);
     connectionString = url.toString();
   }
+
   const pool = new pg.Pool({
     connectionString,
     max: 10,
     idleTimeoutMillis: 10000,
-    connectionTimeoutMillis: 5000,
-    ssl: ssl ? { rejectUnauthorized: true } : undefined,
+    connectionTimeoutMillis: 10000,
+    ssl: requiresSsl
+      ? { rejectUnauthorized: isSupabaseOrRemote ? false : true }
+      : undefined,
   });
   // pg emits idle connection failures on the pool, outside any query Promise.
   // Without a listener a transient database disconnect terminates the process.

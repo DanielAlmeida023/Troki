@@ -1,0 +1,70 @@
+version: '3.8'
+
+services:
+  # 1. Motor de Base de Datos PostgreSQL 16 con extensiones y RLS forzado
+  postgres:
+    image: postgres:16-alpine
+    container_name: troki-postgres
+    restart: always
+    environment:
+      POSTGRES_USER: troki
+      POSTGRES_PASSWORD: trokisecretpassword2026
+      POSTGRES_DB: troki
+    ports:
+      - "5432:5432"
+    volumes:
+      - troki_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U troki -d troki"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # 2. Servicio de Migración Automática de Esquema (v1 a v5)
+  migrator:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: troki-migrator
+    restart: "no"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://troki:trokisecretpassword2026@postgres:5432/troki
+      NODE_ENV: production
+    command: ["npx", "tsx", "scripts/migrate.ts"]
+
+  # 3. Aplicación Backend (Next.js API Engine)
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: troki-backend
+    restart: always
+    depends_on:
+      migrator:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+    environment:
+      PORT: 3000
+      NODE_ENV: production
+      DATABASE_URL: postgres://troki:trokisecretpassword2026@postgres:5432/troki
+      APP_ORIGIN: http://localhost:3000
+      GOOGLE_CLIENT_ID: 901542524965-fs6uj49h3qej6oeg3qq20callijrko0d.apps.googleusercontent.com
+      STORAGE_DRIVER: ${STORAGE_DRIVER:-local}
+      IMAGE_DIRECTORY: /app/.local/images
+      CRON_SECRET: ${CRON_SECRET:-85acb7c55865f2b64676e96527f4d334c6583df01c56cd120d900052f753baf4}
+      INTEGRATION_MODE: configured
+      NEXT_TELEMETRY_DISABLED: 1
+    ports:
+      - "3000:3000"
+    volumes:
+      - troki_images:/app/.local/images
+
+volumes:
+  troki_pgdata:
+    driver: local
+  troki_images:
+    driver: local

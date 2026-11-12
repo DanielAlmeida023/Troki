@@ -4,11 +4,12 @@ import { TrokilinesLedgerService } from "../../wallet/usecases/WalletOperationsU
 import { Ed25519QRSigner } from "../../../shared/crypto/ed25519-utils.js";
 import { GenerateDynamicQRUseCase } from "./GenerateDynamicQRUseCase.js";
 import { ImpactGamificationService } from "../../gamification/usecases/ImpactGamificationService.js";
-import { EscrowStatus } from "../../../shared/contracts/exchange-contracts.js";
+import { CategoryEnum, EscrowStatus } from "../../../shared/contracts/exchange-contracts.js";
 import {
   EntityNotFoundException,
   InvalidOperationException,
 } from "../../../shared/contracts/error-contracts.js";
+import type { IItemStockReader, INeedSettlementPort } from "../../../core/integration-adapters.js";
 
 export const RedeemQRCodeSchema = z.object({
   escrowId: z.string().uuid(),
@@ -24,7 +25,9 @@ export class RedeemQRCodeUseCase {
     private walletService: TrokilinesLedgerService,
     private qrSigner: Ed25519QRSigner,
     private generateQRUseCase: GenerateDynamicQRUseCase,
-    private gamificationService?: ImpactGamificationService
+    private gamificationService?: ImpactGamificationService,
+    private itemStockReader?: IItemStockReader,
+    private needSettlement?: INeedSettlementPort
   ) {}
 
   public async execute(dto: RedeemQRCodeDTO): Promise<{
@@ -63,15 +66,20 @@ export class RedeemQRCodeUseCase {
       issuerUserId = payload.userId;
     } else if (dto.fallbackCode) {
       const session = this.generateQRUseCase.getSessionByFallbackCode(dto.fallbackCode);
-      if (!session) {
+      if (session) {
+        verifiedEscrowId = session.escrowId;
+        issuerUserId = session.userId;
+        this.generateQRUseCase.invalidateFallback(dto.fallbackCode);
+      } else if (escrow.fallbackCode && escrow.fallbackCode === dto.fallbackCode) {
+        verifiedEscrowId = escrow.id;
+        issuerUserId = dto.scannerUserId === escrow.buyerId ? escrow.sellerId : escrow.buyerId;
+        escrow.fallbackCode = undefined;
+      } else {
         throw new InvalidOperationException(
           "ERR_INVALID_FALLBACK_CODE",
           "El código alternativo no existe o ha expirado. Solicita al usuario generar un código nuevo."
         );
       }
-      verifiedEscrowId = session.escrowId;
-      issuerUserId = session.userId;
-      this.generateQRUseCase.invalidateFallback(dto.fallbackCode);
     }
 
     if (verifiedEscrowId !== escrow.id) {
@@ -88,8 +96,12 @@ export class RedeemQRCodeUseCase {
       );
     }
 
-    // Settle funds atomically with safe point bonus (+5 TL for both)
-    const isSafePoint = !!escrow.meetingId;
+    // RN-05 / RF-WAL-006: Safe point bonus (+5 TL) is prohibited on 0 TL solidarity donations
+    const isSafePoint =
+      Boolean(escrow.meetingId) &&
+      !escrow.isSolidarityDonation &&
+      escrow.totalAmountTL > 0;
+
     await this.walletService.settleEscrow(
       escrow.buyerId,
       escrow.sellerId,
@@ -98,21 +110,49 @@ export class RedeemQRCodeUseCase {
       isSafePoint
     );
 
-    // If both parties were not already marked checked-in, allow completion
-    if (escrow.getStatus() !== EscrowStatus.CHECKED_IN_BOTH) {
-      try {
-        escrow.updateStatus(EscrowStatus.CHECKED_IN_BOTH);
-      } catch {
-        // Continue
+    // Complete reserved item stock (quantity_reserved -> quantity_delivered)
+    let resolvedCategory: CategoryEnum = CategoryEnum.LIBROS;
+    let isCachimboRecipient = escrow.isSolidarityDonation;
+
+    if (escrow.itemId && this.itemStockReader) {
+      const itemDetails = await this.itemStockReader.getItemDetails(escrow.itemId);
+      if (itemDetails) {
+        resolvedCategory = itemDetails.category;
       }
+      if (typeof this.itemStockReader.completeReservedStock === "function") {
+        await this.itemStockReader.completeReservedStock(
+          escrow.itemId,
+          escrow.quantityCommitted
+        );
+      }
+      if (!isCachimboRecipient && typeof this.itemStockReader.isUserFreshman === "function") {
+        const freshman = await this.itemStockReader.isUserFreshman(escrow.buyerId);
+        if (freshman) isCachimboRecipient = true;
+      }
+    }
+
+    // Settle need commitment (quantity_committed -> quantity_received)
+    if (escrow.needId && this.needSettlement) {
+      if (typeof this.needSettlement.getNeedMetadata === "function") {
+        const meta = await this.needSettlement.getNeedMetadata(escrow.needId);
+        if (meta) {
+          resolvedCategory = meta.category;
+          if (meta.buyerIsFreshman) isCachimboRecipient = true;
+        }
+      }
+      await this.needSettlement.settleNeedEscrow(escrow.id, "COMPLETED");
     }
 
     escrow.updateStatus(EscrowStatus.COMPLETED);
     await this.escrowRepo.save(escrow);
 
-    // Gamification impact
+    // Gamification impact with actual item/need category and cachimbo recipient flag
     if (this.gamificationService) {
-      await this.gamificationService.recordExchangeImpact(escrow);
+      await this.gamificationService.recordExchangeImpact(
+        escrow,
+        resolvedCategory,
+        isCachimboRecipient
+      );
     }
 
     return {
@@ -120,7 +160,9 @@ export class RedeemQRCodeUseCase {
       escrowId: escrow.id,
       status: EscrowStatus.COMPLETED,
       safePointBonusEarnedTL: isSafePoint ? 5 : 0,
-      message: "¡Intercambio verificado y completado exitosamente! Fondos liberados y bono de 5 TL asignado.",
+      message: isSafePoint
+        ? "¡Intercambio verificado y completado exitosamente! Fondos liberados y bono de 5 TL asignado."
+        : "¡Donación solidaria / intercambio verificado y completado exitosamente! Impacto ambiental y mentoría registrados.",
     };
   }
 }

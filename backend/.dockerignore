@@ -1,0 +1,12 @@
+node_modules
+.next
+.local
+dist
+test-results
+.env
+.env.local
+.env.production
+.git
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*

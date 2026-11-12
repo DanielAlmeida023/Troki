@@ -48,4 +48,20 @@ export const PUCP_SAFE_POINTS: SafePoint[] = [
     longitude: -77.0796,
     totemQrStaticSecret: "TOTEM_SECRET_PAB_Z_2026",
   },
+  {
+    id: "COMEDOR_CENTRAL",
+    name: "Comedor Central - Explanada",
+    zone: "Zona Central",
+    latitude: -12.0691,
+    longitude: -77.0795,
+    totemQrStaticSecret: "TOTEM_SECRET_COMEDOR_CENTRAL_2026",
+  },
 ];
+
+export const SAFE_POINT_ALIASES: Record<string, string> = {
+  TINKUY: "SP-TINKUY-CAF",
+  CIA: "SP-CIA-LOBBY",
+  BIBLIOTECA_CENTRAL: "SP-BIB-CENTRAL",
+  MAC_GREGOR: "SP-MAC-EXT",
+  PABELLON_Z: "SP-PAB-Z",
+};

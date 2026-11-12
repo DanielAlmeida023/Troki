@@ -75,6 +75,8 @@ export class GenerateDynamicQRUseCase {
     };
 
     this.activeSessions.set(signedQR.fallbackCode, session);
+    escrow.fallbackCode = signedQR.fallbackCode;
+    await this.escrowRepo.save(escrow);
 
     return signedQR;
   }

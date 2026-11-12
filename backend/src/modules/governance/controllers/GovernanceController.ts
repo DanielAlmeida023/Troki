@@ -24,8 +24,16 @@ export class GovernanceController {
     return await this.govRepo.listPendingReports();
   }
 
+  public async listPendingReports() {
+    return await this.listPending();
+  }
+
   public async resolve(body: unknown) {
     const dto = ResolveDisputeSchema.parse(body);
     return await this.resolveDisputeUseCase.execute(dto);
+  }
+
+  public async resolveDispute(body: unknown) {
+    return await this.resolve(body);
   }
 }

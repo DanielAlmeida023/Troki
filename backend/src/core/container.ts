@@ -11,6 +11,7 @@ import { WebPImageSanitizer } from '../modules/catalog/infrastructure/WebPImageS
 import {
   LocalImageStorage,
   SupabaseImageStorage,
+  CloudflareR2ImageStorage,
 } from '../modules/catalog/infrastructure/ImageStorage.js';
 import { NeedsManagementService } from '../modules/needs/NeedsManagementService.js';
 import { PostgresNeedRepository } from '../modules/needs/infrastructure/PostgresNeedRepository.js';
@@ -26,6 +27,9 @@ import {
   MockWalletService,
   UnavailableEscrow,
   UnavailableWallet,
+  PostgresCatalogStockAdapter,
+  PostgresNeedSettlementAdapter,
+  type IItemStockReader,
 } from './integration-adapters.js';
 
 // Dev 2 Modules & In-Memory / Postgres Components
@@ -33,13 +37,31 @@ import { InMemoryUnitOfWork, AsyncLockManager } from '../shared/db/unit-of-work.
 import { Ed25519QRSigner } from '../shared/crypto/ed25519-utils.js';
 import { InMemoryItemStockReader } from '../shared/adapters/in-memory-item-stock-reader.js';
 
-import { InMemoryWalletRepository, InMemoryLedgerRepository } from '../modules/wallet/repositories/InMemoryWalletRepository.js';
+import type { IWalletRepository } from '../modules/wallet/repositories/IWalletRepository.js';
+import type { ILedgerRepository } from '../modules/wallet/repositories/ILedgerRepository.js';
+import {
+  InMemoryWalletRepository,
+  InMemoryLedgerRepository,
+} from '../modules/wallet/repositories/InMemoryWalletRepository.js';
+import {
+  PostgresWalletRepository,
+  PostgresLedgerRepository,
+} from '../modules/wallet/repositories/PostgresWalletRepository.js';
 import { TrokilinesLedgerService } from '../modules/wallet/usecases/WalletOperationsUseCase.js';
 import { CreditSeedBonusUseCase } from '../modules/wallet/usecases/CreditSeedBonusUseCase.js';
 import { GetWalletBalanceUseCase } from '../modules/wallet/usecases/GetWalletBalanceUseCase.js';
 import { WalletController } from '../modules/wallet/controllers/WalletController.js';
 
-import { InMemoryEscrowRepository, InMemoryFifoQueueRepository } from '../modules/escrow/repositories/InMemoryEscrowRepository.js';
+import type { IEscrowRepository } from '../modules/escrow/repositories/IEscrowRepository.js';
+import type { IFifoQueueRepository } from '../modules/escrow/repositories/IFifoQueueRepository.js';
+import {
+  InMemoryEscrowRepository,
+  InMemoryFifoQueueRepository,
+} from '../modules/escrow/repositories/InMemoryEscrowRepository.js';
+import {
+  PostgresEscrowRepository,
+  PostgresFifoQueueRepository,
+} from '../modules/escrow/repositories/PostgresEscrowRepository.js';
 import { RequestItemEscrowUseCase } from '../modules/escrow/usecases/RequestItemEscrowUseCase.js';
 import { AcceptNeedOfferEscrowUseCase } from '../modules/escrow/usecases/AcceptNeedOfferEscrowUseCase.js';
 import { CancelEscrowUseCase } from '../modules/escrow/usecases/CancelEscrowUseCase.js';
@@ -47,7 +69,18 @@ import { ProcessExpiredEscrowsUseCase } from '../modules/escrow/usecases/Process
 import { EscrowServiceFacade } from '../modules/escrow/usecases/EscrowServiceFacade.js';
 import { EscrowController } from '../modules/escrow/controllers/EscrowController.js';
 
-import { InMemoryMeetingRepository, InMemorySafePointRepository } from '../modules/coordination/repositories/InMemoryMeetingRepository.js';
+import type {
+  IMeetingRepository,
+  ISafePointRepository,
+} from '../modules/coordination/repositories/IMeetingRepository.js';
+import {
+  InMemoryMeetingRepository,
+  InMemorySafePointRepository,
+} from '../modules/coordination/repositories/InMemoryMeetingRepository.js';
+import {
+  PostgresMeetingRepository,
+  PostgresSafePointRepository,
+} from '../modules/coordination/repositories/PostgresMeetingRepository.js';
 import { ProposeMeetingUseCase } from '../modules/coordination/usecases/ProposeMeetingUseCase.js';
 import { AcceptMeetingUseCase } from '../modules/coordination/usecases/AcceptMeetingUseCase.js';
 import { UpdateMeetingStatusUseCase } from '../modules/coordination/usecases/UpdateMeetingStatusUseCase.js';
@@ -60,14 +93,18 @@ import { RedeemQRCodeUseCase } from '../modules/verification/usecases/RedeemQRCo
 import { RejectPresencialDeliveryUseCase } from '../modules/verification/usecases/RejectPresencialDeliveryUseCase.js';
 import { VerificationController } from '../modules/verification/controllers/VerificationController.js';
 
+import type { IImpactRepository } from '../modules/gamification/repositories/IImpactRepository.js';
 import { InMemoryImpactRepository } from '../modules/gamification/repositories/InMemoryImpactRepository.js';
+import { PostgresImpactRepository } from '../modules/gamification/repositories/PostgresImpactRepository.js';
 import { ImpactGamificationService } from '../modules/gamification/usecases/ImpactGamificationService.js';
 import { GetUserImpactUseCase } from '../modules/gamification/usecases/GetUserImpactUseCase.js';
 import { GetKioskMetricsUseCase } from '../modules/gamification/usecases/GetKioskMetricsUseCase.js';
 import { GenerateCertificateUseCase } from '../modules/gamification/usecases/GenerateCertificateUseCase.js';
 import { GamificationController } from '../modules/gamification/controllers/GamificationController.js';
 
+import type { IGovernanceRepository } from '../modules/governance/repositories/IGovernanceRepository.js';
 import { InMemoryGovernanceRepository } from '../modules/governance/repositories/InMemoryGovernanceRepository.js';
+import { PostgresGovernanceRepository } from '../modules/governance/repositories/PostgresGovernanceRepository.js';
 import { ProcessGhostingUseCase } from '../modules/governance/usecases/ProcessGhostingUseCase.js';
 import { SubmitReportUseCase } from '../modules/governance/usecases/SubmitReportUseCase.js';
 import { ResolveDisputeUseCase } from '../modules/governance/usecases/ResolveDisputeUseCase.js';
@@ -85,19 +122,20 @@ export interface ContainerOptions {
 }
 
 export interface AppContainer {
+  clock: Clock;
   uow: InMemoryUnitOfWork;
   lockManager: AsyncLockManager;
   qrSigner: Ed25519QRSigner;
   itemStockReader: InMemoryItemStockReader;
 
-  walletRepo: InMemoryWalletRepository;
-  ledgerRepo: InMemoryLedgerRepository;
-  escrowRepo: InMemoryEscrowRepository;
-  fifoRepo: InMemoryFifoQueueRepository;
-  meetingRepo: InMemoryMeetingRepository;
-  safePointRepo: InMemorySafePointRepository;
-  impactRepo: InMemoryImpactRepository;
-  govRepo: InMemoryGovernanceRepository;
+  walletRepo: IWalletRepository;
+  ledgerRepo: ILedgerRepository;
+  escrowRepo: IEscrowRepository;
+  fifoRepo: IFifoQueueRepository;
+  meetingRepo: IMeetingRepository;
+  safePointRepo: ISafePointRepository;
+  impactRepo: IImpactRepository;
+  govRepo: IGovernanceRepository;
 
   walletService: TrokilinesLedgerService;
   escrowFacade: EscrowServiceFacade;
@@ -167,11 +205,15 @@ export function createInMemoryContainer(): AppContainer {
     walletService,
     itemStockReader,
     meetingRepo,
+    undefined,
+    govRepo,
   );
   const processExpiredEscrowsUseCase = new ProcessExpiredEscrowsUseCase(
     escrowRepo,
     walletService,
     itemStockReader,
+    undefined,
+    fifoRepo,
   );
   const escrowFacade = new EscrowServiceFacade(
     requestItemEscrowUseCase,
@@ -213,10 +255,14 @@ export function createInMemoryContainer(): AppContainer {
     qrSigner,
     generateDynamicQRUseCase,
     gamificationService,
+    itemStockReader,
   );
   const rejectPresencialDeliveryUseCase = new RejectPresencialDeliveryUseCase(
     escrowRepo,
     walletService,
+    itemStockReader,
+    undefined,
+    fifoRepo,
   );
 
   const creditSeedBonusUseCase = new CreditSeedBonusUseCase(
@@ -238,12 +284,18 @@ export function createInMemoryContainer(): AppContainer {
     meetingRepo,
     walletService,
     govRepo,
+    itemStockReader,
+    undefined,
+    fifoRepo,
   );
   const submitReportUseCase = new SubmitReportUseCase(govRepo, escrowRepo);
   const resolveDisputeUseCase = new ResolveDisputeUseCase(
     govRepo,
     escrowRepo,
     walletService,
+    itemStockReader,
+    undefined,
+    fifoRepo,
   );
 
   const walletController = new WalletController(
@@ -282,6 +334,7 @@ export function createInMemoryContainer(): AppContainer {
   );
 
   return {
+    clock: systemClock,
     uow,
     lockManager,
     qrSigner,
@@ -327,6 +380,7 @@ export function createInMemoryContainer(): AppContainer {
 }
 
 export interface PostgresContainer {
+  clock: Clock;
   db: PostgresUnitOfWork;
   valuation: PostgresValuationEngine;
   simulation: boolean;
@@ -339,6 +393,16 @@ export interface PostgresContainer {
   expiry: ItemLifecycleWorker;
   escrowPort: ITransactionalEscrowPort;
   walletService: IWalletServiceContract;
+  itemStockReader: IItemStockReader;
+  walletRepo: IWalletRepository;
+  ledgerRepo: ILedgerRepository;
+  escrowRepo: IEscrowRepository;
+  fifoRepo: IFifoQueueRepository;
+  meetingRepo: IMeetingRepository;
+  safePointRepo: ISafePointRepository;
+  impactRepo: IImpactRepository;
+  govRepo: IGovernanceRepository;
+  processExpiredEscrowsUseCase: ProcessExpiredEscrowsUseCase;
   walletController: WalletController;
   escrowController: EscrowController;
   meetingController: MeetingController;
@@ -381,10 +445,175 @@ export function createContainer(options?: ContainerOptions): AppContainer | Post
     clock,
   );
 
-  // In-memory services for controllers and HTTP routes
-  const dev2InMemory = createInMemoryContainer();
+  const needs = new NeedsManagementService(
+    db,
+    (tx) => new PostgresNeedRepository(tx),
+    valuation,
+    escrow,
+    clock,
+    auth,
+  );
+
+  // Unified PostgreSQL repositories and cross-module adapters for Dev 2 (M6 - M11)
+  const lockManager = new AsyncLockManager();
+  const qrSigner = new Ed25519QRSigner();
+  const walletRepo = new PostgresWalletRepository(db);
+  const ledgerRepo = new PostgresLedgerRepository(db);
+  const escrowRepo = new PostgresEscrowRepository(db);
+  const fifoRepo = new PostgresFifoQueueRepository(db);
+  const meetingRepo = new PostgresMeetingRepository(db);
+  const safePointRepo = new PostgresSafePointRepository(db);
+  const impactRepo = new PostgresImpactRepository(db);
+  const govRepo = new PostgresGovernanceRepository(db);
+
+  const itemStockReader = new PostgresCatalogStockAdapter(db, catalog);
+  const needSettlement = new PostgresNeedSettlementAdapter(db, needs);
+  const ledgerWalletService = new TrokilinesLedgerService(walletRepo, ledgerRepo, db);
+  const gamificationService = new ImpactGamificationService(impactRepo, itemStockReader);
+
+  const requestItemEscrowUseCase = new RequestItemEscrowUseCase(
+    escrowRepo,
+    fifoRepo,
+    ledgerWalletService,
+    itemStockReader,
+    lockManager,
+  );
+  const acceptNeedOfferEscrowUseCase = new AcceptNeedOfferEscrowUseCase(
+    escrowRepo,
+    ledgerWalletService,
+  );
+  const cancelEscrowUseCase = new CancelEscrowUseCase(
+    escrowRepo,
+    fifoRepo,
+    ledgerWalletService,
+    itemStockReader,
+    meetingRepo,
+    needSettlement,
+    govRepo,
+  );
+  const processExpiredEscrowsUseCase = new ProcessExpiredEscrowsUseCase(
+    escrowRepo,
+    ledgerWalletService,
+    itemStockReader,
+    needSettlement,
+    fifoRepo,
+  );
+
+  const proposeMeetingUseCase = new ProposeMeetingUseCase(
+    meetingRepo,
+    safePointRepo,
+    escrowRepo,
+  );
+  const acceptMeetingUseCase = new AcceptMeetingUseCase(
+    meetingRepo,
+    safePointRepo,
+    escrowRepo,
+  );
+  const updateMeetingStatusUseCase = new UpdateMeetingStatusUseCase(
+    meetingRepo,
+    escrowRepo,
+  );
+  const getMeetingDetailsUseCase = new GetMeetingDetailsUseCase(
+    meetingRepo,
+    safePointRepo,
+  );
+
+  const totemCheckinUseCase = new TotemCheckinUseCase(
+    escrowRepo,
+    meetingRepo,
+    safePointRepo,
+  );
+  const generateDynamicQRUseCase = new GenerateDynamicQRUseCase(
+    escrowRepo,
+    qrSigner,
+  );
+  const redeemQRCodeUseCase = new RedeemQRCodeUseCase(
+    escrowRepo,
+    ledgerWalletService,
+    qrSigner,
+    generateDynamicQRUseCase,
+    gamificationService,
+    itemStockReader,
+    needSettlement,
+  );
+  const rejectPresencialDeliveryUseCase = new RejectPresencialDeliveryUseCase(
+    escrowRepo,
+    ledgerWalletService,
+    itemStockReader,
+    needSettlement,
+    fifoRepo,
+  );
+
+  const creditSeedBonusUseCase = new CreditSeedBonusUseCase(
+    walletRepo,
+    ledgerRepo,
+    db,
+  );
+  const getWalletBalanceUseCase = new GetWalletBalanceUseCase(
+    walletRepo,
+    ledgerRepo,
+  );
+
+  const getUserImpactUseCase = new GetUserImpactUseCase(impactRepo);
+  const getKioskMetricsUseCase = new GetKioskMetricsUseCase(impactRepo);
+  const generateCertificateUseCase = new GenerateCertificateUseCase(impactRepo);
+
+  const processGhostingUseCase = new ProcessGhostingUseCase(
+    escrowRepo,
+    meetingRepo,
+    ledgerWalletService,
+    govRepo,
+    itemStockReader,
+    needSettlement,
+    fifoRepo,
+  );
+  const submitReportUseCase = new SubmitReportUseCase(govRepo, escrowRepo);
+  const resolveDisputeUseCase = new ResolveDisputeUseCase(
+    govRepo,
+    escrowRepo,
+    ledgerWalletService,
+    itemStockReader,
+    needSettlement,
+    fifoRepo,
+  );
+
+  const walletController = new WalletController(
+    getWalletBalanceUseCase,
+    creditSeedBonusUseCase,
+  );
+  const escrowController = new EscrowController(
+    requestItemEscrowUseCase,
+    acceptNeedOfferEscrowUseCase,
+    cancelEscrowUseCase,
+    escrowRepo,
+  );
+  const meetingController = new MeetingController(
+    proposeMeetingUseCase,
+    acceptMeetingUseCase,
+    updateMeetingStatusUseCase,
+    getMeetingDetailsUseCase,
+    safePointRepo,
+  );
+  const verificationController = new VerificationController(
+    totemCheckinUseCase,
+    generateDynamicQRUseCase,
+    redeemQRCodeUseCase,
+    rejectPresencialDeliveryUseCase,
+  );
+  const gamificationController = new GamificationController(
+    getUserImpactUseCase,
+    getKioskMetricsUseCase,
+    generateCertificateUseCase,
+  );
+  const governanceController = new GovernanceController(
+    processGhostingUseCase,
+    submitReportUseCase,
+    resolveDisputeUseCase,
+    govRepo,
+  );
 
   return {
+    clock,
     db,
     valuation,
     simulation: options.simulation ?? false,
@@ -396,36 +625,57 @@ export function createContainer(options?: ContainerOptions): AppContainer | Post
     auth,
     catalog,
     images: new ImageService(db, storage, new WebPImageSanitizer(), clock),
-    needs: new NeedsManagementService(
-      db,
-      (tx) => new PostgresNeedRepository(tx),
-      valuation,
-      escrow,
-      clock,
-      auth,
-    ),
+    needs,
     search: new CatalogDiscoveryService(
       db,
       (tx) => new PostgresSearchRepository(tx, clock.now()),
       wallet,
     ),
-    expiry: new ItemLifecycleWorker(db, clock),
+    expiry: new ItemLifecycleWorker(db, clock, async (now) => {
+      try {
+        const res = await processExpiredEscrowsUseCase.execute(now);
+        return res.processedCount;
+      } catch {
+        return 0;
+      }
+    }),
 
-    // Dev 2 Controllers & Ports
+    // Dev 2 Controllers, Repositories & Ports
     escrowPort: escrow,
     walletService: wallet,
-    walletController: dev2InMemory.walletController,
-    escrowController: dev2InMemory.escrowController,
-    meetingController: dev2InMemory.meetingController,
-    verificationController: dev2InMemory.verificationController,
-    gamificationController: dev2InMemory.gamificationController,
-    governanceController: dev2InMemory.governanceController,
+    itemStockReader,
+    walletRepo,
+    ledgerRepo,
+    escrowRepo,
+    fifoRepo,
+    meetingRepo,
+    safePointRepo,
+    impactRepo,
+    govRepo,
+    processExpiredEscrowsUseCase,
+    walletController,
+    escrowController,
+    meetingController,
+    verificationController,
+    gamificationController,
+    governanceController,
   };
 }
 
 export type Container = PostgresContainer;
 
 export function storageFromEnvironment(env: NodeJS.ProcessEnv): IImageStorage {
+  if (env.STORAGE_DRIVER === 'r2' || env.STORAGE_DRIVER === 'cloudflare') {
+    if (!env.R2_ACCOUNT_ID || !env.R2_ACCESS_KEY_ID || !env.R2_SECRET_ACCESS_KEY) {
+      throw new Error('R2_ACCOUNT_ID, R2_ACCESS_KEY_ID y R2_SECRET_ACCESS_KEY son obligatorios para Cloudflare R2.');
+    }
+    return new CloudflareR2ImageStorage(
+      env.R2_ACCOUNT_ID,
+      env.R2_ACCESS_KEY_ID,
+      env.R2_SECRET_ACCESS_KEY,
+      env.R2_BUCKET || 'troki-images',
+    );
+  }
   if (env.STORAGE_DRIVER === 'supabase') {
     if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_ROLE_KEY)
       throw new Error('SUPABASE_URL y SUPABASE_SERVICE_ROLE_KEY son obligatorios.');
@@ -437,7 +687,7 @@ export function storageFromEnvironment(env: NodeJS.ProcessEnv): IImageStorage {
       env.SUPABASE_STORAGE_BUCKET,
     );
   }
-  if (env.NODE_ENV === 'production')
-    throw new Error('En producción se requiere STORAGE_DRIVER=supabase.');
+  if (env.NODE_ENV === 'production' && env.STORAGE_DRIVER !== 'local')
+    throw new Error('En producción se requiere STORAGE_DRIVER=r2 o STORAGE_DRIVER=supabase.');
   return new LocalImageStorage(env.IMAGE_DIRECTORY ?? '.local/images');
 }

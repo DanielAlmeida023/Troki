@@ -1,11 +1,14 @@
 import { z } from "zod";
 import { IEscrowRepository } from "../../escrow/repositories/IEscrowRepository.js";
+import { IFifoQueueRepository } from "../../escrow/repositories/IFifoQueueRepository.js";
 import { TrokilinesLedgerService } from "../../wallet/usecases/WalletOperationsUseCase.js";
-import { EscrowStatus } from "../../../shared/contracts/exchange-contracts.js";
+import { EscrowStatus, IItemStockReaderContract } from "../../../shared/contracts/exchange-contracts.js";
 import {
   EntityNotFoundException,
   InvalidOperationException,
 } from "../../../shared/contracts/error-contracts.js";
+import type { INeedSettlementPort } from "../../../core/integration-adapters.js";
+import { promoteNextInFifoQueue } from "../../escrow/usecases/FifoQueuePromoter.js";
 
 export const RejectPresencialDeliverySchema = z.object({
   escrowId: z.string().uuid(),
@@ -22,7 +25,10 @@ export type RejectPresencialDeliveryDTO = z.infer<typeof RejectPresencialDeliver
 export class RejectPresencialDeliveryUseCase {
   constructor(
     private escrowRepo: IEscrowRepository,
-    private walletService: TrokilinesLedgerService
+    private walletService: TrokilinesLedgerService,
+    private itemStockReader?: IItemStockReaderContract,
+    private needSettlement?: INeedSettlementPort,
+    private fifoRepo?: IFifoQueueRepository
   ) {}
 
   public async execute(dto: RejectPresencialDeliveryDTO): Promise<{
@@ -66,14 +72,29 @@ export class RejectPresencialDeliveryUseCase {
       );
     }
 
-    // Transition state
-    if (currentStatus !== EscrowStatus.CHECKED_IN_BOTH) {
-      try {
-        escrow.updateStatus(EscrowStatus.CHECKED_IN_BOTH);
-      } catch {
-        // Continue
-      }
+    // Restore item stock and promote FIFO queue if applicable
+    if (escrow.itemId && this.itemStockReader) {
+      await this.itemStockReader.restoreStockOnCancellation(
+        escrow.itemId,
+        escrow.quantityCommitted
+      );
+      await promoteNextInFifoQueue({
+        itemId: escrow.itemId,
+        sellerId: escrow.sellerId,
+        unitPriceTL: escrow.unitPriceTL,
+        isSolidarityDonation: escrow.isSolidarityDonation,
+        fifoRepo: this.fifoRepo,
+        escrowRepo: this.escrowRepo,
+        walletService: this.walletService,
+        itemStockReader: this.itemStockReader,
+      });
     }
+
+    // Settle need commitment as CANCELLED if originated from a Need offer
+    if (escrow.needId && this.needSettlement) {
+      await this.needSettlement.settleNeedEscrow(escrow.id, "CANCELLED");
+    }
+
     escrow.updateStatus(EscrowStatus.REJECTED_PHYSICAL);
     await this.escrowRepo.save(escrow);
 

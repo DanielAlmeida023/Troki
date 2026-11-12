@@ -112,8 +112,8 @@ export class TrokilinesLedgerService implements IWalletServiceContract {
         await this.appendLedgerEntry(sellerWallet, "ESCROW_SETTLEMENT", amountTL, escrowId);
       }
 
-      // If safe point bonus applies: +5 TL to both parties
-      if (isSafePoint) {
+      // If safe point bonus applies (RN-05 / RF-WAL-006: prohibited on 0 TL solidarity donations): +5 TL to both parties
+      if (isSafePoint && amountTL > 0) {
         buyerWallet.creditAvailable(Trokilines.of(5));
         await this.walletRepo.save(buyerWallet);
         await this.appendLedgerEntry(buyerWallet, "SAFE_POINT_BONUS", 5, escrowId);

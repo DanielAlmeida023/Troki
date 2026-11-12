@@ -1,9 +1,10 @@
-import { createHash, randomBytes } from 'node:crypto';
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import type { Clock } from '../../shared/clock.js';
 import { invariant } from '../../shared/contracts/error-contracts.js';
 import type { IUnitOfWork, SqlClient } from '../../shared/db/unit-of-work.js';
 import type { IIdentityVerifier, User } from './domain/identity.js';
 import { isFreshman } from './domain/services/FreshmanDetector.js';
+import { LedgerEntry } from '../wallet/domain/LedgerEntry.js';
 export const hashSecret = (value: string): string =>
   createHash('sha256').update(value).digest('hex');
 export class IdentityAuthService {
@@ -80,6 +81,48 @@ export class IdentityAuthService {
         ],
       );
       const found = result.rows[0]!;
+      // RF-WAL-001 / RF-WAL-002 / RN-03: Automatic 50 TL seed bonus provisioning on first login
+      const hasWalletsTable = await tx.query<{ reg: string | null }>(
+        "SELECT to_regclass('public.wallets') AS reg",
+      );
+      if (hasWalletsTable.rows[0]?.reg) {
+        const walletId = randomUUID();
+        const nowIso = this.clock.now().toISOString();
+        const insertedWallet = await tx.query<{ id: string }>(
+          `INSERT INTO wallets (id, user_id, balance_available, balance_locked, seed_claimed, created_at, updated_at)
+           VALUES ($1, $2, 50, 0, true, $3, $3)
+           ON CONFLICT (user_id) DO NOTHING
+           RETURNING id`,
+          [walletId, found.id, nowIso],
+        );
+        if (insertedWallet.rowCount === 1) {
+          const genesisEntry = new LedgerEntry({
+            id: randomUUID(),
+            walletId,
+            transactionType: 'SEED_BONUS',
+            amount: 50,
+            balanceAfter: 50,
+            referenceId: 'INITIAL_REGISTRATION_SEED',
+            previousHash: 'GENESIS',
+            timestamp: nowIso,
+          });
+          await tx.query(
+            `INSERT INTO ledger_entries (id, wallet_id, transaction_type, amount, balance_after, reference_id, previous_hash, current_hash, created_at)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+            [
+              genesisEntry.id,
+              genesisEntry.walletId,
+              genesisEntry.transactionType,
+              genesisEntry.amount,
+              genesisEntry.balanceAfter,
+              genesisEntry.referenceId ?? null,
+              genesisEntry.previousHash,
+              genesisEntry.currentHash,
+              genesisEntry.timestamp,
+            ],
+          );
+        }
+      }
       await tx.query(
         'INSERT INTO sessions(token_hash,user_id,expires_at,oidc_token_hash,oidc_expires_at) VALUES($1,$2,$3,$4,$5)',
         [

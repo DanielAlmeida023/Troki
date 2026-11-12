@@ -10,11 +10,15 @@ import {
   InvalidOperationException,
 } from "../../../shared/contracts/error-contracts.js";
 import { IMeetingRepository } from "../../coordination/repositories/IMeetingRepository.js";
+import type { INeedSettlementPort } from "../../../core/integration-adapters.js";
+import type { IGovernanceRepository } from "../../governance/repositories/IGovernanceRepository.js";
+import { promoteNextInFifoQueue } from "./FifoQueuePromoter.js";
 
 export interface CancelEscrowDTO {
   escrowId: string;
   userId: string;
   reason?: string;
+  referenceTime?: Date;
 }
 
 export class CancelEscrowUseCase {
@@ -23,7 +27,9 @@ export class CancelEscrowUseCase {
     private fifoRepo: IFifoQueueRepository,
     private walletService: TrokilinesLedgerService,
     private itemStockReader?: IItemStockReaderContract,
-    private meetingRepo?: IMeetingRepository
+    private meetingRepo?: IMeetingRepository,
+    private needSettlement?: INeedSettlementPort,
+    private govRepo?: IGovernanceRepository
   ) {}
 
   public async execute(dto: CancelEscrowDTO): Promise<{
@@ -31,6 +37,7 @@ export class CancelEscrowUseCase {
     escrowId: string;
     newStatus: EscrowStatus;
     penaltyApplied: boolean;
+    promotedEscrowId?: string;
     message: string;
   }> {
     const escrow = await this.escrowRepo.findById(dto.escrowId);
@@ -47,16 +54,15 @@ export class CancelEscrowUseCase {
 
     let isLateCancellation = false;
 
-    // Check meeting schedule if available
+    // RF-ESC-006 / RF-ESC-007 / D-06: Less than 6 hours before scheduled meeting triggers late cancellation
     if (escrow.meetingId && this.meetingRepo) {
       const meeting = await this.meetingRepo.findById(escrow.meetingId);
-      if (meeting) {
+      if (meeting && meeting.isConfirmed) {
         const meetingTime = new Date(meeting.scheduledAt).getTime();
-        const now = Date.now();
+        const now = (dto.referenceTime ?? new Date()).getTime();
         const diffHours = (meetingTime - now) / (1000 * 60 * 60);
 
-        // Less than 2 hours before scheduled meeting
-        if (diffHours < 2 && diffHours > -1) {
+        if (diffHours < 6 && diffHours > -1) {
           isLateCancellation = true;
         }
       }
@@ -77,7 +83,7 @@ export class CancelEscrowUseCase {
       );
     }
 
-    // Apply late penalty if applicable (-5 TL)
+    // Apply late penalty (-5 TL to canceller) and compensation (+5 TL to counterparty) per RF-ESC-007 / D-06
     if (isLateCancellation) {
       await this.walletService.applyPenalty(
         dto.userId,
@@ -85,20 +91,39 @@ export class CancelEscrowUseCase {
         "LATE_CANCEL_FINE",
         escrow.id
       );
+      const counterpartyId = dto.userId === escrow.buyerId ? escrow.sellerId : escrow.buyerId;
+      await this.walletService.applyCompensation(counterpartyId, 5, escrow.id);
+      if (this.govRepo) {
+        await this.govRepo.recordInfraction(
+          dto.userId,
+          `Cancelación tardía (< 6h) en custodia #${escrow.id}`
+        );
+      }
     }
 
-    // Restore stock if item exists
+    // Restore stock if item exists and promote FIFO waitlist head (RF-ESC-005)
+    let promotedEscrowId: string | undefined;
     if (escrow.itemId && this.itemStockReader) {
       await this.itemStockReader.restoreStockOnCancellation(
         escrow.itemId,
         escrow.quantityCommitted
       );
 
-      // Check FIFO queue head
-      const nextInQueue = await this.fifoRepo.peekHead(escrow.itemId);
-      if (nextInQueue) {
-        // Queue head will be eligible for stock
-      }
+      promotedEscrowId = await promoteNextInFifoQueue({
+        itemId: escrow.itemId,
+        sellerId: escrow.sellerId,
+        unitPriceTL: escrow.unitPriceTL,
+        isSolidarityDonation: escrow.isSolidarityDonation,
+        fifoRepo: this.fifoRepo,
+        escrowRepo: this.escrowRepo,
+        walletService: this.walletService,
+        itemStockReader: this.itemStockReader,
+      });
+    }
+
+    // Settle need commitment as CANCELLED if originated from a Need offer (RF-NEED-007)
+    if (escrow.needId && this.needSettlement) {
+      await this.needSettlement.settleNeedEscrow(escrow.id, "CANCELLED");
     }
 
     await this.escrowRepo.save(escrow);
@@ -108,8 +133,9 @@ export class CancelEscrowUseCase {
       escrowId: escrow.id,
       newStatus: nextStatus,
       penaltyApplied: isLateCancellation,
+      promotedEscrowId,
       message: isLateCancellation
-        ? "Cancelación tardía procesada. Se aplicó una penalidad de 5 TL por cancelar con menos de 2 horas de anticipación."
+        ? "Cancelación tardía procesada. Se aplicó una penalidad de 5 TL y compensación de 5 TL a la contraparte por cancelar con menos de 6 horas de anticipación."
         : "Custodia cancelada sin penalidad. Fondos liberados al comprador y stock restituido.",
     };
   }

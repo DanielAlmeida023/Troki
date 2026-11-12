@@ -84,22 +84,9 @@ export class TotemCheckinUseCase {
       );
     }
 
-    // 3. State transition
-    let newStatus = escrow.getStatus();
-    let checkedInCount = 1;
-
-    if (newStatus === EscrowStatus.MEETING_SCHEDULED) {
-      newStatus = EscrowStatus.CHECKED_IN_ONE;
-      escrow.updateStatus(newStatus);
-      checkedInCount = 1;
-    } else if (newStatus === EscrowStatus.CHECKED_IN_ONE) {
-      newStatus = EscrowStatus.CHECKED_IN_BOTH;
-      escrow.updateStatus(newStatus);
-      checkedInCount = 2;
-    } else if (newStatus === EscrowStatus.CHECKED_IN_BOTH) {
-      // Already both checked in
-      checkedInCount = 2;
-    }
+    // 3. State transition per distinct party (BUYER vs SELLER)
+    const role = escrow.buyerId === dto.userId ? "BUYER" : "SELLER";
+    const { newStatus, checkedInParties: checkedInCount } = escrow.recordPartyCheckin(role);
 
     await this.escrowRepo.save(escrow);
 

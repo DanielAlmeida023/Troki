@@ -15,6 +15,7 @@ import { Wallet } from '../../wallet/domain/Wallet.js';
 import { LedgerEntry } from '../../wallet/domain/LedgerEntry.js';
 import { Trokilines } from '../../wallet/domain/Trokilines.js';
 import {
+  DomainHttpException,
   EntityNotFoundException,
   InvalidOperationException,
 } from '../../../shared/contracts/error-contracts.js';
@@ -34,6 +35,21 @@ export class PostgresTransactionalEscrowPort implements ITransactionalEscrowPort
           throw new InvalidOperationException(
             'ERR_SELF_EXCHANGE',
             'No puedes aceptar una oferta dirigida a tu propia necesidad.',
+          );
+        }
+
+        // RF-ESC-008: Maximum 3 simultaneous active escrows as buyer
+        const activeCountRes = await tx.query<{ total: number }>(
+          `SELECT count(*)::integer AS total
+           FROM escrows
+           WHERE buyer_id = $1
+             AND status IN ('LOCKED_72H', 'MEETING_SCHEDULED', 'CHECKED_IN_ONE', 'CHECKED_IN_BOTH', 'DISPUTED')`,
+          [dto.buyerId],
+        );
+        if ((activeCountRes.rows[0]?.total ?? 0) >= 3) {
+          throw new InvalidOperationException(
+            'ERR_MAX_ACTIVE_ESCROWS',
+            'Has alcanzado el límite máximo de 3 custodias activas simultáneas como solicitante (RF-ESC-008).',
           );
         }
 
@@ -118,7 +134,7 @@ export class PostgresTransactionalEscrowPort implements ITransactionalEscrowPort
       },
 
       async createFromItemRequest(dto: RequestItemEscrowDTO): Promise<EscrowCreationResult> {
-        // Query item details from items table
+        // Query item details from items table with row-level lock
         const itemRes = await tx.query<{
           id: string;
           owner_id: string;
@@ -128,7 +144,7 @@ export class PostgresTransactionalEscrowPort implements ITransactionalEscrowPort
           status: string;
           expires_at: Date | string;
         }>(
-          'SELECT id, owner_id, unit_price_tl, is_solidarity_donation, quantity_available, status, expires_at FROM items WHERE id = $1',
+          'SELECT id, owner_id, unit_price_tl, is_solidarity_donation, quantity_available, status, expires_at FROM items WHERE id = $1 FOR UPDATE',
           [dto.itemId],
         );
 
@@ -144,8 +160,62 @@ export class PostgresTransactionalEscrowPort implements ITransactionalEscrowPort
           );
         }
 
+        const isDonation = dto.isSolidarityDonation ?? item.is_solidarity_donation;
+        if (isDonation) {
+          const userRes = await tx.query<{ is_freshman: boolean }>(
+            'SELECT is_freshman FROM users WHERE id = $1',
+            [dto.buyerId],
+          );
+          if (userRes.rows[0] && !userRes.rows[0].is_freshman) {
+            throw new DomainHttpException({
+              status: 403,
+              code: 'FRESHMAN_REQUIRED',
+              title: 'Beneficio Exclusivo para Cachimbos',
+              detail:
+                'Las donaciones solidarias a 0 TL están reservadas exclusivamente para estudiantes cachimbos verificados.',
+            });
+          }
+        }
+
+        // RF-ESC-008: Maximum 3 simultaneous active escrows as buyer
+        const activeCountRes = await tx.query<{ total: number }>(
+          `SELECT count(*)::integer AS total
+           FROM escrows
+           WHERE buyer_id = $1
+             AND status IN ('LOCKED_72H', 'MEETING_SCHEDULED', 'CHECKED_IN_ONE', 'CHECKED_IN_BOTH', 'DISPUTED')`,
+          [dto.buyerId],
+        );
+        if ((activeCountRes.rows[0]?.total ?? 0) >= 3) {
+          throw new InvalidOperationException(
+            'ERR_MAX_ACTIVE_ESCROWS',
+            'Has alcanzado el límite máximo de 3 custodias activas simultáneas como solicitante (RF-ESC-008).',
+          );
+        }
+
         // Check stock availability
         if (item.quantity_available < dto.requestedQuantity) {
+          const dupRes = await tx.query<{ id: string }>(
+            "SELECT id FROM fifo_queue WHERE item_id = $1 AND buyer_id = $2 AND status = 'WAITING'",
+            [dto.itemId, dto.buyerId],
+          );
+          if (dupRes.rowCount && dupRes.rowCount > 0) {
+            throw new InvalidOperationException(
+              'ERR_ALREADY_IN_WAITLIST',
+              'Ya te encuentras registrado en la cola de espera FIFO para este artículo.',
+            );
+          }
+
+          const currentQueueRes = await tx.query<{ total: number }>(
+            "SELECT count(*)::integer AS total FROM fifo_queue WHERE item_id = $1 AND status = 'WAITING'",
+            [dto.itemId],
+          );
+          if ((currentQueueRes.rows[0]?.total ?? 0) >= 5) {
+            throw new InvalidOperationException(
+              'ERR_WAITLIST_FULL',
+              'La cola de espera FIFO para este artículo ha alcanzado el máximo de 5 estudiantes (RF-ESC-003).',
+            );
+          }
+
           // FIFO waitlist insert
           const queueId = crypto.randomUUID();
           await tx.query(
@@ -181,7 +251,6 @@ export class PostgresTransactionalEscrowPort implements ITransactionalEscrowPort
         }
 
         const unitPriceTL = dto.unitPriceTL ?? item.unit_price_tl;
-        const isDonation = dto.isSolidarityDonation ?? item.is_solidarity_donation;
         const totalTL = isDonation ? 0 : unitPriceTL * dto.requestedQuantity;
 
         // Check and lock buyer's funds

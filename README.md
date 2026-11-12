@@ -20,7 +20,9 @@ troki/
 │   └── workflows/
 │       └── ci.yml                 # Pipeline automatizado de CI (Type Check + Vitest)
 ├── docs/                          # Documentación formal de ingeniería de software
-│   ├── 01-requirements/           # Especificación de Requerimientos ISO/IEC/IEEE 29148:2018
+│   ├── 01-requirements/           # Especificación de Requerimientos y Documento Integral
+│   │   ├── Troki_Proyecto_Integral.docx  # Documento Maestro actualizado (Nov-2026)
+│   │   ├── Troki_Proyecto_Integral.md    # Versión Markdown completa
 │   │   ├── SRS-Troki-ISO29148-v3.0.md
 │   │   └── SRS-Troki-ISO29148-v3.0.docx
 │   ├── 02-architecture/           # Arquitectura de Software basada en arc42 y C4 Model
@@ -29,9 +31,16 @@ troki/
 │   │   ├── adrs/                  # Registros de Decisiones Arquitectónicas (ADR-001 al 005)
 │   │   ├── design/                # Diseño detallado GoF y patrones de persistencia
 │   │   └── testing/               # Pirámide de testing y matrices de valores límite (BVA)
-│   └── 03-implementation/         # Contratos y planes de trabajo
-│       ├── PLAN_IMPLEMENTACION_2_PERSONAS.md  # Reparto de módulos backend entre 2 devs
-│       └── CONTRATO_ENDPOINTS_FRONTEND.md     # Especificación formal de los 24 endpoints
+│   ├── 03-implementation/         # Contratos y planes de trabajo
+│   │   ├── PLAN_IMPLEMENTACION_2_PERSONAS.md  # Reparto de módulos backend entre 2 devs
+│   │   └── CONTRATO_ENDPOINTS_FRONTEND.md     # Especificación formal de los 24 endpoints
+│   ├── 04-integration/            # Guías operativas de backend, frontend y BD
+│   └── 05-demoday/                # Materiales oficiales para el Demo Day (14/11/2026)
+│       ├── Troki_Presentacion_DemoDay.pptx    # Diapositivas oficiales del pitch (8 slides)
+│       ├── Troki_Presentacion_DemoDay.md      # Estructura visual y notas de cada slide
+│       ├── Troki_Speech_DemoDay.docx          # Guion con tiempos (0:00 - 4:45) y Q&A
+│       ├── Troki_Speech_DemoDay.md            # Guion en Markdown con tablas de preparación
+│       └── README.md                          # Resumen de exposición y criterios del jurado
 ├── backend/                       # Núcleo Backend en Node.js, TypeScript y Clean Architecture
 │   ├── src/
 │   │   ├── core/                  # Contenedor de Inyección de Dependencias (IoC)
