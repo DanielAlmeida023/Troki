@@ -3,7 +3,12 @@ import { AppError } from '../shared/contracts/error-contracts.js';
 export function createRateLimit(now = Date.now, trustVercel = process.env.VERCEL === '1') {
   const entries = new Map<string, { count: number; until: number }>();
   return (request: Request): void => {
-    const path = new URL(request.url).pathname;
+    let path = '/';
+    try {
+      path = new URL(request.url).pathname;
+    } catch {
+      path = new URL(request.url, 'http://localhost:3000').pathname;
+    }
     const max =
       request.method === 'POST' && /^\/api\/v1\/auth\/(challenge|callback)$/.test(path)
         ? 20
