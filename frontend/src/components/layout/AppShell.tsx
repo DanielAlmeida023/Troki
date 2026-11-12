@@ -8,10 +8,11 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
   const hideBottomNav = currentView === 'splash' || currentView === 'login';
 
   return (
-    <div className="min-h-screen bg-[#0B1528] flex justify-center items-center sm:py-4">
-      <div className="w-full sm:max-w-[414px] min-h-screen sm:min-h-[860px] sm:max-h-[915px] bg-white sm:rounded-[40px] shadow-2xl relative flex flex-col overflow-hidden">
+    <div className="min-h-screen bg-slate-100 sm:bg-gradient-to-br sm:from-slate-900 sm:via-[#071739] sm:to-slate-950 flex flex-col justify-center items-center sm:py-6 selection:bg-[#FCC015] selection:text-[#001E5A]">
+      {/* Mobile-first Phone Frame */}
+      <div className="w-full sm:max-w-[414px] h-[100dvh] sm:h-[870px] sm:max-h-[915px] bg-white sm:rounded-[44px] sm:shadow-[0_25px_70px_-15px_rgba(0,0,0,0.55)] sm:border-[7px] sm:border-slate-800/80 relative flex flex-col overflow-hidden">
         {toast && (
-          <div className="absolute top-5 left-4 right-4 z-50 transition-all duration-300">
+          <div className="absolute top-4 left-4 right-4 z-50 transition-all duration-300">
             <div
               className={`px-4 py-3 rounded-2xl shadow-xl flex items-center gap-3 text-white text-xs font-semibold ${
                 toast.type === 'error'
@@ -37,7 +38,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
 
         <div
           className={`flex-1 overflow-y-auto no-scrollbar relative flex flex-col ${
-            hideBottomNav ? '' : 'pb-[112px]'
+            hideBottomNav ? '' : 'pb-[98px]'
           }`}
         >
           {children}

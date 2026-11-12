@@ -2,6 +2,15 @@ import React from 'react';
 import { useApp } from '../context/AppContext';
 import { TrokiCoin } from '../components/BrandAssets';
 
+const LCA_FACTORS: Record<string, { weightGrams: number; co2eKg: number; waterLiters: number }> = {
+  BATAS: { weightGrams: 500, co2eKg: 15.5, waterLiters: 2700 },
+  CALCULADORAS: { weightGrams: 250, co2eKg: 8.2, waterLiters: 450 },
+  LIBROS: { weightGrams: 800, co2eKg: 2.7, waterLiters: 1200 },
+  DIBUJO: { weightGrams: 600, co2eKg: 4.1, waterLiters: 800 },
+  MAQUETAS: { weightGrams: 1200, co2eKg: 9.8, waterLiters: 1500 },
+  ACCESORIOS: { weightGrams: 300, co2eKg: 3.2, waterLiters: 500 },
+};
+
 export const ProductDetailScreen: React.FC = () => {
   const { selectedItem, items, navigate, goBack, toggleSaveItem, savedItemIds } = useApp();
   const item = selectedItem || items[0];
@@ -91,7 +100,33 @@ export const ProductDetailScreen: React.FC = () => {
       </div>
 
       {/* Description matching Screen 5 */}
-      <p className="text-[#4A4A4A] text-[18px] leading-[1.35] mb-6">{item.description}</p>
+      <p className="text-[#4A4A4A] text-[18px] leading-[1.35] mb-4">{item.description}</p>
+
+      {/* ACV Environmental Impact Card (RF-VAL-008) */}
+      {(() => {
+        const lca = LCA_FACTORS[item.category] ?? { weightGrams: 300, co2eKg: 3.2, waterLiters: 500 };
+        return (
+          <div className="rounded-2xl bg-emerald-50/70 border border-emerald-200/80 p-3 mb-6 space-y-1">
+            <p className="text-xs font-bold text-emerald-900 flex items-center gap-1.5">
+              <span>🌱</span> Impacto Ecológico Estimado al Reusar (ACV PUCP)
+            </p>
+            <div className="grid grid-cols-3 gap-2 text-center pt-1">
+              <div className="bg-white/90 rounded-xl p-2 border border-emerald-100">
+                <p className="text-[10px] text-gray-500 font-semibold">CO₂ Evitado</p>
+                <p className="text-xs font-black text-emerald-700">{lca.co2eKg} kg</p>
+              </div>
+              <div className="bg-white/90 rounded-xl p-2 border border-emerald-100">
+                <p className="text-[10px] text-gray-500 font-semibold">Agua Ahorrada</p>
+                <p className="text-xs font-black text-blue-700">{lca.waterLiters.toLocaleString()} L</p>
+              </div>
+              <div className="bg-white/90 rounded-xl p-2 border border-emerald-100">
+                <p className="text-[10px] text-gray-500 font-semibold">Residuo Evitado</p>
+                <p className="text-xs font-black text-amber-700">{lca.weightGrams} g</p>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
 
       {/* Stacked Action Buttons matching Screen 5 */}
       <div className="mt-auto space-y-3.5 pb-2">

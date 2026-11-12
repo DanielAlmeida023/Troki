@@ -261,16 +261,27 @@ export const api = {
     isSolidarityDonation: boolean;
     customPriceTL?: number;
   }): Promise<{
-    basePriceTL: number;
     suggestedPriceTL: number;
+    unitPriceTL: number;
+    minTL: number;
+    maxTL: number;
     minAllowedTL: number;
     maxAllowedTL: number;
-    unitPriceTL: number;
+    isSolidarityDonation: boolean;
   }> {
-    return apiFetch('/api/v1/valuation/calculate', {
+    const res = await apiFetch<any>('/api/v1/valuation/calculate', {
       method: 'POST',
       body: JSON.stringify(params),
     });
+    return {
+      suggestedPriceTL: res.suggestedPriceTL,
+      unitPriceTL: res.unitPriceTL,
+      minTL: res.minTL ?? (res.suggestedPriceTL === 0 ? 0 : 10),
+      maxTL: res.maxTL ?? (res.suggestedPriceTL === 0 ? 0 : 150),
+      minAllowedTL: res.minTL ?? (res.suggestedPriceTL === 0 ? 0 : 10),
+      maxAllowedTL: res.maxTL ?? (res.suggestedPriceTL === 0 ? 0 : 150),
+      isSolidarityDonation: !!res.isSolidarityDonation,
+    };
   },
 
   async publishItem(input: {

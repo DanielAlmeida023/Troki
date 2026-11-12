@@ -215,14 +215,14 @@ export const SwipeScreen: React.FC = () => {
       </div>
 
       {/* Stacked Card Deck */}
-      <div className="relative flex-1 flex flex-col justify-center items-center mt-3 mb-2 px-2">
+      <div className="relative flex-1 flex flex-col justify-center items-center mt-2 mb-2 px-3 min-h-0">
         {currentItem ? (
-          <div className="relative w-full max-w-[325px] h-[545px]">
+          <div className="relative w-full max-w-[340px] flex-1 max-h-[465px] min-h-[380px] flex flex-col">
             {/* Back Card 2 */}
-            <div className="absolute top-[-16px] right-[-16px] w-[92%] h-[420px] rounded-[26px] bg-[#ECEEEF] pointer-events-none" />
+            <div className="absolute top-[-12px] right-[-12px] w-[94%] h-full rounded-[26px] bg-[#ECEEEF] pointer-events-none" />
 
             {/* Back Card 1 */}
-            <div className="absolute top-[-8px] right-[-10px] w-[95%] h-[430px] rounded-[26px] bg-[#D5E8FF] pointer-events-none" />
+            <div className="absolute top-[-6px] right-[-6px] w-[97%] h-full rounded-[26px] bg-[#D5E8FF] pointer-events-none" />
 
             {/* Foreground Card */}
             <div
@@ -236,67 +236,88 @@ export const SwipeScreen: React.FC = () => {
                 transform: `translateX(${dragX}px) rotate(${dragX * 0.035}deg)`,
                 transition: touchStartX === null ? 'transform 0.25s ease-out' : 'none',
               }}
-              className="relative z-10 w-full h-full rounded-[26px] bg-[#CBD2D9] p-5 flex flex-col shadow-md cursor-grab active:cursor-grabbing"
+              className="relative z-10 w-full h-full rounded-[26px] bg-[#CBD2D9] p-4 flex flex-col justify-between shadow-md cursor-grab active:cursor-grabbing"
             >
-              {/* Product Photo inside Card */}
-              <div
-                onClick={handleSwipeRightRequestCurrent}
-                className="w-full bg-white rounded-[22px] p-4 mb-3 shadow-2xs flex items-center justify-center cursor-pointer"
-              >
-                <div className="w-full aspect-[1.08/1] rounded-[14px] overflow-hidden bg-[#0088CC]">
-                  <img
-                    src={currentItem.imageUrl}
-                    alt={currentItem.title}
-                    className="w-full h-full object-cover select-none pointer-events-none"
-                    draggable={false}
-                  />
+              {/* Card Index Badge at Top Right */}
+              <div className="absolute top-3 right-3 px-2.5 py-0.5 rounded-full bg-black/50 text-white text-[10.5px] font-bold backdrop-blur-xs z-30 pointer-events-none">
+                {safeIndex + 1} de {filteredItems.length}
+              </div>
+
+              <div>
+                {/* Product Photo inside Card */}
+                <div
+                  onClick={handleSwipeRightRequestCurrent}
+                  className="w-full bg-white rounded-[20px] p-2.5 mb-2 shadow-2xs flex items-center justify-center cursor-pointer"
+                >
+                  <div className="w-full aspect-[1.3/1] max-h-[195px] rounded-[14px] overflow-hidden bg-[#0088CC]">
+                    <img
+                      src={currentItem.imageUrl}
+                      alt={currentItem.title}
+                      className="w-full h-full object-cover select-none pointer-events-none"
+                      draggable={false}
+                    />
+                  </div>
                 </div>
-              </div>
 
-              {/* Title & Metadata */}
-              <h2 className="text-[24px] font-normal text-[#1E242B] leading-tight line-clamp-1">
-                {currentItem.title}
-              </h2>
-              <p className="text-[11.5px] text-[#555555] mt-0.5">
-                Punto: {currentItem.preferredSafePoint} · {currentItem.condition.toLowerCase()} · {currentItem.category.toLowerCase()}
-              </p>
+                {/* Title & Metadata */}
+                <h2 className="text-[21px] font-bold text-[#1E242B] leading-tight line-clamp-1">
+                  {currentItem.title}
+                </h2>
+                <p className="text-[11px] text-[#555555] mt-0.5">
+                  Punto: {currentItem.preferredSafePoint} · {currentItem.condition.toLowerCase()} · {currentItem.category.toLowerCase()}
+                </p>
 
-              {/* Price */}
-              <div className="flex items-center gap-2.5 my-2">
-                <TrokiCoin size={34} />
-                <span className="text-[#006699] font-bold text-[27px] leading-none tracking-tight">
-                  {currentItem.priceTL.toFixed(2).replace('.', ',')}
-                </span>
-                {currentItem.isSolidarityDonation && (
-                  <span className="px-2 py-0.5 rounded-full bg-[#FCC015] text-[#001E5A] text-[10px] font-bold">
-                    Cachimbos
+                {/* Price */}
+                <div className="flex items-center gap-2 my-1.5">
+                  <TrokiCoin size={28} />
+                  <span className="text-[#006699] font-bold text-[24px] leading-none tracking-tight">
+                    {currentItem.priceTL.toFixed(2).replace('.', ',')}
                   </span>
-                )}
+                  {currentItem.isSolidarityDonation && (
+                    <span className="px-2 py-0.5 rounded-full bg-[#FCC015] text-[#001E5A] text-[9.5px] font-bold">
+                      Cachimbos
+                    </span>
+                  )}
+                </div>
+
+                {/* Description */}
+                <p className="text-[#4A4A4A] text-[13.5px] leading-snug line-clamp-2 mt-0.5">
+                  {currentItem.description}
+                </p>
               </div>
 
-              {/* Description */}
-              <p className="text-[#4A4A4A] text-[16px] leading-[1.35] line-clamp-3 mt-0.5">
-                {currentItem.description}
-              </p>
-
-              {/* Footer Controls: Left = Siguiente, Right = Pedir */}
-              <div className="mt-auto pt-3 flex items-center justify-between text-[11px] font-semibold text-[#334155]">
+              {/* Footer Controls: Left = Siguiente, Right = Lo necesito */}
+              <div className="pt-2 flex items-center gap-2.5 w-full">
                 <button
                   type="button"
                   onClick={handleSwipeLeftNextCard}
-                  className="px-3 py-1.5 rounded-full bg-white/80 hover:bg-white text-[#1E293B] font-bold shadow-2xs transition"
+                  className="flex-1 h-10 rounded-full bg-white/95 hover:bg-white active:scale-95 text-gray-700 font-bold text-xs flex items-center justify-center gap-1.5 shadow-xs transition border border-gray-200/80"
                 >
-                  ← Desliza izq: Siguiente
+                  <svg
+                    viewBox="0 0 24 24"
+                    className="w-3.5 h-3.5 stroke-current fill-none stroke-[2.5]"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="M15 19l-7-7 7-7" />
+                  </svg>
+                  <span>Siguiente</span>
                 </button>
-                <span className="text-[10px] text-[#475569] font-mono">
-                  {safeIndex + 1}/{filteredItems.length}
-                </span>
+
                 <button
                   type="button"
                   onClick={handleSwipeRightRequestCurrent}
-                  className="px-3 py-1.5 rounded-full bg-white/80 hover:bg-white text-[#0047FF] font-bold shadow-2xs transition"
+                  className="flex-1 h-10 rounded-full bg-[#0047FF] hover:bg-[#0039CC] active:scale-95 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-xs transition"
                 >
-                  Desliza der: Pedir →
+                  <span>Lo necesito</span>
+                  <svg
+                    viewBox="0 0 24 24"
+                    className="w-3.5 h-3.5 stroke-current fill-none stroke-[2.5]"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="M9 5l7 7-7 7" />
+                  </svg>
                 </button>
               </div>
             </div>

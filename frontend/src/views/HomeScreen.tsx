@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
+import { useWallet } from '../context/WalletContext';
 import {
   TrokiCoin,
   CircularEconomyHeroIllustration,
@@ -24,6 +25,7 @@ export const HomeScreen: React.FC = () => {
     savedItemIds,
     toggleSaveItem,
   } = useApp();
+  const { availableTL } = useWallet();
 
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('ALL');
@@ -41,7 +43,32 @@ export const HomeScreen: React.FC = () => {
   });
 
   return (
-    <div className="flex-1 bg-white px-5 pt-6 pb-8 flex flex-col select-none">
+    <div className="flex-1 bg-white px-5 pt-5 pb-8 flex flex-col select-none">
+      {/* Top Branded App Header with Official Logo, Title & Campus / Balance */}
+      <div className="flex items-center justify-between mb-4">
+        <div className="flex items-center gap-2.5">
+          <img src="/logo.png" alt="Troki PUCP" className="h-8 w-auto object-contain shrink-0" />
+          <div>
+            <div className="flex items-center gap-1.5 leading-none">
+              <span className="font-extrabold text-[#0047FF] text-[17px] tracking-tight">Troki</span>
+              <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-[#FCC015]/25 text-[#001E5A] uppercase">PUCP</span>
+            </div>
+            <p className="text-[10px] text-gray-500 font-medium mt-0.5">Campus San Miguel</p>
+          </div>
+        </div>
+
+        {/* Live Trokilines Wallet Pill */}
+        <button
+          type="button"
+          onClick={() => navigate('wallet')}
+          className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#EFEFEE] hover:bg-[#E2E8F0] active:scale-95 transition shadow-2xs"
+          title="Ver mi Billetera de Trokilines"
+        >
+          <TrokiCoin size={18} />
+          <span className="text-xs font-bold text-[#001E5A]">{availableTL.toFixed(2)} TL</span>
+        </button>
+      </div>
+
       {/* Top Search Bar + Filter Button */}
       <div className="flex items-center gap-3">
         <div className="flex-1 h-[44px] rounded-[12px] bg-[#EFEFEE] px-3.5 flex items-center gap-2.5">

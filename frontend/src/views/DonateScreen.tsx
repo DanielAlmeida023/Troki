@@ -5,6 +5,16 @@ import { api } from '../services/api';
 import { TrokiCoin } from '../components/BrandAssets';
 import type { CategoryCode, ItemCondition } from '../types';
 
+// Factores oficiales ACV PUCP (RF-VAL-008 & RF-VAL-011)
+const LCA_FACTORS: Record<CategoryCode, { weightGrams: number; co2eKg: number; waterLiters: number }> = {
+  BATAS: { weightGrams: 500, co2eKg: 15.5, waterLiters: 2700 },
+  CALCULADORAS: { weightGrams: 250, co2eKg: 8.2, waterLiters: 450 },
+  LIBROS: { weightGrams: 800, co2eKg: 2.7, waterLiters: 1200 },
+  DIBUJO: { weightGrams: 600, co2eKg: 4.1, waterLiters: 800 },
+  MAQUETAS: { weightGrams: 1200, co2eKg: 9.8, waterLiters: 1500 },
+  ACCESORIOS: { weightGrams: 300, co2eKg: 3.2, waterLiters: 500 },
+};
+
 export const DonateScreen: React.FC = () => {
   const { safePoints, refreshCatalog, setSelectedItem, navigate, goBack, showToast } = useApp();
   const { user } = useAuth();
@@ -15,6 +25,9 @@ export const DonateScreen: React.FC = () => {
   const [condition, setCondition] = useState<ItemCondition>('EXCELENTE');
   const [preferredSafePoint, setPreferredSafePoint] = useState('CIA');
   const [isSolidarityDonation, setIsSolidarityDonation] = useState(false);
+
+  // Price adjustment state within ±15% anti-inflation band (RF-VAL-003)
+  const [customPriceTL, setCustomPriceTL] = useState<number | null>(null);
 
   // Category-specific specs required by backend marketplace-specifications.ts
   const [coatSize, setCoatSize] = useState<'XS' | 'S' | 'M' | 'L' | 'XL' | 'XXL'>('M');
@@ -28,7 +41,7 @@ export const DonateScreen: React.FC = () => {
   const [checkSafe, setCheckSafe] = useState(true);
   const [checkClean, setCheckClean] = useState(true);
 
-  // Real Cloudflare R2 Image Upload state
+  // Real Image Upload state
   const [uploadedImageId, setUploadedImageId] = useState<string | null>(null);
   const [uploadedImagePreview, setUploadedImagePreview] = useState<string | null>(null);
   const [isUploadingImage, setIsUploadingImage] = useState(false);
@@ -36,8 +49,8 @@ export const DonateScreen: React.FC = () => {
   // Real Valuation state
   const [valuation, setValuation] = useState<{
     suggestedPriceTL: number;
-    minAllowedTL: number;
-    maxAllowedTL: number;
+    minTL: number;
+    maxTL: number;
     unitPriceTL: number;
   } | null>(null);
 
@@ -52,7 +65,17 @@ export const DonateScreen: React.FC = () => {
         isSolidarityDonation,
       })
       .then((res) => {
-        if (active) setValuation(res);
+        if (active) {
+          setValuation(res);
+          if (isSolidarityDonation) {
+            setCustomPriceTL(0);
+          } else {
+            setCustomPriceTL((prev) => {
+              if (prev === null) return res.suggestedPriceTL;
+              return Math.max(res.minTL, Math.min(res.maxTL, prev));
+            });
+          }
+        }
       })
       .catch(() => {});
     return () => {
@@ -111,6 +134,10 @@ export const DonateScreen: React.FC = () => {
     }
 
     setIsPublishing(true);
+    const finalPrice = isSolidarityDonation
+      ? 0
+      : (customPriceTL ?? valuation?.suggestedPriceTL ?? 45);
+
     try {
       const created = await api.publishItem({
         title: title.trim(),
@@ -120,6 +147,7 @@ export const DonateScreen: React.FC = () => {
         specs: buildSpecs(),
         preferredSafePoint,
         isSolidarityDonation,
+        customPriceTL: finalPrice,
         imageIds: [uploadedImageId],
       });
       await refreshCatalog();
@@ -362,29 +390,137 @@ export const DonateScreen: React.FC = () => {
           />
         </div>
 
-        {/* Solidarity Donation & Live Valuation Card */}
-        <div className="rounded-[18px] bg-[#D5E8FF] p-4 flex items-center justify-between">
-          <div>
-            <p className="text-xs font-bold text-[#001E5A]">Tasación Oficial Trokilines</p>
-            <label className="flex items-center gap-2 mt-1.5 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={isSolidarityDonation}
-                onChange={(e) => setIsSolidarityDonation(e.target.checked)}
-                className="w-4 h-4 rounded text-[#0047FF]"
-              />
-              <span className="text-[11px] font-semibold text-[#001E5A]">
-                Donación Solidaria para Cachimbos (0 TL)
-              </span>
-            </label>
-          </div>
-          <div className="flex items-center gap-2">
-            <TrokiCoin size={30} />
-            <span className="text-[24px] font-bold text-[#006699]">
-              {valuation ? valuation.unitPriceTL : isSolidarityDonation ? 0 : 45}
-            </span>
-          </div>
-        </div>
+        {/* Solidarity Donation & Live Valuation Card with Interactive Price Adjustment (RF-VAL-001..008, 011) */}
+        {(() => {
+          const currentPrice = isSolidarityDonation
+            ? 0
+            : (customPriceTL ?? valuation?.suggestedPriceTL ?? 45);
+          const lca = LCA_FACTORS[category] ?? { weightGrams: 300, co2eKg: 3.2, waterLiters: 500 };
+
+          return (
+            <div className="rounded-[20px] bg-[#EEF4FF] border border-[#CCE0FF] p-4 space-y-3.5">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-xs font-bold text-[#001E5A] tracking-tight">Tasación Algorítmica Trokilines</p>
+                  <p className="text-[11px] text-gray-600">Calculada por categoría y estado de conservación</p>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <TrokiCoin size={30} />
+                  <span className="text-[24px] font-extrabold text-[#0047FF]">
+                    {currentPrice} TL
+                  </span>
+                </div>
+              </div>
+
+              {/* Solidarity Mode Toggle */}
+              <label className="flex items-start gap-2.5 p-3 rounded-xl bg-white border border-[#D5E4FF] cursor-pointer hover:bg-blue-50/50 transition">
+                <input
+                  type="checkbox"
+                  checked={isSolidarityDonation}
+                  onChange={(e) => {
+                    const checked = e.target.checked;
+                    setIsSolidarityDonation(checked);
+                    if (checked) {
+                      setCustomPriceTL(0);
+                    } else if (valuation) {
+                      setCustomPriceTL(valuation.suggestedPriceTL);
+                    }
+                  }}
+                  className="mt-0.5 w-4 h-4 rounded text-[#0047FF] focus:ring-[#0047FF]"
+                />
+                <div className="flex-1">
+                  <p className="text-xs font-bold text-[#001E5A]">Donación Solidaria para Cachimbos (0 TL)</p>
+                  <p className="text-[11px] text-gray-500 leading-tight mt-0.5">
+                    Prioridad exclusiva de 48h para ingresantes de primer ciclo. Suma puntos para la Insignia 'Mentor Cachimbo'.
+                  </p>
+                </div>
+              </label>
+
+              {/* Author Price Adjustment within ±15% Band (RF-VAL-003) */}
+              {!isSolidarityDonation && valuation && (
+                <div className="space-y-2.5 pt-1 border-t border-[#D5E4FF]">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <span className="text-xs font-bold text-gray-800">Ajuste de precio del autor</span>
+                      <span className="text-[10.5px] text-gray-500 block">
+                        Banda anti-inflación permitida (±15%): {valuation.minTL} a {valuation.maxTL} TL
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setCustomPriceTL(valuation.suggestedPriceTL)}
+                      className="text-[11px] font-semibold text-[#0047FF] hover:underline"
+                    >
+                      Sugerido ({valuation.suggestedPriceTL} TL)
+                    </button>
+                  </div>
+
+                  {/* Range Slider */}
+                  <div className="space-y-1.5">
+                    <input
+                      type="range"
+                      min={valuation.minTL}
+                      max={valuation.maxTL}
+                      step={1}
+                      value={currentPrice}
+                      onChange={(e) => setCustomPriceTL(Number(e.target.value))}
+                      className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-[#0047FF]"
+                    />
+                    <div className="flex items-center justify-between text-[11px] text-gray-500 font-semibold px-0.5">
+                      <span>Mín: {valuation.minTL} TL (-15%)</span>
+                      <span className="text-[#0047FF] font-bold">Fijado: {currentPrice} TL</span>
+                      <span>Máx: {valuation.maxTL} TL (+15%)</span>
+                    </div>
+                  </div>
+
+                  {/* Stepper Buttons */}
+                  <div className="flex items-center justify-center gap-3 pt-0.5">
+                    <button
+                      type="button"
+                      disabled={currentPrice <= valuation.minTL}
+                      onClick={() => setCustomPriceTL((p) => Math.max(valuation.minTL, (p ?? valuation.suggestedPriceTL) - 1))}
+                      className="h-7 px-3 rounded-lg bg-white border border-gray-200 font-bold text-xs text-gray-700 active:scale-95 disabled:opacity-40 shadow-xs"
+                    >
+                      − 1 TL
+                    </button>
+                    <span className="text-xs font-extrabold text-gray-800 min-w-[50px] text-center">
+                      {currentPrice} TL
+                    </span>
+                    <button
+                      type="button"
+                      disabled={currentPrice >= valuation.maxTL}
+                      onClick={() => setCustomPriceTL((p) => Math.min(valuation.maxTL, (p ?? valuation.suggestedPriceTL) + 1))}
+                      className="h-7 px-3 rounded-lg bg-white border border-gray-200 font-bold text-xs text-gray-700 active:scale-95 disabled:opacity-40 shadow-xs"
+                    >
+                      + 1 TL
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {/* Environmental Equivalency (RF-VAL-008 & RF-VAL-011) */}
+              <div className="rounded-xl bg-white/90 p-2.5 border border-[#E0EBF8] space-y-1">
+                <p className="text-[11px] font-bold text-emerald-800 flex items-center gap-1.5">
+                  <span>🌱</span> Impacto Ecológico Estimado al Reutilizar (ACV PUCP)
+                </p>
+                <div className="grid grid-cols-3 gap-2 text-center pt-0.5">
+                  <div className="bg-emerald-50/70 rounded-lg p-1.5">
+                    <p className="text-[10px] text-gray-500 font-medium">CO₂ Evitado</p>
+                    <p className="text-[11px] font-extrabold text-emerald-700">{lca.co2eKg} kg</p>
+                  </div>
+                  <div className="bg-blue-50/70 rounded-lg p-1.5">
+                    <p className="text-[10px] text-gray-500 font-medium">Agua Ahorrada</p>
+                    <p className="text-[11px] font-extrabold text-blue-700">{lca.waterLiters.toLocaleString()} L</p>
+                  </div>
+                  <div className="bg-amber-50/70 rounded-lg p-1.5">
+                    <p className="text-[10px] text-gray-500 font-medium">Residuos Evitados</p>
+                    <p className="text-[11px] font-extrabold text-amber-700">{lca.weightGrams} g</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          );
+        })()}
 
         {/* Operational Checklist */}
         <div className="rounded-[18px] bg-[#EFEFEF] p-3.5 space-y-1.5">
