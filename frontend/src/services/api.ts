@@ -37,7 +37,11 @@ async function apiFetch<T>(
   const method = (options.method || 'GET').toUpperCase();
   const headers = new Headers(options.headers || {});
 
-  if (!(options.body instanceof FormData) && options.body && !headers.has('Content-Type')) {
+  if (options.body instanceof FormData) {
+    // Crucial: Delete any Content-Type header so the browser sets multipart/form-data with boundary
+    headers.delete('content-type');
+    headers.delete('Content-Type');
+  } else if (options.body && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json');
   }
 
@@ -241,20 +245,14 @@ export const api = {
   },
 
   async uploadItemImage(file: File | Blob): Promise<{ id: string; url: string }> {
-    const res = await fetch('/api/v1/items/images', {
+    const formData = new FormData();
+    const fileName = file instanceof File ? file.name : 'foto.jpg';
+    formData.append('photo', file, fileName);
+
+    return apiFetch<{ id: string; url: string }>('/api/v1/items/images', {
       method: 'POST',
-      headers: {
-        'Content-Type': file.type || 'image/jpeg',
-        ...(getCsrfToken() ? { 'x-csrf-token': getCsrfToken()! } : {}),
-      },
-      body: file,
-      credentials: 'include',
+      body: formData,
     });
-    const json = await res.json();
-    if (!res.ok) {
-      throw new Error(json?.detail || 'No se pudo subir la imagen a Cloudflare R2.');
-    }
-    return json;
   },
 
   async calculateValuation(params: {

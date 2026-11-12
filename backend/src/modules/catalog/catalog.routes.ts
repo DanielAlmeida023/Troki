@@ -18,7 +18,7 @@ export async function catalogRoute(
     const user = await mutationUser(ctx, req);
     const type = req.headers.get('content-type');
     invariant(
-      type?.startsWith('multipart/form-data;'),
+      type?.toLowerCase().startsWith('multipart/form-data'),
       415,
       'UNSUPPORTED_MEDIA_TYPE',
       'Se requiere multipart/form-data.',
@@ -32,14 +32,14 @@ export async function catalogRoute(
     } catch {
       throw new AppError(400, 'INVALID_MULTIPART', 'Multipart inválido.');
     }
-    const entries = [...data.entries()];
+    const files = [...data.values()].filter((v): v is File => v instanceof File);
     invariant(
-      entries.length === 1 && entries[0]?.[1] instanceof File,
+      files.length === 1,
       422,
       'PHOTO_REQUIRED',
       'Envía exactamente una foto.',
     );
-    const file = entries[0][1] as File;
+    const file = files[0]!;
     invariant(
       file.size <= 4 * 1024 * 1024,
       413,
