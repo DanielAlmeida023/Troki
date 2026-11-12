@@ -87,13 +87,16 @@ export async function handleRoute(request: Request): Promise<Response> {
     return (await singleton).handler(request);
   } catch (error) {
     console.error('[ROUTE_ERROR]:', error);
-    const detailMsg = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
+    let detailMsg = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
+    if (error instanceof z.ZodError) {
+      detailMsg = 'ZodValidationError: ' + error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join(', ');
+    }
     const problem = {
       type: 'https://troki.app/errors/internal-error',
       title: 'INTERNAL_ERROR',
       status: 500,
       detail: detailMsg,
-      instance: new URL(request.url).pathname,
+      instance: request.url ? new URL(request.url, 'http://localhost').pathname : '/unknown',
       code: 'INTERNAL_ERROR',
     };
     return new Response(JSON.stringify(problem), {
