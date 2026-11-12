@@ -26,29 +26,32 @@ export function problemResponse(error: unknown, request: Request): Response {
     status = 422;
     code = 'VALIDATION_ERROR';
     detail = error.issues.map((i) => `${i.path.join('.') || 'body'}: ${i.message}`).join('; ');
-  } else if (error instanceof Error && 'code' in error) {
-    if (['23505', '23503', '23514'].includes(String(error.code))) {
-      status = 409;
-      code = 'PERSISTENCE_CONFLICT';
-      detail = 'La operación entra en conflicto con los datos persistidos.';
-    }
-    if (
-      [
-        '40001',
-        '40P01',
-        '57014',
-        'ECONNREFUSED',
-        'ECONNRESET',
-        'ETIMEDOUT',
-        'ENOTFOUND',
-        '08006',
-        '57P01',
-        '53300',
-      ].includes(String(error.code))
-    ) {
-      status = 503;
-      code = 'SERVICE_UNAVAILABLE';
-      detail = 'El servicio no está disponible temporalmente.';
+  } else if (error instanceof Error) {
+    detail = `${error.name}: ${error.message}`;
+    if ('code' in error) {
+      if (['23505', '23503', '23514'].includes(String(error.code))) {
+        status = 409;
+        code = 'PERSISTENCE_CONFLICT';
+        detail = 'La operación entra en conflicto con los datos persistidos.';
+      }
+      if (
+        [
+          '40001',
+          '40P01',
+          '57014',
+          'ECONNREFUSED',
+          'ECONNRESET',
+          'ETIMEDOUT',
+          'ENOTFOUND',
+          '08006',
+          '57P01',
+          '53300',
+        ].includes(String(error.code))
+      ) {
+        status = 503;
+        code = 'SERVICE_UNAVAILABLE';
+        detail = 'El servicio no está disponible temporalmente.';
+      }
     }
   }
   const problem: ProblemDetails = {
