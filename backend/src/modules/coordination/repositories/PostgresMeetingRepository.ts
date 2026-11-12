@@ -1,7 +1,7 @@
 import type { IUnitOfWork, SqlClient } from '../../../shared/db/unit-of-work.js';
 import type { IMeetingRepository, ISafePointRepository } from './IMeetingRepository.js';
 import { MeetingSchedule, type AttireDTO } from '../domain/MeetingSchedule.js';
-import { SafePoint } from '../domain/SafePoint.js';
+import { SafePoint, PUCP_SAFE_POINTS } from '../domain/SafePoint.js';
 import { PredefinedMeetingStatus } from '../../../shared/contracts/exchange-contracts.js';
 
 export type DbExecutor = SqlClient | IUnitOfWork;
@@ -139,20 +139,19 @@ export class PostgresSafePointRepository implements ISafePointRepository {
       const res = await tx.query<{
         code: string;
         label: string;
-        description: string | null;
-        latitude: number | null;
-        longitude: number | null;
-        totem_secret: string | null;
-      }>('SELECT code, label, description, latitude, longitude, totem_secret FROM safe_points ORDER BY code');
+      }>('SELECT code, label FROM safe_points ORDER BY code');
 
-      return res.rows.map((r) => ({
-        id: r.code,
-        name: r.label,
-        zone: r.description || r.label,
-        latitude: r.latitude ?? -12.0694,
-        longitude: r.longitude ?? -77.0801,
-        totemQrStaticSecret: r.totem_secret || `TOTEM_SECRET_${r.code}`,
-      }));
+      return res.rows.map((r) => {
+        const metadata = PUCP_SAFE_POINTS.find((p) => p.id === r.code);
+        return {
+          id: r.code,
+          name: metadata?.name || r.label,
+          zone: metadata?.zone || r.label,
+          latitude: metadata?.latitude ?? -12.0694,
+          longitude: metadata?.longitude ?? -77.0801,
+          totemQrStaticSecret: metadata?.totemQrStaticSecret || `TOTEM_SECRET_${r.code}`,
+        };
+      });
     });
   }
 
@@ -161,23 +160,20 @@ export class PostgresSafePointRepository implements ISafePointRepository {
       const res = await tx.query<{
         code: string;
         label: string;
-        description: string | null;
-        latitude: number | null;
-        longitude: number | null;
-        totem_secret: string | null;
       }>(
-        'SELECT code, label, description, latitude, longitude, totem_secret FROM safe_points WHERE code = $1',
+        'SELECT code, label FROM safe_points WHERE code = $1',
         [id],
       );
       const r = res.rows[0];
       if (!r) return null;
+      const metadata = PUCP_SAFE_POINTS.find((p) => p.id === r.code);
       return {
         id: r.code,
-        name: r.label,
-        zone: r.description || r.label,
-        latitude: r.latitude ?? -12.0694,
-        longitude: r.longitude ?? -77.0801,
-        totemQrStaticSecret: r.totem_secret || `TOTEM_SECRET_${r.code}`,
+        name: metadata?.name || r.label,
+        zone: metadata?.zone || r.label,
+        latitude: metadata?.latitude ?? -12.0694,
+        longitude: metadata?.longitude ?? -77.0801,
+        totemQrStaticSecret: metadata?.totemQrStaticSecret || `TOTEM_SECRET_${r.code}`,
       };
     });
   }
