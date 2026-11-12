@@ -3,18 +3,26 @@ import { useApp } from '../context/AppContext';
 import { TrokiCoin } from '../components/BrandAssets';
 
 export const ProductDetailScreen: React.FC = () => {
-  const { selectedItem, items, navigate, toggleSaveItem, savedItemIds } = useApp();
+  const { selectedItem, items, navigate, goBack, toggleSaveItem, savedItemIds } = useApp();
   const item = selectedItem || items[0];
 
   if (!item) {
     return (
-      <div className="flex-1 flex flex-col items-center justify-center p-8 text-center">
-        <p className="text-sm text-gray-600 mb-4">Selecciona un artículo del catálogo</p>
+      <div className="flex-1 flex flex-col items-center justify-center p-8 text-center bg-white">
+        <div className="w-16 h-16 rounded-full bg-gray-100 flex items-center justify-center text-gray-400 mb-4">
+          <svg viewBox="0 0 24 24" className="w-8 h-8 stroke-current fill-none stroke-[2]">
+            <circle cx="12" cy="12" r="10" />
+            <line x1="12" y1="8" x2="12" y2="12" />
+            <line x1="12" y1="16" x2="12.01" y2="16" />
+          </svg>
+        </div>
+        <p className="text-base font-bold text-gray-800 mb-1">Artículo no disponible</p>
+        <p className="text-xs text-gray-500 mb-6">Selecciona un artículo publicado por un usuario real en el catálogo.</p>
         <button
-          onClick={() => navigate('home')}
-          className="px-5 py-2.5 rounded-full bg-[#0047FF] text-white text-xs font-bold"
+          onClick={() => navigate('swipe')}
+          className="px-6 py-2.5 rounded-full bg-[#0047FF] text-white text-xs font-bold active:scale-95 transition shadow-sm"
         >
-          Ir al Inicio
+          Ir al Catálogo
         </button>
       </div>
     );
@@ -23,15 +31,48 @@ export const ProductDetailScreen: React.FC = () => {
   const isSaved = savedItemIds.includes(item.id);
 
   return (
-    <div className="flex-1 bg-white px-9 pt-8 pb-6 flex flex-col select-none">
-      {/* Top Rounded Product Photo matching Screen 5 */}
-      <div className="w-full aspect-[1.08/1] rounded-[18px] overflow-hidden bg-[#0088CC] shadow-xs mb-5">
+    <div className="flex-1 bg-white px-9 pt-6 pb-6 flex flex-col select-none">
+      {/* Top Navigation Bar with Back Button */}
+      <div className="flex items-center justify-between mb-4">
+        <button
+          type="button"
+          onClick={goBack}
+          className="flex items-center gap-1.5 text-gray-700 hover:text-black active:scale-95 transition py-1 -ml-1 pr-3 rounded-lg"
+          aria-label="Volver a la pantalla anterior"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            className="w-6 h-6 stroke-current fill-none stroke-[2.5]"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <polyline points="15 18 9 12 15 6" />
+          </svg>
+          <span className="text-sm font-semibold">Volver</span>
+        </button>
+        <span className="text-[11px] font-semibold tracking-wider text-gray-400 uppercase">
+          Detalle del Artículo
+        </span>
+      </div>
+
+      {/* Top Rounded Product Photo matching Screen 5 with subtle overlay back button */}
+      <div className="w-full aspect-[1.08/1] rounded-[18px] overflow-hidden bg-[#0088CC] shadow-xs mb-5 relative group">
         <img
           src={item.imageUrl}
           alt={item.title}
           className="w-full h-full object-cover"
           draggable={false}
         />
+        <button
+          type="button"
+          onClick={goBack}
+          aria-label="Volver"
+          className="absolute top-3 left-3 w-9 h-9 rounded-full bg-black/40 hover:bg-black/60 backdrop-blur-xs text-white flex items-center justify-center transition active:scale-95"
+        >
+          <svg viewBox="0 0 24 24" className="w-5 h-5 stroke-white fill-none stroke-[2.5]" strokeLinecap="round" strokeLinejoin="round">
+            <polyline points="15 18 9 12 15 6" />
+          </svg>
+        </button>
       </div>
 
       {/* Product Title & Seller Metadata matching Screen 5 */}

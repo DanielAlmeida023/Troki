@@ -6,7 +6,7 @@ import { TrokiCoin } from '../components/BrandAssets';
 import type { CategoryCode, ItemCondition } from '../types';
 
 export const DonateScreen: React.FC = () => {
-  const { safePoints, refreshCatalog, setSelectedItem, navigate, showToast } = useApp();
+  const { safePoints, refreshCatalog, setSelectedItem, navigate, goBack, showToast } = useApp();
   const { user } = useAuth();
 
   const [title, setTitle] = useState('');
@@ -134,11 +134,29 @@ export const DonateScreen: React.FC = () => {
   };
 
   return (
-    <div className="flex-1 bg-white px-6 pt-7 pb-8 flex flex-col select-none">
-      <h1 className="text-[22px] font-bold text-[#111111] tracking-tight">
-        Donar / Publicar Objeto
-      </h1>
-      <p className="text-xs text-[#666666] mb-5">
+    <div className="flex-1 bg-white px-6 pt-6 pb-8 flex flex-col select-none">
+      <div className="flex items-center gap-3 mb-1">
+        <button
+          type="button"
+          onClick={goBack}
+          className="w-8 h-8 flex items-center justify-center text-[#111111] active:scale-95 -ml-1"
+          aria-label="Volver"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            className="w-6 h-6 stroke-current fill-none"
+            strokeWidth="2.4"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <polyline points="15 18 9 12 15 6" />
+          </svg>
+        </button>
+        <h1 className="text-[22px] font-bold text-[#111111] tracking-tight">
+          Donar / Publicar Objeto
+        </h1>
+      </div>
+      <p className="text-xs text-[#666666] mb-5 pl-11">
         Almacenamiento real en Cloudflare R2 y tasación algorítmica Trokilines
       </p>
 

@@ -16,7 +16,7 @@ export const WalletScreen: React.FC = () => {
     refreshWallet,
     claimSeedBonus,
   } = useWallet();
-  const { myEscrows, openEscrowCoordination, refreshEscrows, navigate, showToast } = useApp();
+  const { myEscrows, openEscrowCoordination, refreshEscrows, navigate, goBack, showToast } = useApp();
   const { user } = useAuth();
   const [cancellingId, setCancellingId] = useState<string | null>(null);
 
@@ -47,16 +47,34 @@ export const WalletScreen: React.FC = () => {
   );
 
   return (
-    <div className="flex-1 bg-white px-6 pt-7 pb-8 flex flex-col select-none">
+    <div className="flex-1 bg-white px-6 pt-6 pb-8 flex flex-col select-none">
       {/* Top Header */}
       <div className="flex items-center justify-between mb-5">
-        <div>
-          <h1 className="text-[22px] font-bold text-[#111111] tracking-tight">
-            Billetera Trokilines
-          </h1>
-          <p className="text-xs text-[#666666]">
-            Libro mayor inmutable SHA-256 · {user?.email || 'Estudiante PUCP'}
-          </p>
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={goBack}
+            className="w-8 h-8 flex items-center justify-center text-[#111111] active:scale-95 -ml-1"
+            aria-label="Volver"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              className="w-6 h-6 stroke-current fill-none"
+              strokeWidth="2.4"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <polyline points="15 18 9 12 15 6" />
+            </svg>
+          </button>
+          <div>
+            <h1 className="text-[22px] font-bold text-[#111111] tracking-tight">
+              Billetera Trokilines
+            </h1>
+            <p className="text-xs text-[#666666]">
+              Libro mayor inmutable SHA-256 · {user?.email || 'Estudiante PUCP'}
+            </p>
+          </div>
         </div>
         <button
           type="button"

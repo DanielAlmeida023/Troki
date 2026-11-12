@@ -13,6 +13,7 @@ export const VerificationScreen: React.FC = () => {
     refreshEscrows,
     refreshCatalog,
     navigate,
+    goBack,
     showToast,
   } = useApp();
   const { refreshWallet } = useWallet();
@@ -165,22 +166,40 @@ export const VerificationScreen: React.FC = () => {
   };
 
   return (
-    <div className="flex-1 bg-white px-6 pt-7 pb-8 flex flex-col select-none">
+    <div className="flex-1 bg-white px-6 pt-6 pb-8 flex flex-col select-none">
       <div className="flex items-center justify-between mb-4">
-        <div>
-          <h1 className="text-[21px] font-bold text-[#111111] tracking-tight">
-            Verificación Presencial QR
-          </h1>
-          <p className="text-xs text-[#666666]">
-            Punto Seguro PUCP: {matchedSafePoint.name}
-          </p>
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={goBack}
+            className="w-8 h-8 flex items-center justify-center text-[#111111] active:scale-95 -ml-1"
+            aria-label="Volver"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              className="w-6 h-6 stroke-current fill-none"
+              strokeWidth="2.4"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <polyline points="15 18 9 12 15 6" />
+            </svg>
+          </button>
+          <div>
+            <h1 className="text-[20px] font-bold text-[#111111] tracking-tight">
+              Verificación Presencial QR
+            </h1>
+            <p className="text-xs text-[#666666]">
+              Punto Seguro PUCP: {matchedSafePoint.name}
+            </p>
+          </div>
         </div>
         <button
           type="button"
           onClick={() => navigate('wallet')}
           className="px-3 py-1.5 rounded-full bg-[#EFEFEE] text-xs font-bold text-[#0047FF]"
         >
-          Ver Custodias
+          Custodias
         </button>
       </div>
 

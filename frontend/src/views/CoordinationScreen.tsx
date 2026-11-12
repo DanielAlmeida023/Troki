@@ -14,15 +14,15 @@ export const CoordinationScreen: React.FC = () => {
     safePoints,
     createRealMeetingAndEscrow,
     navigate,
+    goBack,
     showToast,
   } = useApp();
   const { user } = useAuth();
 
   const item = selectedItem || items[0];
 
-  const [selectedSafePointCode, setSelectedSafePointCode] = useState<string>(
-    item?.preferredSafePoint || 'CIA',
-  );
+  // User requirement: Do NOT preload any safe point. The user must explicitly select one.
+  const [selectedSafePointCode, setSelectedSafePointCode] = useState<string | null>(null);
   const [selectedTimeSlot, setSelectedTimeSlot] = useState<string>('Hoy · 14:00 hrs');
   const [attireUpper, setAttireUpper] = useState<string>('POLO');
   const [attireColor, setAttireColor] = useState<string>('AZUL');
@@ -32,21 +32,36 @@ export const CoordinationScreen: React.FC = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   if (!item) {
-    return null;
+    return (
+      <div className="flex-1 bg-white flex flex-col items-center justify-center p-8 text-center">
+        <p className="text-sm text-gray-600 mb-4">No has seleccionado ningún artículo</p>
+        <button
+          onClick={() => navigate('swipe')}
+          className="px-5 py-2.5 rounded-full bg-[#0047FF] text-white text-xs font-bold"
+        >
+          Ir al Catálogo
+        </button>
+      </div>
+    );
   }
 
-  const activeSafePoint =
-    safePoints.find((sp) => sp.code === selectedSafePointCode) ||
-    safePoints[0] || {
-      id: 'CIA',
-      code: 'CIA',
-      name: 'Complejo de Innovación Académica (CIA) - Lobby',
-    };
+  const activeSafePoint = selectedSafePointCode
+    ? safePoints.find((sp) => sp.code === selectedSafePointCode) || {
+        id: selectedSafePointCode,
+        code: selectedSafePointCode,
+        name: selectedSafePointCode,
+      }
+    : null;
 
   const handleConfirmRequest = async () => {
     if (!user) {
       showToast('Inicia sesión con tu correo @pucp.edu.pe para solicitar', 'warning');
       navigate('login');
+      return;
+    }
+    if (!activeSafePoint) {
+      showToast('Debes seleccionar un Punto Seguro PUCP para la entrega', 'warning');
+      setOpenPicker('SAFE_POINT');
       return;
     }
     setIsSubmitting(true);
@@ -79,15 +94,48 @@ export const CoordinationScreen: React.FC = () => {
   };
 
   return (
-    <div className="flex-1 bg-white px-9 pt-8 pb-6 flex flex-col select-none relative">
+    <div className="flex-1 bg-white px-9 pt-6 pb-6 flex flex-col select-none relative">
+      {/* Top Navigation Bar with Back Button */}
+      <div className="flex items-center justify-between mb-4">
+        <button
+          type="button"
+          onClick={goBack}
+          className="flex items-center gap-1.5 text-gray-700 hover:text-black active:scale-95 transition py-1 -ml-1 pr-3 rounded-lg"
+          aria-label="Volver a la pantalla anterior"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            className="w-6 h-6 stroke-current fill-none stroke-[2.5]"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <polyline points="15 18 9 12 15 6" />
+          </svg>
+          <span className="text-sm font-semibold">Volver</span>
+        </button>
+        <span className="text-[11px] font-semibold tracking-wider text-gray-400 uppercase">
+          Punto de Encuentro
+        </span>
+      </div>
+
       {/* Top Rounded Product Photo matching Screen 6 */}
-      <div className="w-full aspect-[1.08/1] rounded-[18px] overflow-hidden bg-[#0088CC] shadow-xs mb-5">
+      <div className="w-full aspect-[1.08/1] rounded-[18px] overflow-hidden bg-[#0088CC] shadow-xs mb-5 relative">
         <img
           src={item.imageUrl}
           alt={item.title}
           className="w-full h-full object-cover"
           draggable={false}
         />
+        <button
+          type="button"
+          onClick={goBack}
+          aria-label="Volver"
+          className="absolute top-3 left-3 w-9 h-9 rounded-full bg-black/40 hover:bg-black/60 backdrop-blur-xs text-white flex items-center justify-center transition active:scale-95"
+        >
+          <svg viewBox="0 0 24 24" className="w-5 h-5 stroke-white fill-none stroke-[2.5]" strokeLinecap="round" strokeLinejoin="round">
+            <polyline points="15 18 9 12 15 6" />
+          </svg>
+        </button>
       </div>
 
       {/* Product Title & Seller Metadata matching Screen 6 */}
@@ -284,12 +332,14 @@ export const CoordinationScreen: React.FC = () => {
 
             <button
               type="button"
-              disabled={isSubmitting}
+              disabled={isSubmitting || !selectedSafePointCode}
               onClick={handleConfirmRequest}
-              className="w-full h-12 rounded-2xl bg-[#0047FF] hover:bg-[#0039CC] text-white font-bold text-sm shadow-md transition disabled:opacity-50"
+              className="w-full h-12 rounded-2xl bg-[#0047FF] hover:bg-[#0039CC] text-white font-bold text-sm shadow-md transition disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {isSubmitting
                 ? 'Bloqueando Trokilines en Custodia 72h...'
+                : !selectedSafePointCode
+                ? 'Selecciona un Punto Seguro para continuar'
                 : `Confirmar Pedido (${item.priceTL} TL)`}
             </button>
           </div>

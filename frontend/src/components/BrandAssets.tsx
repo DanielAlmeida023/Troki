@@ -50,14 +50,12 @@ export const YellowCornerBlobs: React.FC = () => (
     className="pointer-events-none absolute top-0 left-0 w-full h-auto z-10 select-none"
     preserveAspectRatio="xMidYMin slice"
   >
-    {/* Top-left organic cluster matching Screen 2 */}
     <ellipse cx="42" cy="-6" rx="44" ry="30" transform="rotate(-28 42 -6)" fill="#FCC015" />
     <ellipse cx="26" cy="28" rx="34" ry="25" transform="rotate(-24 26 28)" fill="#FCC015" />
     <ellipse cx="91" cy="18" rx="18" ry="13" transform="rotate(-38 91 18)" fill="#FCC015" />
     <ellipse cx="-2" cy="78" rx="14" ry="12" transform="rotate(-15 -2 78)" fill="#FCC015" />
     <ellipse cx="44" cy="78" rx="13" ry="10" transform="rotate(-25 44 78)" fill="#FCC015" />
 
-    {/* Top-right organic cluster matching Screen 2 */}
     <ellipse cx="352" cy="7" rx="11" ry="12" fill="#FCC015" />
     <ellipse cx="406" cy="24" rx="32" ry="32" fill="#FCC015" />
     <ellipse cx="418" cy="58" rx="22" ry="26" fill="#FCC015" />
@@ -67,7 +65,6 @@ export const YellowCornerBlobs: React.FC = () => (
 
 export const SailboatAndWavesScene: React.FC = () => (
   <div className="relative w-full h-[270px] select-none overflow-hidden flex items-end justify-center">
-    {/* Animated subtle deep-water wave layer */}
     <svg
       viewBox="0 0 800 160"
       className="absolute bottom-[18px] left-[-25%] w-[150%] h-[110px] opacity-25 animate-wave-slow pointer-events-none"
@@ -79,7 +76,6 @@ export const SailboatAndWavesScene: React.FC = () => (
       />
     </svg>
 
-    {/* Animated mid-water wave layer */}
     <svg
       viewBox="0 0 800 160"
       className="absolute bottom-[8px] left-[-20%] w-[140%] h-[95px] opacity-35 animate-wave-fast pointer-events-none"
@@ -91,7 +87,6 @@ export const SailboatAndWavesScene: React.FC = () => (
       />
     </svg>
 
-    {/* Exact White Sailboat from Screen 2 rocking on the waves */}
     <div className="relative z-20 mb-[22px] animate-boat">
       <svg
         width="235"
@@ -99,7 +94,6 @@ export const SailboatAndWavesScene: React.FC = () => (
         viewBox="0 0 260 240"
         className="overflow-visible drop-shadow-[0_8px_20px_rgba(0,20,80,0.22)]"
       >
-        {/* Left main curved sail */}
         <path
           d="M 164 20 C 118 54, 78 102, 54 150 C 92 146, 122 150, 146 160 L 166 30 Z"
           fill="#FFFFFF"
@@ -107,7 +101,6 @@ export const SailboatAndWavesScene: React.FC = () => (
           strokeWidth="6"
           strokeLinejoin="round"
         />
-        {/* Right jib sail */}
         <path
           d="M 171 38 L 210 154 C 192 160, 174 160, 158 158 L 171 55 Z"
           fill="#FFFFFF"
@@ -115,11 +108,8 @@ export const SailboatAndWavesScene: React.FC = () => (
           strokeWidth="5"
           strokeLinejoin="round"
         />
-        {/* Mast cap */}
         <circle cx="166" cy="20" r="5" fill="#FFFFFF" />
-        {/* Mast base */}
         <path d="M 149 158 L 143 182" stroke="#FFFFFF" strokeWidth="11" strokeLinecap="round" />
-        {/* Thick flowing wave-hull stroke under the sails */}
         <path
           d="M 24 182 C 66 168, 108 176, 146 186 C 182 195, 212 190, 236 184 C 228 214, 198 224, 154 218 C 114 212, 74 190, 24 190 C 16 189, 16 184, 24 182 Z"
           fill="#FFFFFF"
@@ -127,7 +117,6 @@ export const SailboatAndWavesScene: React.FC = () => (
       </svg>
     </div>
 
-    {/* Bottom White Sheet Wave Cutout matching Screen 2 */}
     <svg
       viewBox="0 0 414 90"
       className="absolute bottom-[-1px] left-0 w-full h-[74px] z-30 pointer-events-none"
@@ -143,19 +132,16 @@ export const SailboatAndWavesScene: React.FC = () => (
 
 export const RecyclingBadgeIcon: React.FC<{ className?: string }> = ({ className = 'w-10 h-10' }) => (
   <svg viewBox="0 0 64 64" fill="none" className={className}>
-    {/* Top arrow */}
     <path
       d="M25.5 14.5L31.5 10.5C33.2 9.4 35.5 10 36.5 11.8L41.5 20.5L36.2 23.5L32.5 17.2L27.5 26L21.5 22.5L25.5 14.5Z"
       fill="#FCC015"
     />
     <polygon points="44,16 44,27 33,25" fill="#FCC015" />
-    {/* Bottom-right arrow */}
     <path
       d="M49.5 31.5L53.5 38.5C54.5 40.3 53.8 42.6 52 43.6L43 48.5L40 43.2L46.5 39.5L41 30.5L47 27L49.5 31.5Z"
       fill="#FCC015"
     />
     <polygon points="43,52 34,45 43,39" fill="#FCC015" />
-    {/* Bottom-left arrow */}
     <path
       d="M27.5 48.5H19.5C17.4 48.5 15.8 46.8 15.8 44.7L16 34.5H22.2V42H31V48.5H27.5Z"
       fill="#FCC015"
@@ -164,99 +150,155 @@ export const RecyclingBadgeIcon: React.FC<{ className?: string }> = ({ className
   </svg>
 );
 
-export const HeroBasketIllustration: React.FC<{ className?: string }> = ({
-  className = 'w-28 h-24',
+/* Clean, modern, academic circular economy hero illustration (Replacing the vegetable basket) */
+export const CircularEconomyHeroIllustration: React.FC<{ className?: string }> = ({
+  className = 'w-28 h-28',
 }) => (
-  <img
-    src="/hero-basket.png"
-    alt="Canasta Troki"
-    className={`select-none object-contain ${className}`}
-    draggable={false}
-  />
+  <svg viewBox="0 0 120 120" fill="none" className={className}>
+    {/* Soft subtle glow circle */}
+    <circle cx="60" cy="60" r="54" fill="#0047FF" fillOpacity="0.18" />
+    {/* Rotating arrows path */}
+    <path
+      d="M60 14 A46 46 0 0 1 104 52"
+      stroke="#FCC015"
+      strokeWidth="7"
+      strokeLinecap="round"
+    />
+    <polygon points="106,42 108,58 92,54" fill="#FCC015" />
+
+    <path
+      d="M100 78 A46 46 0 0 1 40 104"
+      stroke="#FFFFFF"
+      strokeWidth="7"
+      strokeLinecap="round"
+    />
+    <polygon points="48,108 34,102 42,90" fill="#FFFFFF" />
+
+    <path
+      d="M24 82 A46 46 0 0 1 36 28"
+      stroke="#93C5FD"
+      strokeWidth="7"
+      strokeLinecap="round"
+    />
+    <polygon points="30,36 38,22 48,32" fill="#93C5FD" />
+
+    {/* Center Academic Icons Stack: Book + Scientific Compass */}
+    <g transform="translate(32, 34)">
+      {/* Textbook */}
+      <rect x="10" y="24" width="36" height="26" rx="4" fill="#FFFFFF" stroke="#001E5A" strokeWidth="2.5" />
+      <path d="M10 32 H46" stroke="#0047FF" strokeWidth="2" />
+      <path d="M10 38 H34" stroke="#94A3B8" strokeWidth="2" />
+      {/* Compass / Calculator silhouette */}
+      <circle cx="28" cy="14" r="9" fill="#FCC015" stroke="#001E5A" strokeWidth="2.5" />
+      <path d="M28 23 L28 44" stroke="#001E5A" strokeWidth="2.5" strokeLinecap="round" />
+      <path d="M28 26 L18 46" stroke="#001E5A" strokeWidth="2.5" strokeLinecap="round" />
+      <path d="M28 26 L38 46" stroke="#001E5A" strokeWidth="2.5" strokeLinecap="round" />
+    </g>
+  </svg>
 );
 
 export const CategoryCircleIcon: React.FC<{
   category: string;
   active?: boolean;
 }> = ({ category, active = false }) => {
-  const code = category.toUpperCase();
+  const code = (category || '').toUpperCase();
   return (
     <div
-      className={`w-[64px] h-[64px] rounded-full flex items-center justify-center transition-transform duration-200 ${
+      className={`w-[60px] h-[60px] rounded-full flex items-center justify-center transition-all duration-200 ${
         active
           ? 'bg-[#0047FF] ring-4 ring-[#FCC015] scale-105 shadow-md'
-          : 'bg-[#4D8AF0] hover:scale-105 shadow-sm'
+          : 'bg-[#4D8AF0] hover:scale-105 shadow-xs'
       }`}
     >
+      {/* CALCULADORAS: Clean scientific calculator */}
       {code === 'CALCULADORAS' && (
-        <svg viewBox="0 0 64 64" className="w-9 h-9">
-          <rect x="16" y="10" width="32" height="44" rx="6" fill="#1E293B" />
-          <rect x="20" y="15" width="24" height="10" rx="2" fill="#A7F3D0" />
-          <g fill="#E2E8F0">
-            <rect x="20" y="29" width="6" height="5" rx="1" />
-            <rect x="29" y="29" width="6" height="5" rx="1" />
-            <rect x="38" y="29" width="6" height="5" rx="1" />
-            <rect x="20" y="37" width="6" height="5" rx="1" />
-            <rect x="29" y="37" width="6" height="5" rx="1" />
-            <rect x="38" y="37" width="6" height="5" rx="1" fill="#FCC015" />
-            <rect x="20" y="45" width="6" height="5" rx="1" />
-            <rect x="29" y="45" width="6" height="5" rx="1" />
-            <rect x="38" y="45" width="6" height="5" rx="1" fill="#38BDF8" />
+        <svg viewBox="0 0 48 48" className="w-8 h-8 fill-none">
+          <rect x="12" y="6" width="24" height="36" rx="5" fill="#FFFFFF" stroke="#001E5A" strokeWidth="2.5" />
+          <rect x="16" y="10" width="16" height="8" rx="2" fill="#D1FAE5" stroke="#059669" strokeWidth="1.5" />
+          <g fill="#001E5A">
+            <circle cx="18" cy="23" r="1.8" />
+            <circle cx="24" cy="23" r="1.8" />
+            <circle cx="30" cy="23" r="1.8" />
+            <circle cx="18" cy="29" r="1.8" />
+            <circle cx="24" cy="29" r="1.8" />
+            <circle cx="30" cy="29" r="1.8" />
+            <circle cx="18" cy="35" r="1.8" />
+            <circle cx="24" cy="35" r="1.8" />
+            <rect x="28" y="33.5" width="4.5" height="3" rx="1" fill="#FCC015" />
           </g>
         </svg>
       )}
+
+      {/* BATAS: Laboratory white coat */}
       {code === 'BATAS' && (
-        <img
-          src="/hero-basket.png"
-          alt="Batas"
-          className="w-11 h-11 object-contain select-none"
-          draggable={false}
-        />
-      )}
-      {(code === 'DIBUJO' || code === 'ELECTRONICA') && (
-        <svg viewBox="0 0 64 64" className="w-10 h-10">
-          {/* Technical Bottle / Container matching Screen 7 */}
-          <rect x="26" y="10" width="12" height="5" rx="2" fill="#93C5FD" />
+        <svg viewBox="0 0 48 48" className="w-8 h-8 fill-none">
           <path
-            d="M25 15 H39 L42 24 V50 C42 52.2 40.2 54 38 54 H26 C23.8 54 22 52.2 22 50 V24 L25 15 Z"
-            fill="#F8FAFC"
+            d="M16 10 L24 16 L32 10 L40 18 L36 24 L33 21 V38 H15 V21 L12 24 L8 18 Z"
+            fill="#FFFFFF"
+            stroke="#001E5A"
+            strokeWidth="2.5"
+            strokeLinejoin="round"
           />
-          <circle cx="32" cy="36" r="6" fill="#15803D" />
-          <path d="M29 36 L32 32 L35 36 L32 40 Z" fill="#FDE047" />
+          <path d="M24 16 V38" stroke="#0047FF" strokeWidth="2" />
+          <circle cx="24" cy="22" r="1.4" fill="#FCC015" />
+          <circle cx="24" cy="28" r="1.4" fill="#FCC015" />
+          <rect x="27" y="22" width="4" height="5" rx="1" stroke="#001E5A" strokeWidth="1.5" fill="#FFFFFF" />
         </svg>
       )}
+
+      {/* LIBROS: Academic books stack */}
       {code === 'LIBROS' && (
-        <svg viewBox="0 0 64 64" className="w-11 h-11">
-          {/* 3D Book / Loaf silhouette matching Screen 7 */}
-          <path
-            d="M14 26 C14 20, 24 18, 36 20 L48 24 C50 25, 52 28, 52 32 V46 C52 49, 49 50, 46 50 L18 46 C15 45, 14 42, 14 38 Z"
-            fill="#B45309"
-          />
-          <path
-            d="M38 24 C42 21, 50 22, 52 27 C53 31, 51 34, 51 38 L51 47 C51 49, 46 50, 41 49 L41 33 C39 30, 36 27, 38 24 Z"
-            fill="#FEF3C7"
-          />
+        <svg viewBox="0 0 48 48" className="w-8 h-8 fill-none">
+          <path d="M10 14 L24 18 L38 14 V32 L24 36 L10 32 Z" fill="#FFFFFF" stroke="#001E5A" strokeWidth="2.5" />
+          <path d="M24 18 V36" stroke="#0047FF" strokeWidth="2" />
+          <path d="M10 23 L24 27 L38 23" stroke="#CBD5E1" strokeWidth="2" />
+          <path d="M10 27 L24 31 L38 27" stroke="#CBD5E1" strokeWidth="2" />
         </svg>
       )}
-      {code === 'MAQUETAS' && (
-        <svg viewBox="0 0 64 64" className="w-9 h-9">
-          <rect x="14" y="18" width="36" height="28" rx="4" fill="#0D9488" />
-          <rect x="22" y="26" width="20" height="12" rx="2" fill="#1E293B" />
-          <circle cx="19" cy="24" r="2.5" fill="#FCC015" />
-          <circle cx="45" cy="24" r="2.5" fill="#FCC015" />
-          <rect x="20" y="14" width="24" height="4" fill="#E2E8F0" />
-          <rect x="20" y="46" width="24" height="4" fill="#E2E8F0" />
+
+      {/* DIBUJO: Drafting set square and compass */}
+      {code === 'DIBUJO' && (
+        <svg viewBox="0 0 48 48" className="w-8 h-8 fill-none">
+          <polygon points="10,38 38,38 10,10" fill="#FFFFFF" stroke="#001E5A" strokeWidth="2.5" strokeLinejoin="round" />
+          <polygon points="16,34 30,34 16,20" fill="#4D8AF0" stroke="#001E5A" strokeWidth="1.8" />
+          <line x1="20" y1="34" x2="20" y2="31" stroke="#001E5A" strokeWidth="2" />
+          <line x1="24" y1="34" x2="24" y2="31" stroke="#001E5A" strokeWidth="2" />
         </svg>
       )}
+
+      {/* MAQUETAS / ELECTRONICA: Microcontroller / Breadboard kit */}
+      {(code === 'MAQUETAS' || code === 'ELECTRONICA') && (
+        <svg viewBox="0 0 48 48" className="w-8 h-8 fill-none">
+          <rect x="12" y="12" width="24" height="24" rx="4" fill="#0D9488" stroke="#001E5A" strokeWidth="2.5" />
+          <rect x="18" y="18" width="12" height="12" rx="2" fill="#1E293B" />
+          <line x1="12" y1="17" x2="8" y2="17" stroke="#FCC015" strokeWidth="2.5" strokeLinecap="round" />
+          <line x1="12" y1="24" x2="8" y2="24" stroke="#FCC015" strokeWidth="2.5" strokeLinecap="round" />
+          <line x1="12" y1="31" x2="8" y2="31" stroke="#FCC015" strokeWidth="2.5" strokeLinecap="round" />
+          <line x1="36" y1="17" x2="40" y2="17" stroke="#FCC015" strokeWidth="2.5" strokeLinecap="round" />
+          <line x1="36" y1="24" x2="40" y2="24" stroke="#FCC015" strokeWidth="2.5" strokeLinecap="round" />
+          <line x1="36" y1="31" x2="40" y2="31" stroke="#FCC015" strokeWidth="2.5" strokeLinecap="round" />
+        </svg>
+      )}
+
+      {/* ACCESORIOS: Laboratory safety glasses */}
       {code === 'ACCESORIOS' && (
-        <svg viewBox="0 0 64 64" className="w-10 h-10">
+        <svg viewBox="0 0 48 48" className="w-8 h-8 fill-none">
           <path
-            d="M12 26 Q32 22 52 26 L50 38 Q42 42 35 35 Q32 32 29 35 Q22 42 14 38 Z"
-            fill="#E0F2FE"
-            stroke="#FFFFFF"
-            strokeWidth="3"
+            d="M8 20 C14 18, 20 18, 24 21 C28 18, 34 18, 40 20 L38 29 C34 33, 27 33, 24 26 C21 33, 14 33, 10 29 Z"
+            fill="#FFFFFF"
+            stroke="#001E5A"
+            strokeWidth="2.5"
+            strokeLinejoin="round"
           />
-          <path d="M11 26 Q32 21 53 26" stroke="#001E5A" strokeWidth="4" strokeLinecap="round" />
+          <path d="M7 20 H41" stroke="#FCC015" strokeWidth="3" strokeLinecap="round" />
+        </svg>
+      )}
+
+      {/* Dynamic Fallback for any other category */}
+      {!['CALCULADORAS', 'BATAS', 'LIBROS', 'DIBUJO', 'MAQUETAS', 'ELECTRONICA', 'ACCESORIOS'].includes(code) && (
+        <svg viewBox="0 0 48 48" className="w-8 h-8 fill-none stroke-white" strokeWidth="2.5">
+          <circle cx="24" cy="24" r="16" />
+          <path d="M16 24 L22 30 L32 18" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
       )}
     </div>

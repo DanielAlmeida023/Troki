@@ -6,7 +6,7 @@ import { TrokiCoin } from '../components/BrandAssets';
 import type { CategoryCode, NeedOfferRecord, NeedPost } from '../types';
 
 export const NeedsBoardScreen: React.FC = () => {
-  const { needs, refreshNeeds, refreshEscrows, navigate, showToast } = useApp();
+  const { needs, refreshNeeds, refreshEscrows, navigate, goBack, showToast } = useApp();
   const { user } = useAuth();
 
   const [showCreateModal, setShowCreateModal] = useState(false);
@@ -107,27 +107,65 @@ export const NeedsBoardScreen: React.FC = () => {
   };
 
   return (
-    <div className="flex-1 bg-white px-6 pt-7 pb-8 flex flex-col select-none">
+    <div className="flex-1 bg-white px-6 pt-6 pb-8 flex flex-col select-none">
       <div className="flex items-center justify-between mb-5">
-        <div>
-          <h1 className="text-[22px] font-bold text-[#111111] tracking-tight">
-            Pizarrón de Necesidades
-          </h1>
-          <p className="text-xs text-[#666666]">
-            Pedidos reales de estudiantes PUCP en busca de materiales
-          </p>
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={goBack}
+            className="w-8 h-8 flex items-center justify-center text-[#111111] active:scale-95 -ml-1"
+            aria-label="Volver"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              className="w-6 h-6 stroke-current fill-none"
+              strokeWidth="2.4"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <polyline points="15 18 9 12 15 6" />
+            </svg>
+          </button>
+          <div>
+            <h1 className="text-[22px] font-bold text-[#111111] tracking-tight">
+              Pizarrón de Necesidades
+            </h1>
+            <p className="text-xs text-[#666666]">
+              Pedidos reales de estudiantes PUCP
+            </p>
+          </div>
         </div>
         <button
           type="button"
           onClick={() => setShowCreateModal(true)}
-          className="px-4 h-10 rounded-full bg-[#0047FF] text-white text-xs font-bold shadow-xs"
+          className="px-4 h-10 rounded-full bg-[#0047FF] text-white text-xs font-bold shadow-xs shrink-0"
         >
           + Pedir
         </button>
       </div>
 
       <div className="space-y-4 flex-1">
-        {needs.map((need) => {
+        {needs.length === 0 ? (
+          <div className="flex-1 flex flex-col items-center justify-center p-8 text-center text-gray-500 my-auto">
+            <div className="w-16 h-16 rounded-2xl bg-gray-100 flex items-center justify-center mb-3 text-gray-400">
+              <svg viewBox="0 0 24 24" className="w-8 h-8 stroke-current fill-none stroke-[2]">
+                <path d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+              </svg>
+            </div>
+            <p className="text-base font-bold text-gray-800">No hay pedidos de necesidades aún</p>
+            <p className="text-xs text-gray-500 mt-1 max-w-[260px]">
+              ¿Buscas un libro, bata o calculadora? Sé el primero en publicar una necesidad en el campus.
+            </p>
+            <button
+              type="button"
+              onClick={() => setShowCreateModal(true)}
+              className="mt-5 px-6 py-2.5 rounded-full bg-[#0047FF] text-white text-xs font-bold shadow-xs active:scale-95 transition"
+            >
+              Publicar primer pedido
+            </button>
+          </div>
+        ) : (
+          needs.map((need) => {
           const isMine = user && need.ownerId === user.id;
           return (
             <div
@@ -171,7 +209,7 @@ export const NeedsBoardScreen: React.FC = () => {
               </div>
             </div>
           );
-        })}
+        }))}
       </div>
 
       {/* Create Need Modal */}

@@ -9,6 +9,7 @@ export const ProfileScreen: React.FC = () => {
     items,
     myEscrows,
     navigate,
+    goBack,
     setSelectedItem,
     openEscrowCoordination,
     refreshCatalog,
@@ -22,8 +23,8 @@ export const ProfileScreen: React.FC = () => {
   const [reportDescription, setReportDescription] = useState<string>('');
   const [isSubmittingReport, setIsSubmittingReport] = useState(false);
 
-  const myPublishedItems = items.filter((i) => user && i.sellerId === user.id);
-  const displayExchangeableItems = myPublishedItems.length > 0 ? myPublishedItems : items.slice(0, 6);
+  // Strict zero-mock: Only genuine items published by the authenticated user
+  const displayExchangeableItems = items.filter((i) => user && i.sellerId === user.id);
   const allMyEscrows = [...myEscrows.asBuyer, ...myEscrows.asSeller];
 
   const handlePauseItem = async (e: React.MouseEvent, itemId: string) => {
@@ -66,7 +67,29 @@ export const ProfileScreen: React.FC = () => {
   return (
     <div className="flex-1 bg-[#F9F9F9] min-h-full flex flex-col select-none">
       {/* Top Royal Blue Rounded Banner matching Screen 3 */}
-      <div className="bg-[#0047FF] rounded-b-[28px] px-7 pt-10 pb-8 shadow-md">
+      <div className="bg-[#0047FF] rounded-b-[28px] px-7 pt-7 pb-8 shadow-md">
+        <div className="flex items-center justify-between mb-3">
+          <button
+            type="button"
+            onClick={goBack}
+            className="flex items-center gap-1.5 text-white/90 hover:text-white active:scale-95 transition text-xs font-semibold -ml-1"
+            aria-label="Volver"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              className="w-5 h-5 stroke-current fill-none stroke-[2.5]"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <polyline points="15 18 9 12 15 6" />
+            </svg>
+            <span>Volver</span>
+          </button>
+          <span className="text-[10px] font-bold uppercase tracking-wider text-white/70">
+            Perfil Estudiantil PUCP
+          </span>
+        </div>
+
         <h1 className="text-white font-extrabold text-[22px] leading-tight tracking-tight uppercase">
           {user?.fullName || '1ER APELLIDO 2DO APELLIDO, 1ER NOMBRE'}
         </h1>
@@ -114,46 +137,62 @@ export const ProfileScreen: React.FC = () => {
             <div className="h-[2.5px] bg-[#0047FF] w-[92%] mt-0.5 rounded-full" />
           </div>
 
-          <div className="grid grid-cols-3 gap-3.5">
-            {displayExchangeableItems.map((item) => {
-              const isMine = user && item.sellerId === user.id;
-              return (
-                <div
-                  key={item.id}
-                  onClick={() => {
-                    setSelectedItem(item);
-                    navigate('product_detail');
-                  }}
-                  className="group relative aspect-[3/4] rounded-[16px] overflow-hidden bg-white shadow-sm border border-gray-200/70 cursor-pointer"
-                >
-                  <img
-                    src={item.imageUrl}
-                    alt={item.title}
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                  />
-                  <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 via-black/35 to-transparent p-2">
-                    <p className="text-white text-[10px] font-semibold leading-tight line-clamp-1">
-                      {item.title}
-                    </p>
-                    <div className="flex items-center gap-1 mt-0.5">
-                      <TrokiCoin size={12} />
-                      <span className="text-[#FCC015] text-[10px] font-bold">{item.priceTL}</span>
+          {displayExchangeableItems.length === 0 ? (
+            <div className="rounded-[18px] bg-white border border-dashed border-gray-300 p-6 text-center shadow-xs">
+              <p className="text-xs font-bold text-gray-700">No tienes artículos publicados</p>
+              <p className="text-[11px] text-gray-500 mt-1 mb-3">
+                Publica materiales que ya no uses y gana Trokilines para adquirir lo que necesitas.
+              </p>
+              <button
+                type="button"
+                onClick={() => navigate('donate')}
+                className="px-4 py-1.5 rounded-full bg-[#0047FF] text-white text-xs font-bold shadow-xs active:scale-95 transition"
+              >
+                + Donar / Publicar
+              </button>
+            </div>
+          ) : (
+            <div className="grid grid-cols-3 gap-3.5">
+              {displayExchangeableItems.map((item) => {
+                const isMine = user && item.sellerId === user.id;
+                return (
+                  <div
+                    key={item.id}
+                    onClick={() => {
+                      setSelectedItem(item);
+                      navigate('product_detail');
+                    }}
+                    className="group relative aspect-[3/4] rounded-[16px] overflow-hidden bg-white shadow-sm border border-gray-200/70 cursor-pointer"
+                  >
+                    <img
+                      src={item.imageUrl}
+                      alt={item.title}
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                    />
+                    <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 via-black/35 to-transparent p-2">
+                      <p className="text-white text-[10px] font-semibold leading-tight line-clamp-1">
+                        {item.title}
+                      </p>
+                      <div className="flex items-center gap-1 mt-0.5">
+                        <TrokiCoin size={12} />
+                        <span className="text-[#FCC015] text-[10px] font-bold">{item.priceTL}</span>
+                      </div>
                     </div>
+                    {isMine && (
+                      <button
+                        type="button"
+                        onClick={(e) => handlePauseItem(e, item.id)}
+                        title="Pausar publicación"
+                        className="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded bg-black/60 text-white text-[9px] font-semibold"
+                      >
+                        Pausar
+                      </button>
+                    )}
                   </div>
-                  {isMine && (
-                    <button
-                      type="button"
-                      onClick={(e) => handlePauseItem(e, item.id)}
-                      title="Pausar publicación"
-                      className="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded bg-black/60 text-white text-[9px] font-semibold"
-                    >
-                      Pausar
-                    </button>
-                  )}
-                </div>
-              );
-            })}
-          </div>
+                );
+              })}
+            </div>
+          )}
         </div>
 
         {/* Section 2: Historial de objetos intercambiados & Custodias Activas */}
