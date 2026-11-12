@@ -41,7 +41,6 @@ RUN mkdir -p /app/.local/images && chown -R nextjs:nodejs /app/.local
 # Copiar artefactos construidos y dependencias
 COPY --from=builder /app/package.json ./package.json
 COPY --from=builder /app/next.config.mjs ./next.config.mjs
-COPY --from=builder /app/public ./public
 COPY --from=builder /app/node_modules ./node_modules
 COPY --from=builder --chown=nextjs:nodejs /app/.next ./.next
 COPY --from=builder /app/src/shared/db ./src/shared/db
