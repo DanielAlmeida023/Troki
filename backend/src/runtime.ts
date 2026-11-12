@@ -1,6 +1,6 @@
 import 'dotenv/config';
 import { z } from 'zod';
-import { createHandler, problemResponse } from './http/handler.js';
+import { createHandler } from './http/handler.js';
 import { createContainer, storageFromEnvironment } from './core/container.js';
 import { createPool, PostgresUnitOfWork } from './shared/db/supabase-admin.js';
 import { CatalogManagementService } from './modules/catalog/CatalogManagementService.js';

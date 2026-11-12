@@ -3,7 +3,7 @@ import { AppError } from '../shared/contracts/error-contracts.js';
 export function createRateLimit(now = Date.now, trustVercel = process.env.VERCEL === '1') {
   const entries = new Map<string, { count: number; until: number }>();
   return (request: Request): void => {
-    let path = '/';
+    let path: string;
     try {
       path = new URL(request.url).pathname;
     } catch {
