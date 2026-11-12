@@ -87,7 +87,7 @@ export async function handleRoute(request: Request): Promise<Response> {
     return (await singleton).handler(request);
   } catch (error) {
     console.error('[ROUTE_ERROR]:', error);
-    let detailMsg = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
+    let detailMsg = error instanceof Error ? `${error.name}: ${error.message}\nStack: ${error.stack}` : String(error);
     if (error instanceof z.ZodError) {
       detailMsg = 'ZodValidationError: ' + error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join(', ');
     }
@@ -96,7 +96,7 @@ export async function handleRoute(request: Request): Promise<Response> {
       title: 'INTERNAL_ERROR',
       status: 500,
       detail: detailMsg,
-      instance: request.url ? new URL(request.url, 'http://localhost').pathname : '/unknown',
+      instance: '/error',
       code: 'INTERNAL_ERROR',
     };
     return new Response(JSON.stringify(problem), {
