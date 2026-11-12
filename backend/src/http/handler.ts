@@ -14,7 +14,15 @@ import { AppError, invariant, type ProblemDetails } from '../shared/contracts/er
 import { equalsSecret, json, type HttpContext } from './context.js';
 import { createRateLimit } from './rate-limit.js';
 import { allowedMethods } from './methods.js';
-export function problemResponse(error: unknown, request: Request): Response {
+function parseSafeUrl(rawUrl: string, baseOrigin?: string): URL {
+  try {
+    return new URL(rawUrl);
+  } catch {
+    return new URL(rawUrl, baseOrigin || 'http://localhost:3000');
+  }
+}
+
+export function problemResponse(error: unknown, request: Request, baseOrigin?: string): Response {
   let status = 500,
     code = 'INTERNAL_ERROR',
     detail = 'Error interno del servidor.';
@@ -54,12 +62,13 @@ export function problemResponse(error: unknown, request: Request): Response {
       }
     }
   }
+  const pathname = parseSafeUrl(request.url, baseOrigin).pathname;
   const problem: ProblemDetails = {
     type: `https://troki.app/errors/${code.toLowerCase().replaceAll('_', '-')}`,
     title: code,
     status,
     detail,
-    instance: new URL(request.url).pathname,
+    instance: pathname,
     code,
   };
   return new Response(JSON.stringify(problem), {
@@ -90,7 +99,8 @@ export function createHandler(ctx: HttpContext): (request: Request) => Promise<R
   };
   return async (request) => {
     const isHead = request.method === 'HEAD';
-    const allowed = allowedMethods(new URL(request.url).pathname);
+    const parsedReqUrl = parseSafeUrl(request.url, ctx.origin);
+    const allowed = allowedMethods(parsedReqUrl.pathname);
     const allow = allowed
       ? [...allowed, ...(allowed.includes('GET') ? ['HEAD'] : []), 'OPTIONS'].join(', ')
       : undefined;
@@ -117,7 +127,7 @@ export function createHandler(ctx: HttpContext): (request: Request) => Promise<R
           'INVALID_ORIGIN',
           'Origen de solicitud no autorizado.',
         );
-      const url = new URL(request.url);
+      const url = parsedReqUrl;
       let result: Response | undefined;
       if (url.pathname === '/health' && request.method === 'GET')
         result = json({ status: 'ok', integrationMode: ctx.container.integrationMode });
