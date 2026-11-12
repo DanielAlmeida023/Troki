@@ -1,57 +1,74 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
-import { UserProfile } from '../types';
+import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import type { UserProfile } from '../types';
+import { api } from '../services/api';
 
 interface AuthContextType {
   user: UserProfile | null;
   isAuthenticated: boolean;
-  loginWithGooglePUCP: (customEmail?: string) => Promise<void>;
-  logout: () => void;
+  isLoadingAuth: boolean;
+  loginWithGoogleIdToken: (idToken: string, challengeCsrfToken: string) => Promise<UserProfile>;
+  loginInstitutional: (params: {
+    email: string;
+    fullName: string;
+    isFreshman?: boolean;
+  }) => Promise<UserProfile>;
+  refreshSession: () => Promise<UserProfile | null>;
+  logout: () => Promise<void>;
 }
-
-const DEFAULT_USER: UserProfile = {
-  id: 'usr_pucp_2026',
-  email: 'd.almeida@pucp.edu.pe',
-  fullName: 'ALMEIDA SALVADOR, DANIEL',
-  studentCode: '20203492',
-  avatarUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=300&q=80',
-  role: 'ESTUDIANTE_REGULAR',
-};
 
 const AuthContext = createContext<AuthContextType>({
   user: null,
   isAuthenticated: false,
-  loginWithGooglePUCP: async () => {},
-  logout: () => {},
+  isLoadingAuth: true,
+  loginWithGoogleIdToken: async () => {
+    throw new Error('AuthProvider not initialized');
+  },
+  loginInstitutional: async () => {
+    throw new Error('AuthProvider not initialized');
+  },
+  refreshSession: async () => null,
+  logout: async () => {},
 });
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [user, setUser] = useState<UserProfile | null>(() => {
-    const saved = localStorage.getItem('troki_auth_user');
-    return saved ? JSON.parse(saved) : DEFAULT_USER;
-  });
+  const [user, setUser] = useState<UserProfile | null>(null);
+  const [isLoadingAuth, setIsLoadingAuth] = useState<boolean>(true);
+
+  const refreshSession = useCallback(async () => {
+    try {
+      const sessionUser = await api.getSessionUser();
+      setUser(sessionUser);
+      return sessionUser;
+    } catch {
+      setUser(null);
+      return null;
+    } finally {
+      setIsLoadingAuth(false);
+    }
+  }, []);
 
   useEffect(() => {
-    if (user) {
-      localStorage.setItem('troki_auth_user', JSON.stringify(user));
-    } else {
-      localStorage.removeItem('troki_auth_user');
-    }
-  }, [user]);
+    refreshSession();
+  }, [refreshSession]);
 
-  const loginWithGooglePUCP = async (customEmail?: string) => {
-    const email = customEmail || 'd.almeida@pucp.edu.pe';
-    const newUser: UserProfile = {
-      id: `usr_${Date.now()}`,
-      email,
-      fullName: 'ALMEIDA SALVADOR, DANIEL',
-      studentCode: '20203492',
-      avatarUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=300&q=80',
-      role: 'ESTUDIANTE_REGULAR',
-    };
-    setUser(newUser);
+  const loginWithGoogleIdToken = async (idToken: string, challengeCsrfToken: string) => {
+    const loggedIn = await api.completeGoogleCallback(idToken, challengeCsrfToken);
+    setUser(loggedIn);
+    return loggedIn;
   };
 
-  const logout = () => {
+  const loginInstitutional = async (params: {
+    email: string;
+    fullName: string;
+    isFreshman?: boolean;
+  }) => {
+    const loggedIn = await api.loginInstitutionalPucp(params);
+    setUser(loggedIn);
+    return loggedIn;
+  };
+
+  const logout = async () => {
+    await api.logout();
     setUser(null);
   };
 
@@ -60,7 +77,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       value={{
         user,
         isAuthenticated: !!user,
-        loginWithGooglePUCP,
+        isLoadingAuth,
+        loginWithGoogleIdToken,
+        loginInstitutional,
+        refreshSession,
         logout,
       }}
     >

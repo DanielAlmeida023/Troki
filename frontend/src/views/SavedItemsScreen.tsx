@@ -1,136 +1,123 @@
 import React from 'react';
-import { ArrowLeft, Plus, Trash2, ShoppingBag, ArrowRight } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import { TrokiCoinIcon } from '../components/common/TrokiIcons';
-import { Item } from '../types';
+import { TrokiCoin } from '../components/BrandAssets';
 
 export const SavedItemsScreen: React.FC = () => {
-  const { savedItems, toggleSaveItem, setSelectedItem, navigate, goBack } = useApp();
+  const { savedItems, items, setSelectedItem, navigate, goBack, toggleSaveItem } = useApp();
 
-  const totalTL = savedItems.reduce((acc, item) => acc + item.priceTL, 0);
-
-  const handleOpenItem = (item: Item) => {
-    setSelectedItem(item);
-    navigate('product_detail');
-  };
+  // Show user's saved items (or first 3 catalog items if none saved yet so user can inspect the exact Screen 8 flow)
+  const displayItems = savedItems.length > 0 ? savedItems : items.slice(0, 3);
+  const totalTL = displayItems.reduce((acc, item) => acc + item.priceTL, 0);
 
   return (
-    <div className="flex-1 bg-white px-5 pt-3 pb-28 select-none flex flex-col justify-between">
-      
+    <div className="flex-1 bg-white px-6 pt-7 pb-8 flex flex-col select-none">
       {/* Top Bar matching Screen 8 */}
-      <div>
-        <div className="flex items-center justify-between mb-4">
+      <div className="flex items-center justify-between mb-6">
+        <div className="flex items-center gap-4">
           <button
+            type="button"
             onClick={goBack}
-            className="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center text-slate-700 active:scale-90"
+            className="w-8 h-8 flex items-center justify-center text-[#111111] active:scale-95"
             aria-label="Volver"
           >
-            <ArrowLeft className="w-5 h-5" />
+            <svg
+              viewBox="0 0 24 24"
+              className="w-6 h-6 stroke-current fill-none"
+              strokeWidth="2.4"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <polyline points="15 18 9 12 15 6" />
+            </svg>
           </button>
-          <h1 className="text-lg font-black text-slate-900 tracking-tight">
+          <h1 className="text-[20px] font-bold text-[#111111] tracking-tight">
             Objetos guardados
           </h1>
-          <button
-            onClick={() => navigate('home')}
-            className="w-9 h-9 rounded-full bg-[#1565C0] text-white flex items-center justify-center shadow-xs active:scale-90"
-            aria-label="Agregar más"
-          >
-            <Plus className="w-5 h-5" />
-          </button>
         </div>
 
-        {/* Saved Items List matching Screen 8 */}
-        {savedItems.length === 0 ? (
-          <div className="bg-slate-50 border-2 border-dashed border-slate-200 rounded-[32px] p-8 text-center my-8">
-            <ShoppingBag className="w-12 h-12 text-slate-300 mx-auto mb-3" />
-            <h3 className="text-base font-bold text-slate-700 mb-1">No tienes objetos guardados</h3>
-            <p className="text-xs text-slate-400 mb-5">
-              Explora el catálogo o usa el mazo para guardar artículos de tu interés.
-            </p>
-            <button
-              onClick={() => navigate('home')}
-              className="bg-[#1565C0] text-white text-xs font-bold px-6 py-3 rounded-full shadow-md active:scale-95"
-            >
-              Explorar Catálogo
-            </button>
-          </div>
-        ) : (
-          <div className="space-y-3 mt-2 overflow-y-auto max-h-[500px] no-scrollbar">
-            {savedItems.map((item) => (
-              <div
-                key={item.id}
-                onClick={() => handleOpenItem(item)}
-                className="bg-[#E2E8F0]/70 hover:bg-[#E2E8F0] rounded-[24px] p-3.5 flex items-center gap-4 transition-all shadow-xs cursor-pointer active:scale-[0.99] group"
-              >
-                {/* White Image Box matching Screen 8 */}
-                <div className="w-16 h-16 rounded-2xl bg-white p-1.5 shrink-0 flex items-center justify-center overflow-hidden shadow-xs">
-                  <img
-                    src={item.imageUrl}
-                    alt={item.title}
-                    className="w-full h-full object-cover rounded-xl"
-                  />
-                </div>
-
-                {/* Details */}
-                <div className="flex-1 min-w-0">
-                  <h3 className="text-sm font-black text-slate-900 truncate">
-                    {item.title}
-                  </h3>
-                  <p className="text-[11px] font-semibold text-slate-500 capitalize">
-                    {item.category.toLowerCase()}
-                  </p>
-                  
-                  {/* Price with Troki Logo matching Screen 8 */}
-                  <div className="flex items-center gap-1.5 mt-1 font-black text-slate-900 text-sm">
-                    <TrokiCoinIcon size={16} />
-                    <span>{item.priceTL.toLocaleString('es-PE', { minimumFractionDigits: 2 })}</span>
-                  </div>
-                </div>
-
-                {/* Remove button */}
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    toggleSaveItem(item.id);
-                  }}
-                  className="w-8 h-8 rounded-full hover:bg-red-50 text-slate-400 hover:text-red-500 flex items-center justify-center transition-colors shrink-0"
-                  aria-label="Quitar de guardados"
-                >
-                  <Trash2 className="w-4 h-4" />
-                </button>
-              </div>
-            ))}
-          </div>
-        )}
+        {/* Right Blue Circle Plus Button matching Screen 8 */}
+        <button
+          type="button"
+          onClick={() => navigate('swipe')}
+          aria-label="Agregar más objetos"
+          className="w-7 h-7 rounded-full bg-[#4D8AF0] text-white flex items-center justify-center shadow-2xs"
+        >
+          <svg viewBox="0 0 24 24" className="w-4 h-4 stroke-white fill-none" strokeWidth="2.8">
+            <line x1="12" y1="5" x2="12" y2="19" />
+            <line x1="5" y1="12" x2="19" y2="12" />
+          </svg>
+        </button>
       </div>
 
-      {/* Bottom Summary & Total matching Screen 8 */}
-      {savedItems.length > 0 && (
-        <div className="pt-4 border-t-2 border-slate-200">
-          <div className="flex items-center justify-between mb-4">
-            <span className="text-xl font-black text-slate-900">Total</span>
-            <div className="flex items-center gap-2 text-2xl font-black text-slate-900">
-              <TrokiCoinIcon size={24} />
-              <span>{totalTL.toLocaleString('es-PE', { minimumFractionDigits: 2 })}</span>
-              <span className="text-xs font-bold text-slate-400">TL</span>
+      {/* Saved Items List matching Screen 8 */}
+      <div className="space-y-4 flex-1">
+        {displayItems.map((item, idx) => (
+          <div
+            key={item.id}
+            onClick={() => {
+              setSelectedItem(item);
+              navigate('product_detail');
+            }}
+            className={`w-full rounded-[20px] p-4 flex items-center gap-4 cursor-pointer transition ${
+              idx === 0 ? 'bg-[#CACACA]' : 'bg-[#EFEFEF]'
+            }`}
+          >
+            {/* Left Square Photo inside White Rounded Box matching Screen 8 */}
+            <div className="w-[84px] h-[84px] rounded-[16px] bg-white p-1.5 shrink-0 shadow-2xs overflow-hidden">
+              <img
+                src={item.imageUrl}
+                alt={item.title}
+                className="w-full h-full object-cover rounded-[12px]"
+                draggable={false}
+              />
+            </div>
+
+            {/* Right Details matching Screen 8 */}
+            <div className="flex-1 min-w-0">
+              <div className="flex items-start justify-between gap-2">
+                <h2 className="text-[20px] font-bold text-[#111111] leading-snug line-clamp-1">
+                  {item.title}
+                </h2>
+                {savedItems.some((s) => s.id === item.id) && (
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      toggleSaveItem(item.id);
+                    }}
+                    className="text-xs text-gray-500 hover:text-red-600 font-bold px-1"
+                    title="Quitar de guardados"
+                  >
+                    ×
+                  </button>
+                )}
+              </div>
+              <p className="text-[12px] text-[#4E6E3A] font-medium">
+                {item.category.charAt(0) + item.category.slice(1).toLowerCase()}
+              </p>
+
+              <div className="flex items-center gap-2 mt-2.5">
+                <TrokiCoin size={24} />
+                <span className="text-[16px] font-medium text-[#111111]">
+                  {item.priceTL.toFixed(2)}
+                </span>
+              </div>
             </div>
           </div>
+        ))}
+      </div>
 
-          <button
-            onClick={() => {
-              if (savedItems.length > 0) {
-                setSelectedItem(savedItems[0]);
-                navigate('coordination');
-              }
-            }}
-            className="w-full bg-[#1565C0] hover:bg-[#0D47A1] text-white font-extrabold text-sm py-4 rounded-[22px] flex items-center justify-center gap-2 shadow-lg active:scale-95 transition-transform"
-          >
-            <span>Coordinar Solicitud</span>
-            <ArrowRight className="w-4 h-4" />
-          </button>
+      {/* Bottom Divider & Total Row matching Screen 8 */}
+      <div className="mt-8 pt-2">
+        <div className="w-full h-[6px] rounded-full bg-[#EBEBEB] mb-5" />
+        <div className="flex items-center justify-between px-1">
+          <span className="text-[20px] font-bold text-[#111111]">Total</span>
+          <div className="flex items-center gap-2">
+            <TrokiCoin size={26} />
+            <span className="text-[20px] font-bold text-[#111111]">{totalTL.toFixed(2)}</span>
+          </div>
         </div>
-      )}
-
+      </div>
     </div>
   );
 };

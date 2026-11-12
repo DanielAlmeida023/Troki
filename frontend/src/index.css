@@ -2,73 +2,109 @@
 @tailwind components;
 @tailwind utilities;
 
+@font-face {
+  font-family: 'Baloo 2';
+  src: url('/Baloo2-600.ttf') format('truetype');
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Baloo 2';
+  src: url('/Baloo2-800.ttf') format('truetype');
+  font-weight: 800;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Inter';
+  src: url('/Inter-var.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
 @layer base {
   * {
     -webkit-tap-highlight-color: transparent;
   }
   body {
-    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background-color: #0F172A;
+    color: #111827;
   }
 }
 
-/* Custom Wave Animations for Screen 2 and Backgrounds */
-@keyframes waveFloat {
-  0% {
-    transform: translateX(0) translateZ(0) scaleY(1);
-  }
-  50% {
-    transform: translateX(-25%) translateZ(0) scaleY(0.92);
-  }
-  100% {
-    transform: translateX(-50%) translateZ(0) scaleY(1);
-  }
+.font-display {
+  font-family: 'Baloo 2', cursive, system-ui, sans-serif;
 }
 
+/* Sailboat & Ocean Waves Animations for Screen 2 */
 @keyframes boatRocking {
   0%, 100% {
     transform: translateY(0px) rotate(0deg);
   }
   25% {
-    transform: translateY(-8px) rotate(-4deg);
+    transform: translateY(-9px) rotate(-3.5deg);
   }
   50% {
-    transform: translateY(-2px) rotate(1deg);
+    transform: translateY(-2px) rotate(1.5deg);
   }
   75% {
-    transform: translateY(6px) rotate(3deg);
+    transform: translateY(6px) rotate(3.2deg);
   }
 }
 
-@keyframes waterRipples {
+@keyframes waveSlideSlow {
   0% {
-    transform: scale(0.95);
-    opacity: 0.8;
+    transform: translateX(0%);
   }
   50% {
-    transform: scale(1.05);
-    opacity: 0.4;
+    transform: translateX(-18%);
   }
   100% {
-    transform: scale(0.95);
-    opacity: 0.8;
+    transform: translateX(0%);
+  }
+}
+
+@keyframes waveSlideFast {
+  0% {
+    transform: translateX(-12%) translateY(0px);
+  }
+  50% {
+    transform: translateX(8%) translateY(-4px);
+  }
+  100% {
+    transform: translateX(-12%) translateY(0px);
+  }
+}
+
+@keyframes sparklePulse {
+  0%, 100% {
+    transform: scale(1) rotate(0deg);
+  }
+  50% {
+    transform: scale(1.08) rotate(3deg);
   }
 }
 
 .animate-boat {
-  animation: boatRocking 3.8s ease-in-out infinite;
+  animation: boatRocking 3.6s ease-in-out infinite;
   transform-origin: 50% 85%;
 }
 
 .animate-wave-slow {
-  animation: waveFloat 8s linear infinite;
+  animation: waveSlideSlow 6.5s ease-in-out infinite;
 }
 
 .animate-wave-fast {
-  animation: waveFloat 5s linear infinite reverse;
+  animation: waveSlideFast 4.2s ease-in-out infinite;
 }
 
-.animate-ripple {
-  animation: waterRipples 3s ease-in-out infinite;
+.animate-sparkle {
+  animation: sparklePulse 3.2s ease-in-out infinite;
 }
 
 /* Smooth Touch Scrolling and Scrollbar Hide */

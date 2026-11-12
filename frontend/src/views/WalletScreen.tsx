@@ -1,177 +1,227 @@
 import React, { useState } from 'react';
-import { ArrowLeft, Gift, ShieldAlert, ArrowUpRight, ArrowDownLeft, Clock, Sparkles, HelpCircle } from 'lucide-react';
-import { useApp } from '../context/AppContext';
 import { useWallet } from '../context/WalletContext';
-import { TrokiCoinIcon } from '../components/common/TrokiIcons';
-import confetti from 'canvas-confetti';
+import { useApp } from '../context/AppContext';
+import { useAuth } from '../context/AuthContext';
+import { api } from '../services/api';
+import { TrokiCoin } from '../components/BrandAssets';
 
 export const WalletScreen: React.FC = () => {
-  const { goBack, navigate, showToast } = useApp();
-  const { availableTL, lockedTL, totalTL, transactions, claimSeedBonus } = useWallet();
-  const [claiming, setClaiming] = useState(false);
+  const {
+    availableTL,
+    lockedTL,
+    totalTL,
+    seedClaimed,
+    transactions,
+    isLoadingWallet,
+    refreshWallet,
+    claimSeedBonus,
+  } = useWallet();
+  const { myEscrows, openEscrowCoordination, refreshEscrows, navigate, showToast } = useApp();
+  const { user } = useAuth();
+  const [cancellingId, setCancellingId] = useState<string | null>(null);
 
   const handleClaimBonus = async () => {
-    setClaiming(true);
-    const success = await claimSeedBonus();
-    if (success) {
-      try {
-        confetti({
-          particleCount: 100,
-          spread: 70,
-          origin: { y: 0.6 },
-        });
-      } catch {}
-      showToast('¡Has recibido 20 Trokilines (TL) de bono de bienvenida!', 'success');
+    const ok = await claimSeedBonus();
+    if (ok) {
+      showToast('Bono Semilla de 50 TL acreditado en el Ledger SHA-256', 'success');
     } else {
-      showToast('Ya has reclamado tu bono de bienvenida anteriormente.', 'info');
+      showToast('El Bono Semilla ya fue acreditado en tu billetera', 'info');
     }
-    setClaiming(false);
   };
 
+  const handleCancelEscrow = async (escrowId: string) => {
+    setCancellingId(escrowId);
+    try {
+      await api.cancelEscrow(escrowId, 'Cancelado desde Billetera por el usuario');
+      await Promise.all([refreshWallet(), refreshEscrows()]);
+      showToast('Custodia cancelada y Trokilines reembolsados', 'info');
+    } catch (err: any) {
+      showToast(err?.message || 'No se pudo cancelar la custodia', 'error');
+    } finally {
+      setCancellingId(null);
+    }
+  };
+
+  const activeEscrows = [...myEscrows.asBuyer, ...myEscrows.asSeller].filter(
+    (e) => e.status === 'LOCKED_72H' || e.status === 'CHECKED_IN',
+  );
+
   return (
-    <div className="flex-1 bg-white px-5 pt-3 pb-28 select-none flex flex-col justify-between">
-      
+    <div className="flex-1 bg-white px-6 pt-7 pb-8 flex flex-col select-none">
       {/* Top Header */}
-      <div>
-        <div className="flex items-center justify-between mb-4">
-          <button
-            onClick={goBack}
-            className="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center text-slate-700 active:scale-90"
-            aria-label="Volver"
-          >
-            <ArrowLeft className="w-5 h-5" />
-          </button>
-          <h1 className="text-lg font-black text-slate-900 tracking-tight">
-            Billetera de Trokilines
-          </h1>
-          <button
-            onClick={() => showToast('1 Trokiline (TL) equivale a 1 unidad de valor académico en el campus')}
-            className="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center text-slate-500 active:scale-90"
-          >
-            <HelpCircle className="w-5 h-5" />
-          </button>
-        </div>
-
-        {/* Digital Student Card (Golden Amber / Navy Gradient) */}
-        <div className="rounded-[32px] bg-gradient-to-tr from-[#0C2340] via-[#1565C0] to-[#0D47A1] p-6 text-white shadow-xl relative overflow-hidden mb-5 border-2 border-amber-300/30">
-          
-          {/* Card Decorative Rings */}
-          <div className="absolute -top-10 -right-10 w-40 h-40 rounded-full border-4 border-white/10 pointer-events-none"></div>
-          <div className="absolute -bottom-8 -left-8 w-32 h-32 rounded-full border-4 border-amber-400/20 pointer-events-none"></div>
-
-          <div className="flex items-center justify-between mb-6">
-            <div className="flex items-center gap-2">
-              <span className="text-[11px] font-black tracking-widest uppercase bg-amber-400 text-slate-900 px-2.5 py-0.5 rounded-full shadow-xs">
-                PUCP CARD
-              </span>
-              <span className="text-xs font-semibold text-blue-200">20203492</span>
-            </div>
-            <TrokiCoinIcon size={28} />
-          </div>
-
-          <div>
-            <span className="text-xs font-bold text-blue-200 uppercase tracking-wider">
-              Saldo Total Trokilines
-            </span>
-            <div className="flex items-baseline gap-2 mt-1">
-              <span className="text-4xl font-black tracking-tight drop-shadow-sm">
-                {totalTL.toLocaleString('es-PE', { minimumFractionDigits: 2 })}
-              </span>
-              <span className="text-amber-400 font-extrabold text-lg">TL</span>
-            </div>
-          </div>
-
-          {/* Breakdown: Disponible vs En Custodia */}
-          <div className="mt-6 pt-4 border-t border-white/15 grid grid-cols-2 gap-4">
-            <div>
-              <span className="text-[10px] uppercase font-bold text-blue-200">Disponible</span>
-              <p className="text-lg font-black text-emerald-300">
-                {availableTL.toLocaleString('es-PE', { minimumFractionDigits: 2 })} TL
-              </p>
-            </div>
-            <div>
-              <span className="text-[10px] uppercase font-bold text-blue-200">En Custodia Escrow</span>
-              <p className="text-lg font-black text-amber-300">
-                {lockedTL.toLocaleString('es-PE', { minimumFractionDigits: 2 })} TL
-              </p>
-            </div>
-          </div>
-        </div>
-
-        {/* Claim Welcome Bonus Button */}
-        <button
-          onClick={handleClaimBonus}
-          disabled={claiming}
-          className="w-full bg-gradient-to-r from-[#FFB800] to-[#FFA000] hover:from-[#FFA000] hover:to-[#FF8F00] text-slate-900 font-black text-sm py-3.5 px-5 rounded-[22px] flex items-center justify-between shadow-md active:scale-98 transition-all mb-6"
-        >
-          <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-full bg-white/40 flex items-center justify-center">
-              <Gift className="w-4 h-4 text-slate-900" />
-            </div>
-            <div className="text-left">
-              <p className="text-xs font-extrabold leading-tight">Bono de Bienvenida PUCP</p>
-              <p className="text-[10px] font-medium text-slate-800">Recibe 20 TL para tu primer intercambio</p>
-            </div>
-          </div>
-          <span className="bg-slate-900 text-amber-300 text-xs px-3 py-1 rounded-full font-black">
-            +20 TL
-          </span>
-        </button>
-
-        {/* Transaction Ledger History */}
+      <div className="flex items-center justify-between mb-5">
         <div>
-          <div className="flex items-center justify-between mb-3">
-            <h3 className="text-sm font-black text-slate-900 uppercase tracking-tight">
-              Movimientos del Ledger
-            </h3>
-            <span className="text-[11px] font-bold text-slate-400">
-              {transactions.length} registros
-            </span>
-          </div>
+          <h1 className="text-[22px] font-bold text-[#111111] tracking-tight">
+            Billetera Trokilines
+          </h1>
+          <p className="text-xs text-[#666666]">
+            Libro mayor inmutable SHA-256 · {user?.email || 'Estudiante PUCP'}
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => {
+            refreshWallet();
+            refreshEscrows();
+          }}
+          className="px-3 py-1.5 rounded-full bg-[#EFEFEE] text-xs font-semibold text-[#0047FF]"
+        >
+          {isLoadingWallet ? 'Sincronizando...' : 'Actualizar'}
+        </button>
+      </div>
 
-          <div className="space-y-2.5 overflow-y-auto max-h-[290px] no-scrollbar">
-            {transactions.map((tx) => {
-              const isPositive = tx.amountTL > 0;
+      {/* Main Balance Hero Card matching Troki Royal Blue / Cornflower Style */}
+      <div className="rounded-[24px] bg-[#0047FF] p-6 text-white shadow-md relative overflow-hidden">
+        <p className="text-xs font-semibold uppercase tracking-wider text-white/80">
+          Saldo Disponible
+        </p>
+        <div className="flex items-center gap-3 mt-2">
+          <div className="w-11 h-11 rounded-full bg-white flex items-center justify-center shadow-xs">
+            <TrokiCoin size={34} />
+          </div>
+          <span className="font-display font-extrabold text-[42px] leading-none">
+            {availableTL.toFixed(2)}
+          </span>
+          <span className="text-sm font-bold text-[#FCC015] self-end mb-1.5">TL</span>
+        </div>
+
+        <div className="grid grid-cols-2 gap-3 mt-5 pt-4 border-t border-white/20">
+          <div>
+            <p className="text-[11px] text-white/75">Retenido en Custodia (72h)</p>
+            <p className="text-base font-bold text-[#FCC015]">{lockedTL.toFixed(2)} TL</p>
+          </div>
+          <div>
+            <p className="text-[11px] text-white/75">Patrimonio Total</p>
+            <p className="text-base font-bold text-white">{totalTL.toFixed(2)} TL</p>
+          </div>
+        </div>
+
+        {!seedClaimed && (
+          <button
+            type="button"
+            onClick={handleClaimBonus}
+            className="mt-4 w-full h-11 rounded-xl bg-[#FCC015] text-[#001E5A] font-bold text-xs shadow-xs"
+          >
+            Reclamar Bono Semilla Inicial (+50 TL)
+          </button>
+        )}
+      </div>
+
+      {/* Active 72h Escrows Section */}
+      {activeEscrows.length > 0 && (
+        <div className="mt-6">
+          <h2 className="text-[16px] font-bold text-[#0047FF] mb-3">
+            Custodias Activas (Escrow 72h)
+          </h2>
+          <div className="space-y-3">
+            {activeEscrows.map((esc) => {
+              const isBuyer = user?.id === esc.buyerId;
               return (
                 <div
-                  key={tx.id}
-                  className="bg-slate-50 border border-slate-200/80 rounded-2xl p-3.5 flex items-center justify-between hover:bg-slate-100/70 transition-colors"
+                  key={esc.id}
+                  className="rounded-[18px] bg-[#EFEFEF] p-4 flex flex-col gap-2.5"
                 >
-                  <div className="flex items-center gap-3">
-                    <div className={`w-9 h-9 rounded-xl flex items-center justify-center ${
-                      isPositive ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'
-                    }`}>
-                      {isPositive ? <ArrowDownLeft className="w-5 h-5" /> : <ArrowUpRight className="w-5 h-5" />}
-                    </div>
-                    <div>
-                      <p className="text-xs font-bold text-slate-900 leading-snug line-clamp-1">
-                        {tx.description}
-                      </p>
-                      <span className="text-[10px] text-slate-400 font-medium">
-                        {tx.timestamp}
-                      </span>
+                  <div className="flex items-center justify-between">
+                    <span className="px-2.5 py-0.5 rounded-full bg-[#0047FF] text-white text-[10px] font-bold">
+                      {isBuyer ? 'COMPRADOR / RECEPTOR' : 'DONADOR / EMISOR'} · {esc.status}
+                    </span>
+                    <div className="flex items-center gap-1.5">
+                      <TrokiCoin size={18} />
+                      <span className="text-sm font-bold text-[#006699]">{esc.amountTL} TL</span>
                     </div>
                   </div>
-
-                  <span className={`text-sm font-black shrink-0 ml-2 ${
-                    isPositive ? 'text-emerald-600' : 'text-slate-800'
-                  }`}>
-                    {isPositive ? '+' : ''}{tx.amountTL} TL
-                  </span>
+                  <p className="text-xs text-gray-600">
+                    Vence: {new Date(esc.expiresAt).toLocaleString()}
+                  </p>
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      onClick={() => openEscrowCoordination(esc)}
+                      className="flex-1 h-9 rounded-xl bg-[#4D8AF0] text-white text-xs font-bold"
+                    >
+                      Coordinar / QR Presencial
+                    </button>
+                    <button
+                      type="button"
+                      disabled={cancellingId === esc.id}
+                      onClick={() => handleCancelEscrow(esc.id)}
+                      className="px-3 h-9 rounded-xl bg-white text-red-600 border border-red-200 text-xs font-bold"
+                    >
+                      {cancellingId === esc.id ? '...' : 'Cancelar'}
+                    </button>
+                  </div>
                 </div>
               );
             })}
           </div>
         </div>
+      )}
 
+      {/* SHA-256 Ledger History */}
+      <div className="mt-6 flex-1">
+        <div className="flex items-center justify-between mb-3">
+          <h2 className="text-[16px] font-bold text-[#111111]">
+            Movimientos del Ledger Criptográfico
+          </h2>
+          <button
+            type="button"
+            onClick={() => navigate('saved_items')}
+            className="text-xs font-semibold text-[#0047FF] underline"
+          >
+            Objetos guardados
+          </button>
+        </div>
+
+        {transactions.length === 0 ? (
+          <div className="rounded-[20px] bg-[#EFEFEF] p-6 text-center text-xs text-gray-600">
+            Inicia sesión o realiza un intercambio para ver tus asientos contables SHA-256.
+          </div>
+        ) : (
+          <div className="space-y-3">
+            {transactions.map((tx) => {
+              const isPositive =
+                tx.type === 'SEED_BONUS' ||
+                tx.type === 'TRANSFER_CREDIT' ||
+                tx.type === 'SOLIDARITY_REWARD' ||
+                tx.type === 'ESCROW_REFUND';
+              return (
+                <div
+                  key={tx.id}
+                  className="rounded-[18px] bg-[#EFEFEF] p-3.5 flex items-center justify-between gap-3"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-10 h-10 rounded-xl bg-white flex items-center justify-center shrink-0">
+                      <TrokiCoin size={24} />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="text-xs font-bold text-[#111111] truncate">{tx.description}</p>
+                      <p className="text-[10px] text-gray-500">
+                        {new Date(tx.timestamp).toLocaleString()}
+                      </p>
+                      {tx.currentHash && (
+                        <p className="text-[9px] font-mono text-gray-400 truncate">
+                          SHA256: {tx.currentHash.slice(0, 20)}...
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                  <div className="text-right shrink-0">
+                    <span
+                      className={`text-sm font-bold ${
+                        isPositive ? 'text-emerald-700' : 'text-[#006699]'
+                      }`}
+                    >
+                      {isPositive ? '+' : '-'}
+                      {Math.abs(tx.amountTL).toFixed(2)} TL
+                    </span>
+                    <p className="text-[10px] text-gray-500">Saldo: {tx.balanceAfter} TL</p>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
       </div>
-
-      {/* Escrow Help Notice */}
-      <div className="mt-4 pt-3 border-t border-slate-200 flex items-center gap-2 text-[11px] text-slate-500 font-medium">
-        <ShieldAlert className="w-4 h-4 text-[#1565C0] shrink-0" />
-        <span>Tus fondos en custodia se liberan solo al verificar el código QR en el Punto Seguro.</span>
-      </div>
-
     </div>
   );
 };

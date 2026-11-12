@@ -1,256 +1,290 @@
-import React, { useState, useRef } from 'react';
-import { Search, SlidersHorizontal, CheckSquare, Square, ArrowRight, ArrowLeft, Heart, Sparkles } from 'lucide-react';
+import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
-import { TrokiCoinIcon } from '../components/common/TrokiIcons';
-import { Item } from '../types';
+import { TrokiCoin } from '../components/BrandAssets';
+import type { CategoryCode } from '../types';
+
+const CATEGORY_LABELS: Record<CategoryCode, string> = {
+  CALCULADORAS: 'Calculadora',
+  BATAS: 'Bata',
+  LIBROS: 'Libro',
+  DIBUJO: 'Dibujo',
+  MAQUETAS: 'Electrónica',
+  ACCESORIOS: 'Accesorio',
+};
 
 export const SwipeScreen: React.FC = () => {
-  const { items, setSelectedItem, navigate, toggleSaveItem, savedItemIds, showToast } = useApp();
+  const { items, setSelectedItem, navigate, showToast } = useApp();
+
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedCategory, setSelectedCategory] = useState<string>('ALL');
+  const [waitlistFilter, setWaitlistFilter] = useState<boolean>(false);
   const [currentIndex, setCurrentIndex] = useState(0);
-  const [filterWaitlist, setFilterWaitlist] = useState(true);
-  const [filterCalculator, setFilterCalculator] = useState(true);
-  const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 });
-  const [isDragging, setIsDragging] = useState(false);
-  const touchStartRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
+  const [dragX, setDragX] = useState(0);
+  const [touchStartX, setTouchStartX] = useState<number | null>(null);
 
-  const availableItems = items.slice(currentIndex);
-  const currentItem: Item | undefined = availableItems[0];
-  const nextItem: Item | undefined = availableItems[1];
+  const filteredItems = items.filter((item) => {
+    const matchesSearch =
+      !searchQuery.trim() ||
+      item.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      item.description.toLowerCase().includes(searchQuery.toLowerCase());
+    const matchesCategory = selectedCategory === 'ALL' || item.category === selectedCategory;
+    return matchesSearch && matchesCategory;
+  });
 
-  // Touch Handlers for Swipe
-  const handleTouchStart = (e: React.TouchEvent | React.MouseEvent) => {
-    setIsDragging(true);
-    const clientX = 'touches' in e ? e.touches[0].clientX : e.clientX;
-    const clientY = 'touches' in e ? e.touches[0].clientY : e.clientY;
-    touchStartRef.current = { x: clientX, y: clientY };
+  const safeIndex = filteredItems.length > 0 ? currentIndex % filteredItems.length : 0;
+  const currentItem = filteredItems[safeIndex] || null;
+
+  // User instruction:
+  // "deslizando a la derecha salgan otros productos (1 por 1 en tarjetas)
+  //  y deslizando a la izquierda salga para ya pedir el producto de la tarjeta actual"
+  const handleSwipeRightNextCard = () => {
+    if (filteredItems.length === 0) return;
+    setDragX(0);
+    setCurrentIndex((prev) => (prev + 1) % filteredItems.length);
   };
 
-  const handleTouchMove = (e: React.TouchEvent | React.MouseEvent) => {
-    if (!isDragging) return;
-    const clientX = 'touches' in e ? e.touches[0].clientX : e.clientX;
-    const clientY = 'touches' in e ? e.touches[0].clientY : e.clientY;
-    const deltaX = clientX - touchStartRef.current.x;
-    const deltaY = clientY - touchStartRef.current.y;
-    setDragOffset({ x: deltaX, y: deltaY });
-  };
-
-  const handleTouchEnd = () => {
-    if (!isDragging) return;
-    setIsDragging(false);
-
-    // Threshold for gesture activation
-    const threshold = 90;
-
-    // SWIPE RIGHT: Ver siguiente producto
-    if (dragOffset.x > threshold) {
-      triggerSwipeRight();
-    }
-    // SWIPE LEFT: Pedir este producto (lleva a Pantalla 5 / Pantalla 6)
-    else if (dragOffset.x < -threshold) {
-      triggerSwipeLeft();
-    } else {
-      // Snap back
-      setDragOffset({ x: 0, y: 0 });
-    }
-  };
-
-  const triggerSwipeRight = () => {
+  const handleSwipeLeftRequestCurrent = () => {
     if (!currentItem) return;
-    showToast('Pasando al siguiente artículo...', 'info');
-    setDragOffset({ x: 400, y: 0 });
-    setTimeout(() => {
-      setCurrentIndex((prev) => (prev + 1 < items.length ? prev + 1 : 0));
-      setDragOffset({ x: 0, y: 0 });
-    }, 250);
-  };
-
-  const triggerSwipeLeft = () => {
-    if (!currentItem) return;
+    setDragX(0);
     setSelectedItem(currentItem);
-    showToast('¡Seleccionaste este artículo!', 'success');
-    setDragOffset({ x: -400, y: 0 });
-    setTimeout(() => {
-      // Direct to Product Detail (Pantalla 5) as designed
-      navigate('product_detail');
-      setDragOffset({ x: 0, y: 0 });
-    }, 200);
+    showToast(`Seleccionado: ${currentItem.title}`, 'info');
+    navigate('product_detail');
+  };
+
+  const onTouchStart = (e: React.TouchEvent) => {
+    setTouchStartX(e.touches[0]!.clientX);
+  };
+
+  const onTouchMove = (e: React.TouchEvent) => {
+    if (touchStartX === null) return;
+    setDragX(e.touches[0]!.clientX - touchStartX);
+  };
+
+  const onTouchEnd = () => {
+    if (dragX > 65) {
+      handleSwipeRightNextCard();
+    } else if (dragX < -65) {
+      handleSwipeLeftRequestCurrent();
+    } else {
+      setDragX(0);
+    }
+    setTouchStartX(null);
+  };
+
+  const onMouseDown = (e: React.MouseEvent) => {
+    setTouchStartX(e.clientX);
+  };
+
+  const onMouseMove = (e: React.MouseEvent) => {
+    if (touchStartX === null) return;
+    setDragX(e.clientX - touchStartX);
+  };
+
+  const onMouseUp = () => {
+    if (touchStartX === null) return;
+    if (dragX > 65) {
+      handleSwipeRightNextCard();
+    } else if (dragX < -65) {
+      handleSwipeLeftRequestCurrent();
+    } else {
+      setDragX(0);
+    }
+    setTouchStartX(null);
   };
 
   return (
-    <div className="flex-1 bg-white px-5 pt-3 pb-28 select-none flex flex-col justify-between">
-      
-      {/* Top Search & Filter Bar matching Screen 4 */}
-      <div>
-        <div className="flex items-center gap-3 mb-3">
-          <div className="flex-1 flex items-center gap-3 bg-slate-100 rounded-2xl px-4 py-3 border border-slate-200/60">
-            <Search className="w-5 h-5 text-slate-400 shrink-0" />
-            <input
-              type="text"
-              placeholder="Buscar por curso, facultad, material..."
-              className="w-full bg-transparent text-sm text-slate-800 placeholder-slate-400 focus:outline-none font-medium"
-            />
-          </div>
-          <button
-            onClick={() => showToast('Filtros avanzados activos')}
-            className="w-11 h-11 rounded-2xl bg-[#1565C0] text-white flex items-center justify-center shadow-md active:scale-95"
-            aria-label="Filtros"
+    <div className="flex-1 bg-white px-5 pt-5 pb-6 flex flex-col select-none overflow-hidden">
+      {/* Top Search Input Pill matching Screen 4 */}
+      <div className="w-full px-3">
+        <div className="w-full h-[46px] rounded-full border border-gray-300 bg-white px-4 flex items-center gap-3 shadow-[0_1px_4px_rgba(0,0,0,0.03)]">
+          <svg
+            viewBox="0 0 24 24"
+            className="w-5 h-5 text-gray-500 shrink-0 fill-none stroke-current"
+            strokeWidth="1.8"
           >
-            <SlidersHorizontal className="w-5 h-5" />
-          </button>
-        </div>
-
-        {/* Filter Pills matching Screen 4: [ ] Lista de espera, [ ] Calculadora */}
-        <div className="flex items-center gap-2 mb-4 overflow-x-auto no-scrollbar">
-          <button
-            onClick={() => setFilterWaitlist(!filterWaitlist)}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
-              filterWaitlist
-                ? 'bg-[#4B88E8] text-white shadow-sm'
-                : 'bg-slate-200 text-slate-600'
-            }`}
-          >
-            {filterWaitlist ? <CheckSquare className="w-4 h-4" /> : <Square className="w-4 h-4" />}
-            <span>Lista de espera</span>
-          </button>
-
-          <button
-            onClick={() => setFilterCalculator(!filterCalculator)}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
-              filterCalculator
-                ? 'bg-[#4B88E8] text-white shadow-sm'
-                : 'bg-slate-200 text-slate-600'
-            }`}
-          >
-            {filterCalculator ? <CheckSquare className="w-4 h-4" /> : <Square className="w-4 h-4" />}
-            <span>Calculadora</span>
-          </button>
+            <circle cx="11" cy="11" r="7" />
+            <path d="M20 20l-3.5-3.5" strokeLinecap="round" />
+          </svg>
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => {
+              setSearchQuery(e.target.value);
+              setCurrentIndex(0);
+            }}
+            placeholder="Calculadora, Bata, Libro, etc"
+            className="w-full bg-transparent text-[14px] text-gray-800 placeholder-gray-500 focus:outline-none"
+          />
         </div>
       </div>
 
-      {/* Stacked Card Deck Area matching Screen 4 */}
-      <div className="relative flex-1 min-h-[460px] flex items-center justify-center my-2">
-        
-        {/* Background Stack Card (Preview of next product) */}
-        {nextItem && (
-          <div className="absolute w-[92%] h-[430px] rounded-[36px] bg-slate-200/90 border border-slate-300 transform scale-95 translate-y-3 shadow-md pointer-events-none opacity-60"></div>
-        )}
+      {/* Filter Row matching Screen 4 */}
+      <div className="flex items-center gap-2.5 mt-3 overflow-x-auto no-scrollbar pb-1">
+        {/* Circular Royal Blue Sliders Button */}
+        <button
+          type="button"
+          onClick={() => {
+            setSelectedCategory('ALL');
+            setWaitlistFilter(false);
+            setSearchQuery('');
+          }}
+          className="w-[44px] h-[44px] rounded-full bg-[#0047FF] text-white flex items-center justify-center shrink-0 shadow-sm active:scale-95 transition"
+          aria-label="Reiniciar filtros"
+        >
+          <svg viewBox="0 0 24 24" className="w-5 h-5 stroke-white fill-none" strokeWidth="2">
+            <line x1="4" y1="7" x2="20" y2="7" />
+            <circle cx="9" cy="7" r="2" fill="#0047FF" />
+            <line x1="4" y1="12" x2="20" y2="12" />
+            <circle cx="15" cy="12" r="2" fill="#0047FF" />
+            <line x1="4" y1="17" x2="20" y2="17" />
+            <circle cx="10" cy="17" r="2" fill="#0047FF" />
+          </svg>
+        </button>
 
-        {/* Foreground Interactive Swipe Card */}
-        {currentItem ? (
-          <div
-            onMouseDown={handleTouchStart}
-            onMouseMove={handleTouchMove}
-            onMouseUp={handleTouchEnd}
-            onTouchStart={handleTouchStart}
-            onTouchMove={handleTouchMove}
-            onTouchEnd={handleTouchEnd}
-            style={{
-              transform: `translate(${dragOffset.x}px, ${dragOffset.y * 0.3}px) rotate(${dragOffset.x * 0.05}deg)`,
-              transition: isDragging ? 'none' : 'transform 0.35s ease-out',
-            }}
-            className="w-full max-w-[340px] rounded-[36px] bg-[#D4DFEC] p-5 shadow-2xl border-2 border-slate-300/80 cursor-grab active:cursor-grabbing relative flex flex-col justify-between"
-          >
-            {/* Gesture Feedback Badges */}
-            {dragOffset.x > 40 && (
-              <div className="absolute top-6 left-6 z-30 bg-emerald-600 text-white font-black text-xs px-3 py-1 rounded-full uppercase tracking-wider shadow-lg transform -rotate-12 border border-white">
-                SIGUIENTE ➔
-              </div>
-            )}
-            {dragOffset.x < -40 && (
-              <div className="absolute top-6 right-6 z-30 bg-[#1565C0] text-white font-black text-xs px-3 py-1 rounded-full uppercase tracking-wider shadow-lg transform rotate-12 border border-white">
-                ⬅ LO NECESITO
-              </div>
-            )}
+        {/* Rectangular Blue Filter Chips with Checkbox Square matching Screen 4 */}
+        <button
+          type="button"
+          onClick={() => setWaitlistFilter(!waitlistFilter)}
+          className={`h-[34px] px-3.5 flex items-center gap-2.5 shrink-0 text-white text-[12.5px] font-bold transition ${
+            waitlistFilter ? 'bg-[#0047FF]' : 'bg-[#4B8BF5]'
+          }`}
+        >
+          <span
+            className={`w-3.5 h-3.5 border-2 border-white inline-block ${
+              waitlistFilter ? 'bg-white' : 'bg-transparent'
+            }`}
+          />
+          <span>Lista de espera</span>
+        </button>
 
-            {/* Inner White Box for Image matching Screen 4 */}
-            <div className="w-full h-52 bg-white rounded-[26px] p-3 flex items-center justify-center shadow-xs overflow-hidden mb-4 relative">
-              <img
-                src={currentItem.imageUrl}
-                alt={currentItem.title}
-                className="w-full h-full object-cover rounded-[18px]"
-                draggable={false}
-              />
+        {(['CALCULADORAS', 'BATAS', 'LIBROS', 'DIBUJO', 'MAQUETAS', 'ACCESORIOS'] as CategoryCode[]).map(
+          (cat) => {
+            const isActive = selectedCategory === cat;
+            return (
               <button
-                onClick={(e) => {
-                  e.stopPropagation();
-                  toggleSaveItem(currentItem.id);
+                key={cat}
+                type="button"
+                onClick={() => {
+                  setSelectedCategory(isActive ? 'ALL' : cat);
+                  setCurrentIndex(0);
                 }}
-                className="absolute top-4 right-4 w-9 h-9 rounded-full bg-white/90 backdrop-blur-xs flex items-center justify-center shadow-md active:scale-75"
+                className={`h-[34px] px-3.5 flex items-center gap-2.5 shrink-0 text-white text-[12.5px] font-bold transition ${
+                  isActive ? 'bg-[#0047FF]' : 'bg-[#4B8BF5]'
+                }`}
               >
-                <Heart
-                  className={`w-5 h-5 ${
-                    savedItemIds.includes(currentItem.id)
-                      ? 'fill-[#FFB800] text-[#FFB800]'
-                      : 'text-slate-400'
+                <span
+                  className={`w-3.5 h-3.5 border-2 border-white inline-block ${
+                    isActive ? 'bg-white' : 'bg-transparent'
                   }`}
                 />
+                <span>{CATEGORY_LABELS[cat]}</span>
               </button>
-            </div>
+            );
+          },
+        )}
+      </div>
 
-            {/* Typography matching Screen 4 */}
-            <div className="flex-1">
-              <h2 className="text-2xl font-black text-slate-900 tracking-tight leading-tight line-clamp-1">
-                {currentItem.title}
-              </h2>
-              <p className="text-xs text-slate-600 font-semibold mt-1">
-                {currentItem.tags?.join(', ') || 'Con lista de espera, verificado PUCP'}
-              </p>
+      {/* Stacked Card Deck matching Screen 4 */}
+      <div className="relative flex-1 flex flex-col justify-center items-center mt-4 mb-2 px-3">
+        {currentItem ? (
+          <div className="relative w-full max-w-[325px] h-[545px]">
+            {/* Back Card 2 (Light Gray Peeking Top-Right) */}
+            <div className="absolute top-[-18px] right-[-18px] w-[92%] h-[420px] rounded-[26px] bg-[#ECEEEF] pointer-events-none" />
 
-              {/* Price in Blue with Troki Coin Icon matching Screen 4 */}
-              <div className="flex items-center gap-2 my-2 text-[#0062BD] font-black text-2xl">
-                <TrokiCoinIcon size={26} />
-                <span>{currentItem.priceTL.toLocaleString('es-PE', { minimumFractionDigits: 2 })}</span>
+            {/* Back Card 1 (Soft Sky Blue Peeking Top-Right) */}
+            <div className="absolute top-[-10px] right-[-12px] w-[95%] h-[430px] rounded-[26px] bg-[#D5E8FF] pointer-events-none" />
+
+            {/* Active Foreground Card matching Screen 4 (#CBD2D9) */}
+            <div
+              onTouchStart={onTouchStart}
+              onTouchMove={onTouchMove}
+              onTouchEnd={onTouchEnd}
+              onMouseDown={onMouseDown}
+              onMouseMove={onMouseMove}
+              onMouseUp={onMouseUp}
+              style={{
+                transform: `translateX(${dragX}px) rotate(${dragX * 0.035}deg)`,
+                transition: touchStartX === null ? 'transform 0.25s ease-out' : 'none',
+              }}
+              className="relative z-10 w-full h-full rounded-[26px] bg-[#CBD2D9] p-5 flex flex-col shadow-md cursor-grab active:cursor-grabbing"
+            >
+              {/* White Rounded Photo Frame inside Card */}
+              <div
+                onClick={handleSwipeLeftRequestCurrent}
+                className="w-full bg-white rounded-[22px] p-4 mb-3.5 shadow-xs flex items-center justify-center cursor-pointer"
+              >
+                <div className="w-full aspect-[1.08/1] rounded-[14px] overflow-hidden bg-[#0088CC]">
+                  <img
+                    src={currentItem.imageUrl}
+                    alt={currentItem.title}
+                    className="w-full h-full object-cover select-none pointer-events-none"
+                    draggable={false}
+                  />
+                </div>
               </div>
 
-              {/* Description matching Screen 4 */}
-              <p className="text-xs text-slate-700 leading-relaxed font-medium line-clamp-3">
+              {/* Product Title & Subtitle matching Screen 4 */}
+              <h2 className="text-[25px] font-normal text-[#1E242B] leading-tight line-clamp-1">
+                {currentItem.title}
+              </h2>
+              <p className="text-[11.5px] text-[#687078] mt-0.5">
+                Con lista de espera, {CATEGORY_LABELS[currentItem.category].toLowerCase()},{' '}
+                {currentItem.condition.toLowerCase()}
+              </p>
+
+              {/* Official Troki Coin Emblem + Price matching Screen 4 */}
+              <div className="flex items-center gap-2.5 my-2">
+                <TrokiCoin size={36} />
+                <span className="text-[#006699] font-bold text-[28px] leading-none tracking-tight">
+                  {currentItem.priceTL.toFixed(2).replace('.', ',')}
+                </span>
+              </div>
+
+              {/* Description Text matching Screen 4 */}
+              <p className="text-[#4A4A4A] text-[17px] leading-[1.35] line-clamp-3 mt-1">
                 {currentItem.description}
               </p>
-            </div>
 
-            {/* Bottom Swipe Guidance Hint */}
-            <div className="mt-4 pt-3 border-t border-slate-300/70 flex justify-between items-center text-[11px] font-bold text-slate-600">
-              <span className="flex items-center gap-1 text-[#1565C0]">
-                <ArrowLeft className="w-3.5 h-3.5 animate-pulse" /> Desliza izq: Pedir
-              </span>
-              <span className="flex items-center gap-1 text-slate-500">
-                Desliza der: Siguiente <ArrowRight className="w-3.5 h-3.5 animate-pulse" />
-              </span>
+              {/* Interactive Gesture Controls Footer inside Card */}
+              <div className="mt-auto pt-2 flex items-center justify-between text-[11px] font-semibold text-[#334155]">
+                <button
+                  type="button"
+                  onClick={handleSwipeLeftRequestCurrent}
+                  className="px-3 py-1.5 rounded-full bg-white/80 hover:bg-white text-[#0047FF] font-bold shadow-2xs transition"
+                >
+                  ← Desliza izq: Pedir ahora
+                </button>
+                <span className="text-[10px] text-[#475569]">
+                  {safeIndex + 1}/{filteredItems.length}
+                </span>
+                <button
+                  type="button"
+                  onClick={handleSwipeRightNextCard}
+                  className="px-3 py-1.5 rounded-full bg-white/80 hover:bg-white text-[#1E293B] font-bold shadow-2xs transition"
+                >
+                  Desliza der: Siguiente →
+                </button>
+              </div>
             </div>
           </div>
         ) : (
-          <div className="text-center p-8 bg-slate-100 rounded-3xl border border-slate-200">
-            <Sparkles className="w-12 h-12 text-[#FFB800] mx-auto mb-2" />
-            <h3 className="text-lg font-bold text-slate-800">¡Has visto todos los artículos!</h3>
-            <p className="text-xs text-slate-500 mt-1 mb-4">¿Quieres volver a empezar desde el primero?</p>
+          <div className="text-center py-16 px-6">
+            <p className="text-base font-bold text-gray-700">
+              No se encontraron artículos con ese filtro
+            </p>
             <button
-              onClick={() => setCurrentIndex(0)}
-              className="bg-[#1565C0] text-white text-xs font-bold px-6 py-2.5 rounded-full shadow-md"
+              type="button"
+              onClick={() => {
+                setSelectedCategory('ALL');
+                setSearchQuery('');
+              }}
+              className="mt-4 px-5 py-2.5 rounded-full bg-[#0047FF] text-white text-xs font-bold"
             >
-              Reiniciar Mazo
+              Ver todos los artículos
             </button>
           </div>
         )}
       </div>
-
-      {/* Accessible Action Buttons for Desktop / Non-gesture users */}
-      <div className="flex gap-3 justify-center mt-2">
-        <button
-          onClick={triggerSwipeLeft}
-          className="flex-1 bg-gradient-to-r from-[#4B88E8] to-[#1565C0] text-white py-3 rounded-2xl font-bold text-xs flex items-center justify-center gap-2 shadow-md active:scale-95"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          <span>¡Lo necesito!</span>
-        </button>
-        <button
-          onClick={triggerSwipeRight}
-          className="flex-1 bg-slate-200 hover:bg-slate-300 text-slate-800 py-3 rounded-2xl font-bold text-xs flex items-center justify-center gap-2 shadow-xs active:scale-95"
-        >
-          <span>Siguiente</span>
-          <ArrowRight className="w-4 h-4" />
-        </button>
-      </div>
-
     </div>
   );
 };

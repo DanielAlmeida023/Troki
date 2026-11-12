@@ -1,8 +1,9 @@
 const UUID = '[^/]+';
 const ROUTES: Array<{ pattern: RegExp; methods: readonly string[] }> = [
   { pattern: /^\/health$/, methods: ['GET'] },
-  { pattern: /^\/api\/v1\/auth\/(challenge|callback|logout)$/, methods: ['POST'] },
+  { pattern: /^\/api\/v1\/auth\/(challenge|callback|logout|institutional)$/, methods: ['POST'] },
   { pattern: /^\/api\/v1\/auth\/me$/, methods: ['GET'] },
+  { pattern: /^\/api\/v1\/(users|auth)\/names$/, methods: ['GET'] },
   { pattern: /^\/api\/v1\/items\/images$/, methods: ['POST'] },
   { pattern: new RegExp(`^/api/v1/items/images/${UUID}$`), methods: ['GET'] },
   { pattern: /^\/api\/v1\/items$/, methods: ['POST'] },

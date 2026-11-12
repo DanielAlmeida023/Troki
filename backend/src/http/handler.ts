@@ -81,6 +81,7 @@ export function createHandler(ctx: HttpContext): (request: Request) => Promise<R
   const limit = createRateLimit();
   const routes: Record<string, typeof authRoute> = {
     auth: authRoute,
+    users: authRoute,
     items: catalogRoute,
     needs: needsRoute,
     search: searchRoute,

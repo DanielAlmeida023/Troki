@@ -64,4 +64,30 @@ export async function authRoute(
     setCookie(response, 'troki_session', '', ctx, { maxAge: 0 });
     return response;
   }
+  if (path === 'institutional' && req.method === 'POST') {
+    const body = z
+      .object({
+        email: z.string().email(),
+        fullName: z.string().min(2).max(160),
+        isFreshman: z.boolean().optional(),
+      })
+      .parse(await readJson(req));
+    const result = await ctx.container.auth.loginInstitutional(body);
+    const response = json({
+      user: result.user,
+      csrfToken: hashSecret(`csrf:${result.token}`),
+      expiresAt: result.expiresAt,
+    });
+    setCookie(response, 'troki_session', result.token, ctx, { expires: result.expiresAt });
+    return response;
+  }
+  if (path === 'names' && req.method === 'GET') {
+    const url = new URL(req.url, ctx.origin);
+    const ids = (url.searchParams.get('ids') ?? '')
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const users = await ctx.container.auth.resolveUserNames(ids);
+    return json({ users });
+  }
 }

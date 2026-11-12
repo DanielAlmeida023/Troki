@@ -1,122 +1,138 @@
 import React, { useState } from 'react';
-import { Search, SlidersHorizontal, Heart, Plus, ChevronRight, Sparkles } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import { TrokiCoinIcon } from '../components/common/TrokiIcons';
-import { CategoryCode, Item } from '../types';
+import {
+  TrokiCoin,
+  HeroBasketIllustration,
+  CategoryCircleIcon,
+} from '../components/BrandAssets';
+import type { CategoryCode } from '../types';
+
+const HOME_CATEGORIES: Array<{ code: CategoryCode; label: string }> = [
+  { code: 'CALCULADORAS', label: 'Calculadoras' },
+  { code: 'BATAS', label: 'Batas' },
+  { code: 'MAQUETAS', label: 'Electronica' },
+  { code: 'LIBROS', label: 'Libros' },
+  { code: 'DIBUJO', label: 'Dibujo' },
+  { code: 'ACCESORIOS', label: 'Accesorios' },
+];
 
 export const HomeScreen: React.FC = () => {
-  const { items, setSelectedItem, navigate, toggleSaveItem, savedItemIds } = useApp();
-  const [searchTerm, setSearchTerm] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState<CategoryCode | 'ALL'>('ALL');
+  const {
+    items,
+    setSelectedItem,
+    navigate,
+    savedItemIds,
+    toggleSaveItem,
+  } = useApp();
 
-  const categories: Array<{ code: CategoryCode; label: string; icon: string; bg: string }> = [
-    { code: 'CALCULADORAS', label: 'Calculadoras', icon: '🧮', bg: 'bg-blue-500' },
-    { code: 'BATAS', label: 'Batas', icon: '🥼', bg: 'bg-emerald-500' },
-    { code: 'DIBUJO', label: 'Dibujo', icon: '📐', bg: 'bg-indigo-500' },
-    { code: 'LIBROS', label: 'Libros', icon: '📚', bg: 'bg-amber-500' },
-    { code: 'MAQUETAS', label: 'Maquetas', icon: '✂️', bg: 'bg-rose-500' },
-    { code: 'ACCESORIOS', label: 'Accesorios', icon: '🎒', bg: 'bg-cyan-500' },
-  ];
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedCategory, setSelectedCategory] = useState<string>('ALL');
+  const [showAllCategories, setShowAllCategories] = useState(false);
+
+  const visibleCategories = showAllCategories ? HOME_CATEGORIES : HOME_CATEGORIES.slice(0, 4);
 
   const filteredItems = items.filter((item) => {
-    const matchCategory = selectedCategory === 'ALL' || item.category === selectedCategory;
-    const matchSearch =
-      item.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      item.description.toLowerCase().includes(searchTerm.toLowerCase());
-    return matchCategory && matchSearch;
+    const matchesSearch =
+      !searchQuery.trim() ||
+      item.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      item.description.toLowerCase().includes(searchQuery.toLowerCase());
+    const matchesCategory = selectedCategory === 'ALL' || item.category === selectedCategory;
+    return matchesSearch && matchesCategory;
   });
 
-  const handleOpenDetail = (item: Item) => {
-    setSelectedItem(item);
-    navigate('product_detail');
-  };
-
   return (
-    <div className="flex-1 bg-white px-5 pt-4 pb-28 select-none">
-      
-      {/* Top Search Bar & Filter Button matching Screen 7 */}
-      <div className="flex items-center gap-3 mb-5">
-        <div className="flex-1 flex items-center gap-3 bg-slate-100 rounded-2xl px-4 py-3 border border-slate-200/60 focus-within:border-blue-500 focus-within:bg-white transition-all">
-          <Search className="w-5 h-5 text-slate-400 shrink-0" />
+    <div className="flex-1 bg-white px-5 pt-6 pb-8 flex flex-col select-none">
+      {/* Top Search Bar + Filter Button matching Screen 7 */}
+      <div className="flex items-center gap-3">
+        <div className="flex-1 h-[44px] rounded-[12px] bg-[#EFEFEE] px-3.5 flex items-center gap-2.5">
+          <svg
+            viewBox="0 0 24 24"
+            className="w-4 h-4 text-[#6B8E4E] fill-none stroke-current shrink-0"
+            strokeWidth="2"
+          >
+            <circle cx="11" cy="11" r="7" />
+            <path d="M20 20l-3.5-3.5" strokeLinecap="round" />
+          </svg>
           <input
             type="text"
-            placeholder="Buscar libros, batas, calculadoras..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full bg-transparent text-sm text-slate-800 placeholder-slate-400 focus:outline-none font-medium"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Search"
+            className="w-full bg-transparent text-[14px] text-[#333333] placeholder-[#666666] focus:outline-none"
           />
         </div>
+
         <button
-          onClick={() => setSelectedCategory('ALL')}
-          className="w-12 h-12 rounded-2xl bg-[#4B88E8] text-white flex items-center justify-center shadow-md active:scale-90 transition-transform"
-          aria-label="Filtros"
+          type="button"
+          onClick={() => navigate('swipe')}
+          className="w-[48px] h-[44px] rounded-[12px] bg-[#4D8AF0] hover:bg-[#3B7CE8] active:scale-95 transition flex items-center justify-center shrink-0"
+          aria-label="Filtrar y explorar en tarjetas"
         >
-          <SlidersHorizontal className="w-5 h-5" />
+          <svg viewBox="0 0 24 24" className="w-5 h-5 stroke-white fill-none" strokeWidth="1.8">
+            <line x1="4" y1="8" x2="20" y2="8" />
+            <circle cx="9" cy="8" r="2" fill="#4D8AF0" />
+            <line x1="4" y1="15" x2="20" y2="15" />
+            <circle cx="15" cy="15" r="2" fill="#4D8AF0" />
+          </svg>
         </button>
       </div>
 
-      {/* Hero Banner matching Screen 7 */}
-      <div className="relative rounded-[28px] bg-gradient-to-br from-[#4B88E8] to-[#1565C0] p-6 text-white shadow-xl overflow-hidden mb-6">
-        <div className="relative z-10 max-w-[200px]">
-          <h2 className="text-3xl font-black leading-tight tracking-tight drop-shadow-sm">
-            Estudia,<br />
+      {/* Hero Card matching Screen 7 */}
+      <div
+        onClick={() => navigate('swipe')}
+        className="mt-4 w-full rounded-[22px] bg-[#4D8AF0] px-6 py-5 flex items-center justify-between cursor-pointer shadow-xs"
+      >
+        <div>
+          <h1 className="text-[#072448] font-bold text-[29px] leading-[1.14] tracking-tight">
+            Estudia,
+            <br />
             recicla
-          </h2>
-          <p className="text-blue-100 text-sm font-semibold mt-1">
-            Haz un <span className="underline decoration-amber-400 font-extrabold text-white">troki</span>
+          </h1>
+          <p className="mt-2 text-[14.5px]">
+            <span className="text-white font-normal">Haz un </span>
+            <span className="text-[#072448] font-medium">troki</span>
           </p>
         </div>
 
-        {/* Decorative Basket / Eco Graphics */}
-        <div className="absolute right-3 bottom-2 w-32 h-32 flex items-center justify-center">
-          <div className="text-7xl filter drop-shadow-lg animate-float-bubble">🧺</div>
-        </div>
-
-        {/* Subtle decorative glow */}
-        <div className="absolute -right-8 -top-8 w-36 h-36 rounded-full bg-white/10 blur-xl"></div>
+        <HeroBasketIllustration className="w-[130px] h-[112px] shrink-0" />
       </div>
 
-      {/* Carousel Dots */}
-      <div className="flex justify-center gap-1.5 mb-6">
-        <span className="w-6 h-2 rounded-full bg-[#1565C0] transition-all"></span>
-        <span className="w-2 h-2 rounded-full bg-slate-300"></span>
-        <span className="w-2 h-2 rounded-full bg-slate-300"></span>
+      {/* Carousel Dots matching Screen 7 */}
+      <div className="flex items-center justify-center gap-2.5 mt-3">
+        <span className="w-2 h-2 rounded-full bg-[#EBEBEB]" />
+        <span className="w-2 h-2 rounded-full bg-[#CCCCCC]" />
+        <span className="w-2 h-2 rounded-full bg-[#EBEBEB]" />
       </div>
 
       {/* Category Section matching Screen 7 */}
-      <div className="mb-6">
-        <div className="flex justify-between items-center mb-3">
-          <h3 className="text-lg font-extrabold text-slate-900 tracking-tight">Categorías</h3>
+      <div className="mt-5">
+        <div className="flex items-center justify-between mb-3.5">
+          <h2 className="text-[20px] font-bold text-[#111111]">Category</h2>
           <button
-            onClick={() => setSelectedCategory('ALL')}
-            className="text-xs font-bold text-slate-500 hover:text-blue-600 flex items-center gap-0.5"
+            type="button"
+            onClick={() => setShowAllCategories(!showAllCategories)}
+            className="text-[12.5px] font-semibold text-[#666666] hover:text-[#0047FF]"
           >
-            Ver todas <ChevronRight className="w-3.5 h-3.5" />
+            {showAllCategories ? 'Ver menos <' : 'See All >'}
           </button>
         </div>
 
-        {/* Horizontal Category Circles */}
-        <div className="flex gap-4 overflow-x-auto no-scrollbar pb-2">
-          {categories.map((cat) => {
-            const isSelected = selectedCategory === cat.code;
+        <div className="grid grid-cols-4 gap-3">
+          {visibleCategories.map((cat) => {
+            const isActive = selectedCategory === cat.code;
             return (
               <button
                 key={cat.code}
-                onClick={() => setSelectedCategory(isSelected ? 'ALL' : cat.code)}
-                className="flex flex-col items-center shrink-0 group active:scale-95 transition-transform"
+                type="button"
+                onClick={() => setSelectedCategory(isActive ? 'ALL' : cat.code)}
+                className="flex flex-col items-center gap-2 focus:outline-none"
               >
-                <div
-                  className={`w-16 h-16 rounded-full flex items-center justify-center text-2xl shadow-md transition-all ${
-                    isSelected
-                      ? 'ring-4 ring-[#FFB800] ring-offset-2 scale-105'
-                      : 'hover:scale-105'
-                  } ${cat.bg}`}
+                <CategoryCircleIcon category={cat.code} active={isActive} />
+                <span
+                  className={`text-[12px] tracking-tight ${
+                    isActive ? 'font-bold text-[#0047FF]' : 'font-semibold text-[#111111]'
+                  }`}
                 >
-                  {cat.icon}
-                </div>
-                <span className={`text-[11px] mt-2 font-bold max-w-[68px] text-center truncate ${
-                  isSelected ? 'text-[#1565C0]' : 'text-slate-700'
-                }`}>
                   {cat.label}
                 </span>
               </button>
@@ -125,104 +141,105 @@ export const HomeScreen: React.FC = () => {
         </div>
       </div>
 
-      {/* "Best Deal" / Academic Items Grid matching Screen 7 */}
-      <div>
-        <div className="flex justify-between items-center mb-3">
-          <h3 className="text-lg font-extrabold text-slate-900 tracking-tight flex items-center gap-2">
-            <span>Ofertas académicas</span>
-            <span className="text-[10px] bg-amber-100 text-amber-800 font-bold px-2 py-0.5 rounded-full">
-              Puntos PUCP
-            </span>
-          </h3>
+      {/* Best Deal Product Grid matching Screen 7 */}
+      <div className="mt-6">
+        <div className="flex items-center justify-between mb-3.5">
+          <h2 className="text-[20px] font-bold text-[#111111]">Best Deal</h2>
           <button
-            onClick={() => navigate('saved_items')}
-            className="text-xs font-bold text-[#1565C0] hover:underline"
+            type="button"
+            onClick={() => navigate('needs')}
+            className="text-[12px] font-bold text-[#0047FF] underline"
           >
-            Guardados ({savedItemIds.length})
+            Pizarrón de Necesidades →
           </button>
         </div>
 
-        {filteredItems.length === 0 ? (
-          <div className="bg-slate-50 border border-dashed border-slate-300 rounded-3xl p-8 text-center text-slate-500 my-4">
-            <p className="text-sm font-semibold">No se encontraron artículos en esta categoría.</p>
-            <button
-              onClick={() => setSelectedCategory('ALL')}
-              className="mt-3 text-xs font-bold text-blue-600 underline"
-            >
-              Mostrar todas las categorías
-            </button>
-          </div>
-        ) : (
-          <div className="grid grid-cols-2 gap-4">
-            {filteredItems.map((item) => {
-              const isSaved = savedItemIds.includes(item.id);
-              return (
-                <div
-                  key={item.id}
-                  onClick={() => handleOpenDetail(item)}
-                  className="bg-slate-100 hover:bg-slate-200/80 rounded-[28px] p-3.5 relative flex flex-col justify-between transition-all duration-200 shadow-sm hover:shadow-md cursor-pointer group active:scale-[0.98]"
+        <div className="grid grid-cols-2 gap-4">
+          {filteredItems.map((item) => {
+            const isSaved = savedItemIds.includes(item.id);
+            return (
+              <div
+                key={item.id}
+                onClick={() => {
+                  setSelectedItem(item);
+                  navigate('product_detail');
+                }}
+                className="rounded-[20px] bg-[#EBECEB] p-3.5 flex flex-col justify-between relative cursor-pointer hover:shadow-md transition"
+              >
+                {/* Top-Right Heart Icon matching Screen 7 */}
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    toggleSaveItem(item.id);
+                  }}
+                  aria-label="Guardar artículo"
+                  className="self-end p-0.5"
                 >
-                  {/* Top Heart Icon matching Screen 7 */}
+                  <svg
+                    viewBox="0 0 24 24"
+                    className={`w-5 h-5 ${
+                      isSaved ? 'fill-[#FCC015]' : 'fill-[#C4C6C4]'
+                    } transition-colors`}
+                  >
+                    <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
+                  </svg>
+                </button>
+
+                {/* Product Image */}
+                <div className="w-full aspect-square rounded-[14px] overflow-hidden bg-white my-2 shadow-2xs">
+                  <img
+                    src={item.imageUrl}
+                    alt={item.title}
+                    className="w-full h-full object-cover"
+                    draggable={false}
+                  />
+                </div>
+
+                {/* Title & Category Subtitle matching Screen 7 */}
+                <div className="mt-1">
+                  <h3 className="text-[15px] font-semibold text-[#111111] leading-snug line-clamp-1">
+                    {item.title}
+                  </h3>
+                  <p className="text-[11.5px] text-[#4E6E3A] font-medium">
+                    {item.category.charAt(0) + item.category.slice(1).toLowerCase()}
+                  </p>
+                </div>
+
+                {/* Bottom Price + Blue Plus Button matching Screen 7 */}
+                <div className="flex items-center justify-between mt-2.5">
+                  <div className="flex items-center gap-1.5">
+                    <TrokiCoin size={22} />
+                    <span className="text-[13px] font-semibold text-[#111111]">
+                      {item.priceTL.toFixed(2)}
+                    </span>
+                  </div>
+
                   <button
+                    type="button"
                     onClick={(e) => {
                       e.stopPropagation();
-                      toggleSaveItem(item.id);
+                      setSelectedItem(item);
+                      navigate('coordination');
                     }}
-                    className="absolute top-3.5 right-3.5 z-10 w-8 h-8 rounded-full bg-white/80 backdrop-blur-xs flex items-center justify-center shadow-xs transition-transform active:scale-80"
-                    aria-label="Guardar en favoritos"
+                    aria-label="Solicitar artículo"
+                    className="w-7 h-7 rounded-full bg-[#0052CC] hover:bg-[#0047FF] text-white flex items-center justify-center shadow-xs"
                   >
-                    <Heart
-                      className={`w-4 h-4 transition-colors ${
-                        isSaved ? 'fill-[#FFB800] text-[#FFB800]' : 'text-slate-400'
-                      }`}
-                    />
-                  </button>
-
-                  {/* Thumbnail Picture */}
-                  <div className="w-full h-32 rounded-2xl overflow-hidden bg-white mb-3 shadow-inner">
-                    <img
-                      src={item.imageUrl}
-                      alt={item.title}
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                      loading="lazy"
-                    />
-                  </div>
-
-                  {/* Content */}
-                  <div>
-                    <h4 className="text-[14px] font-bold text-slate-900 line-clamp-1 leading-snug">
-                      {item.title}
-                    </h4>
-                    <p className="text-[11px] font-medium text-slate-500 capitalize">
-                      {item.category.toLowerCase()}
-                    </p>
-                  </div>
-
-                  {/* Price and Blue Plus Button matching Screen 7 */}
-                  <div className="flex items-center justify-between mt-3 pt-2 border-t border-slate-200/60">
-                    <div className="flex items-center gap-1.5 font-black text-slate-900 text-sm">
-                      <TrokiCoinIcon size={18} />
-                      <span>{item.priceTL.toLocaleString('es-PE', { minimumFractionDigits: 2 })}</span>
-                    </div>
-
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleOpenDetail(item);
-                      }}
-                      className="w-7 h-7 rounded-full bg-[#1565C0] hover:bg-[#0D47A1] text-white flex items-center justify-center shadow-sm transition-transform active:scale-90"
-                      aria-label="Ver detalles"
+                    <svg
+                      viewBox="0 0 24 24"
+                      className="w-4 h-4 stroke-white fill-none"
+                      strokeWidth="2.8"
                     >
-                      <Plus className="w-4 h-4" />
-                    </button>
-                  </div>
+                      <line x1="12" y1="5" x2="12" y2="19" />
+                      <line x1="5" y1="12" x2="19" y2="12" />
+                    </svg>
+                  </button>
                 </div>
-              );
-            })}
-          </div>
-        )}
+              </div>
+            );
+          })}
+        </div>
       </div>
-
     </div>
   );
 };

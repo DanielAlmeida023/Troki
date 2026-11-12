@@ -1,126 +1,97 @@
 import React from 'react';
-import { ArrowLeft, Send, Plus, Check, Heart, ShieldCheck, MapPin } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import { TrokiCoinIcon } from '../components/common/TrokiIcons';
+import { TrokiCoin } from '../components/BrandAssets';
 
 export const ProductDetailScreen: React.FC = () => {
-  const { selectedItem, goBack, navigate, toggleSaveItem, savedItemIds, showToast } = useApp();
+  const { selectedItem, items, navigate, toggleSaveItem, savedItemIds } = useApp();
+  const item = selectedItem || items[0];
 
-  if (!selectedItem) {
+  if (!item) {
     return (
-      <div className="flex-1 bg-white p-6 flex flex-col items-center justify-center text-center">
-        <p className="text-sm font-bold text-slate-600 mb-4">No se ha seleccionado ningún artículo.</p>
+      <div className="flex-1 flex flex-col items-center justify-center p-8 text-center">
+        <p className="text-sm text-gray-600 mb-4">Selecciona un artículo del catálogo</p>
         <button
-          onClick={goBack}
-          className="bg-[#1565C0] text-white text-xs font-bold px-6 py-2.5 rounded-full"
+          onClick={() => navigate('home')}
+          className="px-5 py-2.5 rounded-full bg-[#0047FF] text-white text-xs font-bold"
         >
-          Volver al catálogo
+          Ir al Inicio
         </button>
       </div>
     );
   }
 
-  const isSaved = savedItemIds.includes(selectedItem.id);
-
-  const handleRequestItem = () => {
-    // Navigate to Coordination Screen (Pantalla 6)
-    navigate('coordination');
-  };
-
-  const handleSaveItem = () => {
-    toggleSaveItem(selectedItem.id);
-  };
+  const isSaved = savedItemIds.includes(item.id);
 
   return (
-    <div className="flex-1 bg-white px-5 pt-3 pb-28 select-none flex flex-col justify-between">
-      
-      {/* Top Bar with Back Arrow */}
-      <div className="flex items-center justify-between mb-3">
-        <button
-          onClick={goBack}
-          className="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center text-slate-700 active:scale-90 transition-transform"
-          aria-label="Volver"
-        >
-          <ArrowLeft className="w-5 h-5" />
-        </button>
-        <span className="text-xs font-bold text-slate-400 uppercase tracking-widest">
-          Detalle del Producto
-        </span>
-        <button
-          onClick={handleSaveItem}
-          className="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center text-slate-700 active:scale-90 transition-transform"
-          aria-label="Favorito"
-        >
-          <Heart className={`w-5 h-5 ${isSaved ? 'fill-[#FFB800] text-[#FFB800]' : 'text-slate-400'}`} />
-        </button>
-      </div>
-
-      {/* Main Product Card Image matching Screen 5 */}
-      <div className="w-full h-64 rounded-[32px] overflow-hidden bg-slate-100 shadow-md mb-4 relative">
+    <div className="flex-1 bg-white px-9 pt-8 pb-6 flex flex-col select-none">
+      {/* Top Rounded Product Photo matching Screen 5 */}
+      <div className="w-full aspect-[1.08/1] rounded-[18px] overflow-hidden bg-[#0088CC] shadow-xs mb-5">
         <img
-          src={selectedItem.imageUrl}
-          alt={selectedItem.title}
+          src={item.imageUrl}
+          alt={item.title}
           className="w-full h-full object-cover"
+          draggable={false}
         />
-        <div className="absolute top-3 left-3 bg-[#1565C0]/90 backdrop-blur-xs text-white text-[11px] font-bold px-3 py-1 rounded-full flex items-center gap-1">
-          <ShieldCheck className="w-3.5 h-3.5" />
-          <span>Verificado PUCP</span>
-        </div>
       </div>
 
-      {/* Product Information matching Screen 5 */}
-      <div className="flex-1">
-        <h1 className="text-2xl font-black text-slate-900 tracking-tight leading-tight">
-          {selectedItem.title}
-        </h1>
+      {/* Product Title & Seller Metadata matching Screen 5 */}
+      <h1 className="text-[26px] font-normal text-[#1E242B] leading-tight">{item.title}</h1>
+      <p className="text-[15px] text-[#555555] mt-0.5">ofrecido por {item.sellerName}</p>
+      <p className="text-[11.5px] text-[#777777] mt-0.5">
+        Con lista de espera, {item.category.toLowerCase()}, {item.condition.toLowerCase()}
+      </p>
 
-        <p className="text-xs font-bold text-slate-500 mt-1 uppercase tracking-wide">
-          ofrecido por <span className="text-slate-800">{selectedItem.sellerName}</span>
-        </p>
-
-        <p className="text-[11px] font-medium text-slate-400 mt-0.5">
-          {selectedItem.tags?.join(', ') || 'Con lista de espera, calculadora, nueva'}
-        </p>
-
-        {/* Big Blue Trokilines Price matching Screen 5 */}
-        <div className="flex items-center gap-2 my-3 text-[#0062BD] font-black text-3xl">
-          <TrokiCoinIcon size={30} />
-          <span>{selectedItem.priceTL.toLocaleString('es-PE', { minimumFractionDigits: 2 })}</span>
-          <span className="text-xs font-bold text-slate-400 self-end mb-1">TL</span>
-        </div>
-
-        {/* Description matching Screen 5 */}
-        <div className="bg-slate-50 rounded-2xl p-4 border border-slate-100 mb-6">
-          <h3 className="text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5 flex items-center gap-1">
-            <MapPin className="w-3.5 h-3.5 text-[#1565C0]" /> Entrega en Puntos Seguros PUCP
-          </h3>
-          <p className="text-xs text-slate-600 leading-relaxed font-medium">
-            {selectedItem.description}
-          </p>
-        </div>
+      {/* Official Troki Coin Emblem + Price matching Screen 5 */}
+      <div className="flex items-center gap-2.5 my-2.5">
+        <TrokiCoin size={36} />
+        <span className="text-[#006699] font-bold text-[28px] leading-none tracking-tight">
+          {item.priceTL.toFixed(2).replace('.', ',')}
+        </span>
       </div>
 
-      {/* Two Large Action Buttons matching Screen 5 */}
-      <div className="flex flex-col gap-3">
-        {/* Yellow Button: "Lo necesito" */}
+      {/* Description matching Screen 5 */}
+      <p className="text-[#4A4A4A] text-[18px] leading-[1.35] mb-6">{item.description}</p>
+
+      {/* Stacked Action Buttons matching Screen 5 */}
+      <div className="mt-auto space-y-3.5 pb-2">
+        {/* Button 1: "Lo necesito" + Paper Plane Icon (#F9DC68) */}
         <button
-          onClick={handleRequestItem}
-          className="w-full bg-[#FFD54F] hover:bg-[#FFCA28] text-white font-black text-base py-4 rounded-[22px] flex items-center justify-center gap-3 shadow-lg active:scale-95 transition-all"
+          type="button"
+          onClick={() => navigate('coordination')}
+          className="w-full h-[54px] rounded-[18px] bg-[#F9DC68] hover:bg-[#F7D24C] active:scale-[0.99] transition flex items-center justify-between px-7 shadow-xs"
         >
-          <span>Lo necesito</span>
-          <Send className="w-5 h-5 fill-white" />
+          <span className="w-7" />
+          <span className="text-white font-bold text-[19px] tracking-tight">Lo necesito</span>
+          {/* Exact Paper Plane SVG from Screen 5 */}
+          <svg viewBox="0 0 32 32" className="w-8 h-8 fill-white shrink-0">
+            <path d="M2 8L30 8L17 28L14.5 16.5L2 8ZM16.2 15.2L26.5 9.8L6.8 9.8L16.2 15.2Z" />
+          </svg>
         </button>
 
-        {/* Sky Blue Button: "Guardar" */}
+        {/* Button 2: "Guardar" + Plus Icon (#8AB4F8) */}
         <button
-          onClick={handleSaveItem}
-          className="w-full bg-[#82B1FF] hover:bg-[#448AFF] text-white font-black text-base py-4 rounded-[22px] flex items-center justify-center gap-3 shadow-md active:scale-95 transition-all"
+          type="button"
+          onClick={() => {
+            toggleSaveItem(item.id);
+            navigate('saved_items');
+          }}
+          className="w-full h-[54px] rounded-[18px] bg-[#8AB4F8] hover:bg-[#76A7F7] active:scale-[0.99] transition flex items-center justify-between px-7 shadow-xs"
         >
-          <span>{isSaved ? 'Guardado en tu lista' : 'Guardar'}</span>
-          {isSaved ? <Check className="w-5 h-5" /> : <Plus className="w-5 h-5 stroke-[3px]" />}
+          <span className="w-7" />
+          <span className="text-white font-bold text-[19px] tracking-tight">
+            {isSaved ? 'Ver guardados' : 'Guardar'}
+          </span>
+          {/* Exact Plus SVG from Screen 5 */}
+          <svg
+            viewBox="0 0 24 24"
+            className="w-7 h-7 stroke-white fill-none shrink-0"
+            strokeWidth="2.8"
+          >
+            <line x1="12" y1="4" x2="12" y2="20" />
+            <line x1="4" y1="12" x2="20" y2="12" />
+          </svg>
         </button>
       </div>
-
     </div>
   );
 };

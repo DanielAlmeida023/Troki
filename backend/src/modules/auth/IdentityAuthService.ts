@@ -166,4 +166,92 @@ export class IdentityAuthService {
     invariant(user, 401, 'UNAUTHENTICATED', 'La identidad no existe.');
     return isFreshman(user.email, this.clock.now());
   }
+  async loginInstitutional(params: { email: string; fullName: string; isFreshman?: boolean }) {
+    const email = params.email.trim().toLowerCase();
+    invariant(
+      /^[^@]+@pucp\.edu\.pe$/.test(email),
+      422,
+      'INVALID_INSTITUTIONAL_EMAIL',
+      'Debes ingresar un correo institucional @pucp.edu.pe.',
+    );
+    const localPart = email.split('@')[0]!;
+    const fullName = (params.fullName.trim() || localPart).toUpperCase();
+    const freshmanFlag = Boolean(params.isFreshman) || isFreshman(email, this.clock.now());
+    const googleSub = `pucp-oidc-${localPart}`;
+    const token = randomBytes(32).toString('base64url');
+    const now = this.clock.now();
+    const expiresAt = new Date(now.getTime() + 7 * 86400000);
+
+    const user = await this.db.run({ system: true }, async (tx) => {
+      const result = await tx.query<User>(
+        `INSERT INTO users(google_sub,email,full_name,is_freshman,created_at,updated_at) VALUES($1,$2,$3,$4,$5,$5)
+         ON CONFLICT(email) DO UPDATE SET full_name=excluded.full_name,updated_at=$5
+         RETURNING id,email,full_name,is_freshman,role`,
+        [googleSub, email, fullName, freshmanFlag, now],
+      );
+      const found = result.rows[0]!;
+      const hasWalletsTable = await tx.query<{ reg: string | null }>(
+        "SELECT to_regclass('public.wallets') AS reg",
+      );
+      if (hasWalletsTable.rows[0]?.reg) {
+        const walletId = randomUUID();
+        const nowIso = now.toISOString();
+        const insertedWallet = await tx.query<{ id: string }>(
+          `INSERT INTO wallets (id, user_id, balance_available, balance_locked, seed_claimed, created_at, updated_at)
+           VALUES ($1, $2, 50, 0, true, $3, $3)
+           ON CONFLICT (user_id) DO NOTHING
+           RETURNING id`,
+          [walletId, found.id, nowIso],
+        );
+        if (insertedWallet.rowCount === 1) {
+          const genesisEntry = new LedgerEntry({
+            id: randomUUID(),
+            walletId,
+            transactionType: 'SEED_BONUS',
+            amount: 50,
+            balanceAfter: 50,
+            referenceId: 'INITIAL_REGISTRATION_SEED',
+            previousHash: 'GENESIS',
+            timestamp: nowIso,
+          });
+          await tx.query(
+            `INSERT INTO ledger_entries (id, wallet_id, transaction_type, amount, balance_after, reference_id, previous_hash, current_hash, created_at)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+            [
+              genesisEntry.id,
+              genesisEntry.walletId,
+              genesisEntry.transactionType,
+              genesisEntry.amount,
+              genesisEntry.balanceAfter,
+              genesisEntry.referenceId ?? null,
+              genesisEntry.previousHash,
+              genesisEntry.currentHash,
+              genesisEntry.timestamp,
+            ],
+          );
+        }
+      }
+      await tx.query(
+        'INSERT INTO sessions(token_hash,user_id,expires_at,created_at) VALUES($1,$2,$3,$4)',
+        [hashSecret(token), found.id, expiresAt, now],
+      );
+      return found;
+    });
+    return { token, user, expiresAt };
+  }
+  async resolveUserNames(ids: string[]) {
+    const valid = ids.filter((s) => /^[0-9a-f-]{36}$/i.test(s));
+    if (valid.length === 0) return {};
+    return this.db.run({ system: true }, async (tx) => {
+      const res = await tx.query<{ id: string; full_name: string; email: string }>(
+        'SELECT id, full_name, email FROM users WHERE id = ANY($1::uuid[])',
+        [valid],
+      );
+      const map: Record<string, { fullName: string; email: string }> = {};
+      for (const row of res.rows) {
+        map[row.id] = { fullName: row.full_name, email: row.email };
+      }
+      return map;
+    });
+  }
 }

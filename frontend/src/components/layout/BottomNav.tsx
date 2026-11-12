@@ -1,110 +1,109 @@
 import React from 'react';
-import { Home, Layers, Wallet, User, Heart } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
-import { ScreenView } from '../../types';
+import { RecyclingBadgeIcon } from '../BrandAssets';
 
 export const BottomNav: React.FC = () => {
   const { currentView, navigate } = useApp();
 
-  // Hide bottom nav on splash and login screens
   if (currentView === 'splash' || currentView === 'login') {
     return null;
   }
 
-  const navItems: Array<{
-    id: ScreenView;
-    label: string;
-    icon: React.ComponentType<{ className?: string; size?: number }>;
-  }> = [
-    { id: 'home', label: 'Inicio', icon: Home },
-    { id: 'swipe', label: 'Explorar', icon: Layers },
-    // Center element will be Donar/Publicar button
-    { id: 'wallet', label: 'Billetera', icon: Wallet },
-    { id: 'profile', label: 'Perfil', icon: User },
-  ];
-
   return (
-    <div className="fixed bottom-0 left-0 right-0 z-50 flex justify-center pointer-events-none pb-2 sm:pb-4 px-3 max-w-md mx-auto">
-      {/* Outer curved yellow pill container */}
-      <div className="relative pointer-events-auto w-full bg-gradient-to-r from-[#FFB800] via-[#FFA000] to-[#FFB800] rounded-[36px] shadow-2xl px-3 py-2 flex items-center justify-between border-t-2 border-amber-300/60">
-        
-        {/* Left Item: Home (Pantalla 7) */}
-        <button
-          onClick={() => navigate('home')}
-          className={`flex flex-col items-center justify-center flex-1 py-1 transition-all duration-200 active:scale-95 ${
-            currentView === 'home' ? 'text-[#0C2340] font-extrabold scale-105' : 'text-white/85 font-medium'
-          }`}
-          aria-label="Ir al Inicio"
-        >
-          <Home className={`w-6 h-6 ${currentView === 'home' ? 'stroke-[2.8px]' : 'stroke-2'}`} />
-          <span className="text-[10px] mt-0.5 tracking-tight">Inicio</span>
-        </button>
+    <div className="absolute bottom-0 left-0 right-0 z-40 select-none pointer-events-none">
+      {/* Soft Golden Wave Base matching Screens 3, 4, 5, 6, 7 */}
+      <div className="w-full bg-[#F9DA67]/95 rounded-t-[36px] pt-2 pb-3 px-4 pointer-events-auto shadow-[0_-6px_24px_rgba(247,197,43,0.28)]">
+        {/* Inner Golden Pill Bar */}
+        <div className="relative w-full bg-gradient-to-b from-[#F7CE46] to-[#F5BE1E] rounded-[28px] h-[64px] px-3 flex items-center justify-between shadow-inner">
+          {/* 1. Home (Screen 7) */}
+          <button
+            onClick={() => navigate('home')}
+            className={`flex flex-col items-center justify-center flex-1 py-1 transition-transform active:scale-95 ${
+              currentView === 'home' ? 'scale-105' : 'opacity-90 hover:opacity-100'
+            }`}
+          >
+            <svg viewBox="0 0 24 24" className="w-6 h-6 fill-white">
+              <path d="M12 3.2L3 10.5V20a1 1 0 001 1h5.5v-6h5v6H20a1 1 0 001-1v-9.5L12 3.2z" />
+            </svg>
+            <span
+              className={`text-[11px] mt-0.5 leading-none ${
+                currentView === 'home' ? 'font-bold text-[#001E5A]' : 'font-medium text-white'
+              }`}
+            >
+              Inicio
+            </span>
+          </button>
 
-        {/* Second Item: Explorar / Swipe (Pantalla 4) */}
-        <button
-          onClick={() => navigate('swipe')}
-          className={`flex flex-col items-center justify-center flex-1 py-1 transition-all duration-200 active:scale-95 ${
-            currentView === 'swipe' ? 'text-[#0C2340] font-extrabold scale-105' : 'text-white/85 font-medium'
-          }`}
-          aria-label="Descubrir artículos"
-        >
-          <Layers className={`w-6 h-6 ${currentView === 'swipe' ? 'stroke-[2.8px]' : 'stroke-2'}`} />
-          <span className="text-[10px] mt-0.5 tracking-tight">Descubrir</span>
-        </button>
-
-        {/* Elevated Center Recycling Button (Troki Action: Donar / Publicar) */}
-        <div className="relative -mt-9 mx-1 flex flex-col items-center">
+          {/* 2. Donar (Exact solid white Heart icon + "Donar" from JPEGs) */}
           <button
             onClick={() => navigate('donate')}
-            className="w-16 h-16 rounded-full bg-white shadow-xl border-4 border-[#FFB800] flex items-center justify-center transition-all duration-300 hover:scale-105 active:scale-90 group focus:outline-none"
-            aria-label="Donar o publicar artículo"
+            className={`flex flex-col items-center justify-center flex-1 py-1 transition-transform active:scale-95 ${
+              currentView === 'donate' ? 'scale-105' : 'opacity-95 hover:opacity-100'
+            }`}
           >
-            {/* Recycling Troki Mark */}
-            <div className="w-10 h-10 flex items-center justify-center rounded-full bg-amber-50 group-hover:rotate-45 transition-transform duration-500">
-              <svg width="28" height="28" viewBox="0 0 100 100" fill="none">
-                {/* 3 Recycling Arrows */}
-                <path
-                  d="M 50 14 L 62 26 L 44 26 C 36 26 30 32 30 40 L 30 46 L 22 46 L 22 40 C 22 28 32 18 44 18 L 62 18 Z"
-                  fill="#FFB800"
-                />
-                <path
-                  d="M 80 50 L 68 62 L 68 44 C 68 36 62 30 54 30 L 48 30 L 48 22 L 54 22 C 66 22 76 32 76 44 L 76 62 Z"
-                  fill="#FFB800"
-                />
-                <path
-                  d="M 28 72 L 40 60 L 40 78 C 40 86 46 92 54 92 L 60 92 L 60 100 L 54 100 C 42 100 32 90 32 78 L 32 60 Z"
-                  fill="#FFB800"
-                />
-              </svg>
-            </div>
+            <svg viewBox="0 0 24 24" className="w-6 h-6 fill-white">
+              <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
+            </svg>
+            <span
+              className={`text-[11px] mt-0.5 leading-none ${
+                currentView === 'donate' ? 'font-bold text-[#001E5A]' : 'font-medium text-white'
+              }`}
+            >
+              Donar
+            </span>
           </button>
-          <span className="text-[10px] font-bold text-[#0C2340] mt-0.5 drop-shadow-sm">Donar</span>
+
+          {/* 3. Protruding Center White Circle with Yellow 3-Arrow Recycling Emblem -> Swipe Deck (Screen 4) */}
+          <div className="relative -mt-10 mx-1 flex flex-col items-center">
+            <button
+              onClick={() => navigate('swipe')}
+              aria-label="Explorar tarjetas Troki"
+              className={`w-[72px] h-[72px] rounded-full bg-white border-[5px] border-[#FCC015] shadow-lg flex items-center justify-center transition-transform duration-200 active:scale-95 ${
+                currentView === 'swipe' ? 'ring-4 ring-[#0047FF]/30 scale-105' : 'hover:scale-105'
+              }`}
+            >
+              <RecyclingBadgeIcon className="w-11 h-11" />
+            </button>
+          </div>
+
+          {/* 4. Billetera (Trokilines Wallet) */}
+          <button
+            onClick={() => navigate('wallet')}
+            className={`flex flex-col items-center justify-center flex-1 py-1 transition-transform active:scale-95 ${
+              currentView === 'wallet' ? 'scale-105' : 'opacity-90 hover:opacity-100'
+            }`}
+          >
+            <svg viewBox="0 0 24 24" className="w-6 h-6 fill-white">
+              <path d="M20 4H4c-1.11 0-2 .89-2 2v12c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V6c0-1.11-.89-2-2-2zm0 14H4V8h16v10zm-3-6.5a1.5 1.5 0 100 3 1.5 1.5 0 000-3z" />
+            </svg>
+            <span
+              className={`text-[11px] mt-0.5 leading-none ${
+                currentView === 'wallet' ? 'font-bold text-[#001E5A]' : 'font-medium text-white'
+              }`}
+            >
+              Billetera
+            </span>
+          </button>
+
+          {/* 5. Perfil (Exact solid white circle with user cutout from JPEGs -> Screen 3) */}
+          <button
+            onClick={() => navigate('profile')}
+            className={`flex flex-col items-center justify-center flex-1 py-1 transition-transform active:scale-95 ${
+              currentView === 'profile' ? 'scale-105' : 'opacity-95 hover:opacity-100'
+            }`}
+          >
+            <svg viewBox="0 0 24 24" className="w-6 h-6 fill-white">
+              <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 3.6c1.93 0 3.5 1.57 3.5 3.5S13.93 12.6 12 12.6 8.5 11.03 8.5 9.1 10.07 5.6 12 5.6zm0 14.2c-2.67 0-5.01-1.35-6.34-3.41.03-2.1 4.23-3.26 6.34-3.26s6.31 1.16 6.34 3.26C17.01 18.45 14.67 19.8 12 19.8z" />
+            </svg>
+            <span
+              className={`text-[11px] mt-0.5 leading-none ${
+                currentView === 'profile' ? 'font-bold text-[#001E5A]' : 'font-medium text-white'
+              }`}
+            >
+              Perfil
+            </span>
+          </button>
         </div>
-
-        {/* Fourth Item: Billetera de Trokilines */}
-        <button
-          onClick={() => navigate('wallet')}
-          className={`flex flex-col items-center justify-center flex-1 py-1 transition-all duration-200 active:scale-95 ${
-            currentView === 'wallet' ? 'text-[#0C2340] font-extrabold scale-105' : 'text-white/85 font-medium'
-          }`}
-          aria-label="Ver Billetera"
-        >
-          <Wallet className={`w-6 h-6 ${currentView === 'wallet' ? 'stroke-[2.8px]' : 'stroke-2'}`} />
-          <span className="text-[10px] mt-0.5 tracking-tight">Billetera</span>
-        </button>
-
-        {/* Fifth Item: Perfil (Pantalla 3) */}
-        <button
-          onClick={() => navigate('profile')}
-          className={`flex flex-col items-center justify-center flex-1 py-1 transition-all duration-200 active:scale-95 ${
-            currentView === 'profile' ? 'text-[#0C2340] font-extrabold scale-105' : 'text-white/85 font-medium'
-          }`}
-          aria-label="Ver Perfil"
-        >
-          <User className={`w-6 h-6 ${currentView === 'profile' ? 'stroke-[2.8px]' : 'stroke-2'}`} />
-          <span className="text-[10px] mt-0.5 tracking-tight">Perfil</span>
-        </button>
-
       </div>
     </div>
   );
