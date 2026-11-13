@@ -56,6 +56,7 @@ export const VerificationScreen: React.FC = () => {
   const [qrToken, setQrToken] = useState<string>(activeMeeting?.qrToken || '');
   const [fallbackCode, setFallbackCode] = useState<string>(activeMeeting?.fallbackCode || '');
   const [redeemInput, setRedeemInput] = useState<string>('');
+  const [showQrValidation, setShowQrValidation] = useState(false);
   const [statusLoading, setStatusLoading] = useState<boolean>(false);
   const [checkinDone, setCheckinDone] = useState<boolean>(
     Boolean(activeMeeting?.buyerCheckinAt || activeMeeting?.sellerCheckinAt),
@@ -87,6 +88,7 @@ export const VerificationScreen: React.FC = () => {
 
   useEffect(() => {
     setDetails(null);
+    setShowQrValidation(false);
     setName('');
     if (escrowId) void loadMeeting();
     const counterpartyId = isBuyer ? activeMeeting?.sellerId : activeMeeting?.buyerId;
@@ -569,46 +571,48 @@ export const VerificationScreen: React.FC = () => {
                 onSelect={handleUpdateArrivalStatus}
               />
 
-              {/* Step 2: Confirmation + QR Generation */}
-              <div className="rounded-2xl bg-[#0047FF] p-5 text-white text-center space-y-3 shadow-md">
-                <p className="text-xs font-bold uppercase tracking-wider text-[#FCC015] flex items-center justify-center gap-1.5">
-                  <MapPin className="w-4 h-4" />
-                  <span>2. Validación de Ubicación y Código QR</span>
-                </p>
+          {/* Step 2: Confirmation + QR Generation */}
+          <div className="rounded-2xl bg-[#0047FF] p-5 text-white text-center space-y-3 shadow-md">
+            <p className="text-xs font-bold uppercase tracking-wider text-[#FCC015] flex items-center justify-center gap-1.5">
+              <MapPin className="w-4 h-4" />
+              <span>2. Validación de Ubicación y Código QR</span>
+            </p>
 
-                {userDistanceMeters !== null && (
-                  <p className="text-xs font-semibold text-white/90 bg-white/10 py-1 px-3 rounded-lg inline-block">
-                    Distancia estimada: ~{userDistanceMeters} metros del punto seguro
-                  </p>
-                )}
+            {userDistanceMeters !== null && (
+              <p className="text-xs font-semibold text-white/90 bg-white/10 py-1 px-3 rounded-lg inline-block">
+                Distancia estimada: ~{userDistanceMeters} metros del punto seguro
+              </p>
+            )}
 
-                <div className="flex gap-2">
-                  <button
-                    type="button"
-                    disabled={statusLoading}
-                    onClick={handleTotemCheckin}
-                    className={`flex-1 min-h-[44px] rounded-xl font-bold text-xs transition flex items-center justify-center gap-1.5 ${
-                      checkinDone
-                        ? 'bg-emerald-500 text-white'
-                        : 'bg-white text-[#001E5A] hover:bg-slate-100'
-                    }`}
-                  >
-                    <CheckCircle2 className="w-4 h-4" />
-                    <span>{checkinDone ? 'Llegada Validada' : 'Validar GPS en Punto'}</span>
-                  </button>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                disabled={statusLoading}
+                onClick={handleTotemCheckin}
+                className={`flex-1 min-h-[44px] rounded-xl font-bold text-xs transition flex items-center justify-center gap-1.5 ${
+                  checkinDone
+                    ? 'bg-emerald-500 text-white'
+                    : 'bg-white text-[#001E5A] hover:bg-slate-100'
+                }`}
+              >
+                <CheckCircle2 className="w-4 h-4" />
+                <span>{checkinDone ? 'Llegada Validada' : 'Validar GPS en Punto'}</span>
+              </button>
 
-                  <button
-                    type="button"
-                    disabled={statusLoading}
-                    onClick={handleGenerateEd25519Qr}
-                    className="flex-1 min-h-[44px] rounded-xl bg-[#FCC015] hover:bg-[#E5AC10] text-[#001E5A] font-bold text-xs flex items-center justify-center gap-1.5 transition"
-                  >
-                    <QrCode className="w-4 h-4" />
-                    <span>Generar QR</span>
-                  </button>
-                </div>
+              <button
+                type="button"
+                disabled={statusLoading}
+                onClick={isBuyer ? () => setShowQrValidation(value => !value) : handleGenerateEd25519Qr}
+                aria-expanded={isBuyer ? showQrValidation : undefined}
+                aria-controls={isBuyer ? 'qr-validation-options' : undefined}
+                className="flex-1 min-h-[44px] rounded-xl bg-[#FCC015] hover:bg-[#E5AC10] text-[#001E5A] font-bold text-xs flex items-center justify-center gap-1.5 transition"
+              >
+                <QrCode className="w-4 h-4" />
+                <span>{isBuyer ? 'Validar QR' : 'Generar QR'}</span>
+              </button>
+            </div>
 
-                {(qrSvg || qrDataUrl) && (
+                {!isBuyer && (qrSvg || qrDataUrl) && (
                   <div className="bg-white rounded-2xl p-4 mx-auto max-w-[240px] text-[#001E5A] mt-2 shadow-sm flex flex-col items-center">
                     {qrSvg ? (
                       <div
@@ -630,52 +634,31 @@ export const VerificationScreen: React.FC = () => {
                     </p>
                   </div>
                 )}
-              </div>
-
-              {/* Step 3: Complete Exchange via Camera or Fallback Code */}
-              <form
-                onSubmit={handleRedeemQr}
-                className="rounded-2xl bg-slate-50 border border-slate-200 p-4 space-y-3"
-              >
-                <div className="flex items-center justify-between">
-                  <p className="text-xs font-bold text-slate-900">3. Completar Entrega</p>
-                  <button
-                    type="button"
-                    onClick={handleStartCameraScan}
-                    className="min-h-[44px] px-3 rounded-xl bg-blue-100 text-[#0047FF] hover:bg-blue-200 text-xs font-bold flex items-center gap-1.5 transition"
-                  >
-                    <Camera className="w-4 h-4" />
-                    <span>Escanear con Cámara</span>
-                  </button>
-                </div>
-
-                <div className="flex gap-2">
-                  <input
-                    type="text"
-                    value={redeemInput}
-                    onChange={(e) => setRedeemInput(e.target.value)}
-                    placeholder="Ingresar código (ej. TRK-...)"
-                    className="flex-1 min-h-[44px] px-3.5 rounded-xl bg-white border border-slate-200 text-xs font-mono uppercase focus:outline-none focus:ring-2 focus:ring-[#0047FF]"
-                  />
-                  <button
-                    type="submit"
-                    disabled={statusLoading || !redeemInput.trim()}
-                    className="min-h-[44px] px-5 rounded-xl bg-[#0047FF] hover:bg-[#0039CC] text-white text-xs font-bold transition disabled:opacity-50"
-                  >
-                    Validar
-                  </button>
-                </div>
-
-                <button
-                  type="button"
-                  disabled={statusLoading}
-                  onClick={handleRejectDelivery}
-                  className="w-full min-h-[44px] rounded-xl bg-white border border-slate-300 text-slate-700 text-xs font-semibold hover:text-red-600 transition flex items-center justify-center gap-1.5"
-                >
-                  <AlertTriangle className="w-4 h-4 text-amber-600" />
-                  <span>Rechazar artículo presencialmente (Devolución íntegra sin penalidad)</span>
+            {isBuyer && showQrValidation && (
+              <form id="qr-validation-options" onSubmit={handleRedeemQr} className="border-t border-white/25 pt-4 space-y-4 text-left">
+                <button type="button" disabled={statusLoading} onClick={handleStartCameraScan} className="w-full min-h-[44px] px-3 py-2 rounded-xl bg-white text-[#0047FF] hover:bg-blue-50 text-xs font-bold flex items-center justify-center gap-2 transition disabled:opacity-50">
+                  <Camera className="w-4 h-4" />Escanear QR
                 </button>
+                <div className="space-y-2">
+                  <label htmlFor="delivery-code" className="block text-xs font-semibold text-white">O ingresa el código de entrega</label>
+                  <div className="flex gap-2">
+                    <input id="delivery-code" type="text" value={redeemInput} onChange={(e) => setRedeemInput(e.target.value)} placeholder="Código de entrega" className="flex-1 min-w-0 min-h-[44px] px-3.5 rounded-xl bg-white text-slate-900 border border-slate-200 text-xs font-mono uppercase focus:outline-none focus:ring-2 focus:ring-[#FCC015]" />
+                    <button type="submit" disabled={statusLoading || !redeemInput.trim()} className="min-h-[44px] px-4 rounded-xl bg-[#FCC015] hover:bg-[#E5AC10] text-[#001E5A] text-xs font-bold transition disabled:opacity-50">Validar</button>
+                  </div>
+                </div>
               </form>
+            )}
+          </div>
+
+          {isBuyer && (
+            <div className="space-y-2">
+              <button type="button" disabled={statusLoading} onClick={handleRejectDelivery} className="w-full min-h-[48px] px-4 py-3 rounded-xl bg-red-50 border border-red-300 text-red-700 font-bold text-sm hover:bg-red-100 active:scale-[0.99] transition flex items-center justify-center gap-2 disabled:opacity-50">
+                <AlertTriangle className="w-5 h-5 shrink-0" />Rechazar artículo
+              </button>
+              <p className="text-[11px] text-slate-500 text-center">Si el artículo no corresponde a lo ofrecido: devolución íntegra sin penalidad.</p>
+            </div>
+          )}
+
             </>
           )}
         </div>
