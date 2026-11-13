@@ -236,7 +236,7 @@ export const WalletScreen: React.FC = () => {
                         {new Date(tx.timestamp).toLocaleString()}
                       </p>
                       <p className="text-[10px] text-slate-400">
-                        Operación #{tx.id.slice(0, 8)}
+                        Operación #{String(tx.id || '').slice(0, 8)}
                       </p>
                     </div>
                   </div>
@@ -247,9 +247,9 @@ export const WalletScreen: React.FC = () => {
                       }`}
                     >
                       {isPositive ? '+' : '-'}
-                      {Math.abs(tx.amountTL).toFixed(2)} TL
+                      {Math.abs(Number(tx.amountTL ?? 0)).toFixed(2)} TL
                     </span>
-                    <p className="text-[10px] text-slate-500">Saldo: {tx.balanceAfter} TL</p>
+                    <p className="text-[10px] text-slate-500">Saldo: {Number(tx.balanceAfter ?? 0).toFixed(2)} TL</p>
                   </div>
                 </div>
               );

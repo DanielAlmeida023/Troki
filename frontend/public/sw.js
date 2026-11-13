@@ -3,7 +3,7 @@
  * Progressive Web App Offline Architecture (RNF-REL-004 / F-30)
  */
 
-const CACHE_NAME = 'troki-pwa-v1';
+const CACHE_NAME = 'troki-pwa-v3';
 
 const STATIC_PRECACHE_URLS = [
   '/',
@@ -22,19 +22,21 @@ const STATIC_PRECACHE_URLS = [
   '/Baloo2-800.ttf',
 ];
 
-// Install: precache essential shell assets
+// Install: precache essential shell assets and skip waiting immediately
 self.addEventListener('install', (event) => {
+  self.skipWaiting();
   event.waitUntil(
     caches
       .open(CACHE_NAME)
-      .then((cache) => cache.addAll(STATIC_PRECACHE_URLS).catch((err) => {
-        console.warn('[SW] Some precache assets failed:', err);
-      }))
-      .then(() => self.skipWaiting())
+      .then((cache) =>
+        cache.addAll(STATIC_PRECACHE_URLS).catch((err) => {
+          console.warn('[SW] Some precache assets failed:', err);
+        })
+      )
   );
 });
 
-// Activate: clean up outdated caches
+// Activate: aggressively clean up any outdated caches and claim clients
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches
@@ -43,7 +45,10 @@ self.addEventListener('activate', (event) => {
         Promise.all(
           keys
             .filter((key) => key !== CACHE_NAME)
-            .map((key) => caches.delete(key))
+            .map((key) => {
+              console.log('[SW] Purging outdated cache:', key);
+              return caches.delete(key);
+            })
         )
       )
       .then(() => self.clients.claim())
@@ -55,12 +60,32 @@ self.addEventListener('fetch', (event) => {
   const request = event.request;
   const url = new URL(request.url);
 
-  // Skip non-GET and chrome-extension / non-http requests
+  // Skip non-GET and non-http requests
   if (request.method !== 'GET' || !url.protocol.startsWith('http')) {
     return;
   }
 
-  // 1. Static Assets (Fonts, Images, Icons, Vite Scripts) — CacheFirst with Stale-While-Revalidate
+  // 1. Navigation / Document requests: Network-First (always serve latest HTML when online)
+  if (request.mode === 'navigate' || url.pathname === '/' || url.pathname === '/index.html') {
+    event.respondWith(
+      fetch(request)
+        .then((networkResponse) => {
+          if (networkResponse && networkResponse.status === 200) {
+            const copy = networkResponse.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+          }
+          return networkResponse;
+        })
+        .catch(async () => {
+          const cached = await caches.match(request);
+          if (cached) return cached;
+          return caches.match('/index.html');
+        })
+    );
+    return;
+  }
+
+  // 2. Static Assets (Fonts, Images, Icons, Vite Scripts) — CacheFirst with Stale-While-Revalidate
   const isStaticAsset =
     url.pathname.match(/\.(png|jpg|jpeg|svg|webp|woff2|woff|ttf|css|js)$/i) ||
     url.pathname.startsWith('/assets/');
@@ -86,7 +111,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // 2. API Routes: Coordination, Safe Points, Escrows — NetworkFirst with Cache Fallback
+  // 3. API Routes: Coordination, Safe Points, Escrows — NetworkFirst with Cache Fallback
   if (url.pathname.startsWith('/api/v1/coordination') || url.pathname.startsWith('/api/v1/escrows')) {
     event.respondWith(
       fetch(request)
@@ -104,7 +129,6 @@ self.addEventListener('fetch', (event) => {
           if (cachedResponse) {
             return cachedResponse;
           }
-          // Return graceful offline fallback JSON for API
           return new Response(
             JSON.stringify({
               offline: true,
@@ -118,28 +142,5 @@ self.addEventListener('fetch', (event) => {
         })
     );
     return;
-  }
-
-  // 3. Navigation (HTML Pages) — NetworkFirst with fallback to index.html
-  if (request.mode === 'navigate') {
-    event.respondWith(
-      fetch(request).catch(async () => {
-        const cachedIndex = await caches.match('/index.html');
-        return cachedIndex || caches.match('/');
-      })
-    );
-    return;
-  }
-
-  // Default: Network with Cache Fallback
-  event.respondWith(
-    fetch(request).catch(() => caches.match(request))
-  );
-});
-
-// Support manual skipWaiting trigger
-self.addEventListener('message', (event) => {
-  if (event.data && event.data.type === 'SKIP_WAITING') {
-    self.skipWaiting();
   }
 });
