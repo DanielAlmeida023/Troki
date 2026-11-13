@@ -53,7 +53,7 @@ export const HomeScreen: React.FC = () => {
   });
 
   return (
-    <div className="flex-1 bg-white px-5 pt-5 pb-8 flex flex-col select-none">
+    <div className="flex-1 bg-white px-5 pt-5 pb-12 flex flex-col select-none">
       {/* Top Branded App Header with Official Logo, Title & Campus / Balance */}
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-2.5">

@@ -61,10 +61,11 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
             {children}
           </div>
 
-          {/* Explicit BottomNav Spacer: Guarantees full scroll visibility on mobile & desktop */}
+          {/* Explicit BottomNav Spacer: Guarantees full scroll visibility on mobile & desktop (clears ~140px nav bar + safe areas + center button) */}
           {!hideBottomNav && (
             <div
-              className="h-28 sm:h-32 shrink-0 pointer-events-none"
+              className="h-44 sm:h-48 shrink-0 pointer-events-none"
+              style={{ height: 'calc(11.5rem + env(safe-area-inset-bottom, 0px))' }}
               aria-hidden="true"
             />
           )}

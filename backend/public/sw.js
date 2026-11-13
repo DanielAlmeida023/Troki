@@ -3,7 +3,7 @@
  * Progressive Web App Offline Architecture (RNF-REL-004 / F-30)
  */
 
-const CACHE_NAME = 'troki-pwa-v3';
+const CACHE_NAME = 'troki-pwa-v4';
 
 const STATIC_PRECACHE_URLS = [
   '/',

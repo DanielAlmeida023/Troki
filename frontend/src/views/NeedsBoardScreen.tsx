@@ -110,7 +110,7 @@ export const NeedsBoardScreen: React.FC = () => {
   };
 
   return (
-    <div className="flex-1 bg-white px-5 pt-3 pb-8 flex flex-col select-none">
+    <div className="flex-1 bg-white px-5 pt-3 pb-12 flex flex-col select-none">
       <ScreenHeader
         title="Pizarrón de Necesidades"
         subtitle="Pedidos reales de estudiantes PUCP"

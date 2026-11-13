@@ -236,7 +236,7 @@ export const ProfileScreen: React.FC = () => {
   };
 
   return (
-    <div className="flex-1 bg-slate-50 min-h-full flex flex-col pb-8">
+    <div className="flex-1 bg-slate-50 min-h-full flex flex-col pb-12">
       {/* Top App Bar with Unified ScreenHeader */}
       <div className="bg-white border-b border-gray-200/80 px-4 sm:px-6 sticky top-0 z-30 shadow-sm">
         <ScreenHeader

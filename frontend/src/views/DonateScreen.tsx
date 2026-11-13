@@ -552,7 +552,7 @@ export const DonateScreen: React.FC = () => {
         <button
           type="submit"
           disabled={isPublishing || isUploadingImage}
-          className="w-full h-[52px] rounded-[18px] bg-[#0047FF] hover:bg-[#0039CC] text-white font-bold text-base shadow-md transition disabled:opacity-50"
+          className="w-full h-[52px] rounded-[18px] bg-[#0047FF] hover:bg-[#0039CC] text-white font-bold text-base shadow-md transition disabled:opacity-50 mb-6"
         >
           {isPublishing ? 'Publicando artículo...' : 'Publicar en Troki PUCP'}
         </button>
