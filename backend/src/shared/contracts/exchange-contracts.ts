@@ -57,13 +57,28 @@ export enum AttireUpperEnum {
 
 // --- DTO SCHEMAS ---
 
-export const RequestItemEscrowSchema = z.object({
-  itemId: z.string().uuid(),
-  buyerId: z.string().uuid(),
-  requestedQuantity: z.number().int().positive(),
-  unitPriceTL: z.number().int().min(0).max(150).optional(),
-  isSolidarityDonation: z.boolean().optional(),
-});
+export const RequestItemEscrowSchema = z
+  .object({
+    itemId: z.string().uuid(),
+    buyerId: z.string().uuid(),
+    requestedQuantity: z.number().int().positive().optional().default(1),
+    unitPriceTL: z.number().int().min(0).max(150).optional(),
+    priceTL: z.number().optional(),
+    isSolidarityDonation: z.boolean().optional(),
+    isSolidarity: z.boolean().optional(),
+  })
+  .transform((data) => ({
+    itemId: data.itemId,
+    buyerId: data.buyerId,
+    requestedQuantity: data.requestedQuantity ?? 1,
+    unitPriceTL:
+      data.unitPriceTL !== undefined
+        ? data.unitPriceTL
+        : data.priceTL !== undefined
+          ? Math.round(data.priceTL)
+          : undefined,
+    isSolidarityDonation: data.isSolidarityDonation ?? data.isSolidarity ?? false,
+  }));
 export type RequestItemEscrowDTO = z.infer<typeof RequestItemEscrowSchema>;
 
 export const AcceptNeedOfferEscrowSchema = z.object({

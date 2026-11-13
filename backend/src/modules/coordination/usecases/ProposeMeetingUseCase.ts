@@ -13,16 +13,43 @@ import {
   InvalidOperationException,
 } from "../../../shared/contracts/error-contracts.js";
 
-export const ProposeMeetingSchema = z.object({
-  escrowId: z.string().uuid(),
-  userId: z.string().uuid(),
-  safePointId: z.string().min(1),
-  scheduledAt: z.string().datetime(),
-  attire: z.object({
-    color: z.nativeEnum(AttireColorEnum),
-    upper: z.nativeEnum(AttireUpperEnum),
-  }),
-});
+export const ProposeMeetingSchema = z
+  .object({
+    escrowId: z.string().uuid(),
+    userId: z.string().uuid(),
+    safePointId: z.string().min(1),
+    scheduledAt: z.string().optional(),
+    proposedDatetime: z.string().optional(),
+    attireUpper: z.string().optional(),
+    attireColor: z.string().optional(),
+    attire: z
+      .object({
+        color: z.nativeEnum(AttireColorEnum).optional(),
+        upper: z.nativeEnum(AttireUpperEnum).optional(),
+      })
+      .optional(),
+  })
+  .transform((data) => {
+    const rawDate = data.scheduledAt || data.proposedDatetime;
+    const scheduled =
+      rawDate && !isNaN(Date.parse(rawDate))
+        ? new Date(rawDate).toISOString()
+        : new Date(Date.now() + 2 * 3600000).toISOString();
+
+    const colorStr = (data.attire?.color || data.attireColor || 'AZUL').toUpperCase() as AttireColorEnum;
+    const upperStr = (data.attire?.upper || data.attireUpper || 'POLO').toUpperCase() as AttireUpperEnum;
+
+    return {
+      escrowId: data.escrowId,
+      userId: data.userId,
+      safePointId: data.safePointId,
+      scheduledAt: scheduled,
+      attire: {
+        color: Object.values(AttireColorEnum).includes(colorStr) ? colorStr : AttireColorEnum.AZUL,
+        upper: Object.values(AttireUpperEnum).includes(upperStr) ? upperStr : AttireUpperEnum.POLO,
+      },
+    };
+  });
 export type ProposeMeetingDTO = z.infer<typeof ProposeMeetingSchema>;
 
 export class ProposeMeetingUseCase {

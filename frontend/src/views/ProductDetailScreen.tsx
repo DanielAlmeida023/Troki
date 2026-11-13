@@ -1,5 +1,6 @@
 import React from 'react';
 import { useApp } from '../context/AppContext';
+import { useAuth } from '../context/AuthContext';
 import { TrokiCoin } from '../components/BrandAssets';
 import { Leaf } from 'lucide-react';
 
@@ -38,6 +39,8 @@ export const ProductDetailScreen: React.FC = () => {
     );
   }
 
+  const { user } = useAuth();
+  const isOwner = Boolean(user?.id && item.sellerId && user.id === item.sellerId);
   const isSaved = savedItemIds.includes(item.id);
 
   return (
@@ -132,19 +135,28 @@ export const ProductDetailScreen: React.FC = () => {
 
       {/* Stacked Action Buttons matching Screen 5 */}
       <div className="mt-auto space-y-3.5 pb-2">
-        {/* Button 1: "Lo necesito" + Paper Plane Icon (#F9DC68) */}
-        <button
-          type="button"
-          onClick={() => navigate('coordination')}
-          className="w-full h-[54px] rounded-[18px] bg-[#F9DC68] hover:bg-[#F7D24C] active:scale-[0.99] transition flex items-center justify-between px-7 shadow-xs"
-        >
-          <span className="w-7" />
-          <span className="text-white font-bold text-[19px] tracking-tight">Lo necesito</span>
-          {/* Exact Paper Plane SVG from Screen 5 */}
-          <svg viewBox="0 0 32 32" className="w-8 h-8 fill-white shrink-0">
-            <path d="M2 8L30 8L17 28L14.5 16.5L2 8ZM16.2 15.2L26.5 9.8L6.8 9.8L16.2 15.2Z" />
-          </svg>
-        </button>
+        {/* Button 1: "Lo necesito" or "Tu publicación" if owner */}
+        {isOwner ? (
+          <div className="w-full py-3.5 px-4 rounded-[18px] bg-slate-100 border border-slate-200 text-center">
+            <p className="text-xs font-bold text-slate-700">Artículo publicado por ti</p>
+            <p className="text-[11px] text-slate-500 mt-0.5">
+              Disponible en el catálogo para que otros estudiantes lo soliciten
+            </p>
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={() => navigate('coordination')}
+            className="w-full h-[54px] rounded-[18px] bg-[#F9DC68] hover:bg-[#F7D24C] active:scale-[0.99] transition flex items-center justify-between px-7 shadow-xs"
+          >
+            <span className="w-7" />
+            <span className="text-white font-bold text-[19px] tracking-tight">Lo necesito</span>
+            {/* Exact Paper Plane SVG from Screen 5 */}
+            <svg viewBox="0 0 32 32" className="w-8 h-8 fill-white shrink-0">
+              <path d="M2 8L30 8L17 28L14.5 16.5L2 8ZM16.2 15.2L26.5 9.8L6.8 9.8L16.2 15.2Z" />
+            </svg>
+          </button>
+        )}
 
         {/* Button 2: "Guardar" + Plus Icon (#8AB4F8) */}
         <button

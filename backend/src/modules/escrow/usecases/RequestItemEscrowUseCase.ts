@@ -167,6 +167,8 @@ export class RequestItemEscrowUseCase {
       return {
         success: true,
         escrowId: escrow.id,
+        buyerId: dto.buyerId,
+        sellerId: item.sellerId,
         status: EscrowStatus.LOCKED_72H,
         quantityCommitted: dto.requestedQuantity,
         totalTL,

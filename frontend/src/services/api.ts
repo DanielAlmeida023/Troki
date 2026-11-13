@@ -475,15 +475,40 @@ export const api = {
     fifoEntry?: { id: string; position: number };
     message: string;
   }> {
-    return apiFetch('/api/v1/escrows/request', {
+    const res = await apiFetch<any>('/api/v1/escrows/request', {
       method: 'POST',
       body: JSON.stringify({
         itemId: item.id,
         sellerId: item.sellerId,
-        priceTL: item.priceTL,
-        isSolidarity: item.isSolidarityDonation,
+        requestedQuantity: 1,
+        unitPriceTL: Math.round(item.priceTL),
+        isSolidarityDonation: item.isSolidarityDonation,
       }),
     });
+
+    if (res.status === 'WAITLIST_QUEUED') {
+      return {
+        resultType: 'QUEUED_FIFO',
+        fifoEntry: { id: String(res.queuePosition ?? 1), position: res.queuePosition ?? 1 },
+        message: res.message || 'Artículo en cola de espera FIFO',
+      };
+    }
+
+    const escrowId = res.escrowId || res.id;
+    return {
+      resultType: 'ESCROW_CREATED',
+      escrow: {
+        id: escrowId,
+        buyerId: res.buyerId || '',
+        sellerId: res.sellerId || item.sellerId,
+        itemId: item.id,
+        amountTL: res.totalTL ?? item.priceTL,
+        status: res.status || 'LOCKED_72H',
+        expiresAt: res.expiresAt || new Date(Date.now() + 72 * 3600000).toISOString(),
+        createdAt: new Date().toISOString(),
+      },
+      message: res.message || 'Custodia de 72h creada exitosamente.',
+    };
   },
 
   async getMyEscrows(): Promise<{ asBuyer: EscrowRecord[]; asSeller: EscrowRecord[] }> {
@@ -500,14 +525,24 @@ export const api = {
   async proposeMeeting(params: {
     escrowId: string;
     safePointId: string;
-    proposedDatetime: string;
-    attireUpper: string;
-    attireColor: string;
-    attireAccessory: string;
+    proposedDatetime?: string;
+    scheduledAt?: string;
+    attireUpper?: string;
+    attireColor?: string;
+    attireAccessory?: string;
   }): Promise<any> {
+    const scheduledAt = params.scheduledAt || params.proposedDatetime || new Date(Date.now() + 2 * 3600000).toISOString();
     return apiFetch('/api/v1/coordination/propose', {
       method: 'POST',
-      body: JSON.stringify(params),
+      body: JSON.stringify({
+        escrowId: params.escrowId,
+        safePointId: params.safePointId,
+        scheduledAt,
+        attire: {
+          color: (params.attireColor || 'AZUL').toUpperCase(),
+          upper: (params.attireUpper || 'POLO').toUpperCase(),
+        },
+      }),
     });
   },
 

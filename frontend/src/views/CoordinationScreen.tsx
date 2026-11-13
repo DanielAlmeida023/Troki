@@ -59,6 +59,10 @@ export const CoordinationScreen: React.FC = () => {
       navigate('login');
       return;
     }
+    if (user.id === item.sellerId) {
+      showToast('No puedes solicitar un artículo publicado por ti mismo.', 'warning');
+      return;
+    }
     if (!activeSafePoint) {
       showToast('Debes seleccionar un Punto Seguro PUCP para la entrega', 'warning');
       setOpenPicker('SAFE_POINT');
