@@ -59,7 +59,7 @@ export const WalletScreen: React.FC = () => {
   const buyerEscrows = Array.isArray(myEscrows?.asBuyer) ? myEscrows.asBuyer : [];
   const sellerEscrows = Array.isArray(myEscrows?.asSeller) ? myEscrows.asSeller : [];
   const activeEscrows = [...buyerEscrows, ...sellerEscrows].filter(
-    (e) => e && (e.status === 'LOCKED_72H' || e.status === 'MEETING_SCHEDULED' || e.status === 'CHECKED_IN'),
+    (e) => e && (e.status === 'LOCKED_72H' || e.status === 'MEETING_SCHEDULED' || e.status === 'CHECKED_IN_ONE' || e.status === 'CHECKED_IN_BOTH' || e.status === 'CHECKED_IN'),
   );
 
   return (
