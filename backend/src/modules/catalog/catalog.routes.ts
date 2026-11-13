@@ -67,6 +67,45 @@ export async function catalogRoute(
       201,
     );
   }
+  if (path === 'my' && req.method === 'GET') {
+    const user = await currentUser(ctx, req);
+    const items = await ctx.container.catalog.listByOwner(user.id);
+    return json({ data: items, items, total: items.length });
+  }
+  if (path === 'favorites' && req.method === 'GET') {
+    const user = await currentUser(ctx, req);
+    const itemIds = await ctx.container.favoriteRepo.listByUser(user.id);
+    return json({ itemIds, total: itemIds.length });
+  }
+  if (path === 'favorites' && req.method === 'POST') {
+    const user = await mutationUser(ctx, req);
+    const body = z.object({ itemId: z.string().uuid() }).parse(await readJson(req));
+    const isFav = await ctx.container.favoriteRepo.isFavorite(user.id, body.itemId);
+    if (isFav) {
+      await ctx.container.favoriteRepo.remove(user.id, body.itemId);
+      return json({ saved: false, itemId: body.itemId });
+    } else {
+      await ctx.container.favoriteRepo.add(user.id, body.itemId);
+      return json({ saved: true, itemId: body.itemId });
+    }
+  }
+  const favMatch = /^([^/]+)\/favorite$/.exec(path);
+  if (favMatch && (req.method === 'POST' || req.method === 'DELETE')) {
+    const itemId = z.uuid().parse(favMatch[1]);
+    const user = await mutationUser(ctx, req);
+    if (req.method === 'DELETE') {
+      await ctx.container.favoriteRepo.remove(user.id, itemId);
+      return json({ saved: false, itemId });
+    }
+    const isFav = await ctx.container.favoriteRepo.isFavorite(user.id, itemId);
+    if (isFav) {
+      await ctx.container.favoriteRepo.remove(user.id, itemId);
+      return json({ saved: false, itemId });
+    } else {
+      await ctx.container.favoriteRepo.add(user.id, itemId);
+      return json({ saved: true, itemId });
+    }
+  }
   const match = /^([^/]+)(\/pause)?$/.exec(path);
   if (!match) return;
   if (!['GET', 'PATCH', 'DELETE'].includes(req.method)) return;

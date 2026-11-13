@@ -3,7 +3,7 @@ import { CategoryEnum, ItemCondition } from './exchange-contracts.js';
 
 export const quantitySchema = z.number().int().min(1).max(10000);
 // Authorized values live in safe_points (Dev 2); do not freeze its live catalog in TypeScript.
-export const safePointSchema = z.string().regex(/^[A-Z][A-Z0-9_]{0,63}$/);
+export const safePointSchema = z.string().regex(/^[A-Z][A-Z0-9_-]{0,63}$/);
 export const checklistSchema = z
   .object({ functional: z.literal(true), safe: z.literal(true), clean: z.literal(true) })
   .strict();

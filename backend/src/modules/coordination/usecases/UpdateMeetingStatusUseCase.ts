@@ -7,11 +7,24 @@ import {
   InvalidOperationException,
 } from "../../../shared/contracts/error-contracts.js";
 
-export const UpdateMeetingStatusSchema = z.object({
-  meetingId: z.string().uuid(),
-  userId: z.string().uuid(),
-  status: z.nativeEnum(PredefinedMeetingStatus),
-});
+export const UpdateMeetingStatusSchema = z
+  .object({
+    meetingId: z.string().uuid(),
+    userId: z.string().uuid(),
+    status: z.nativeEnum(PredefinedMeetingStatus).optional(),
+    attire: z
+      .object({
+        color: z.string(),
+        upper: z.string(),
+      })
+      .optional(),
+    attireColor: z.string().optional(),
+    attireUpper: z.string().optional(),
+  })
+  .refine(
+    (v) => Boolean(v.status || v.attire || (v.attireColor && v.attireUpper)),
+    { message: "Debe especificar un estado o vestimenta predefinida" },
+  );
 export type UpdateMeetingStatusDTO = z.infer<typeof UpdateMeetingStatusSchema>;
 
 export class UpdateMeetingStatusUseCase {
@@ -43,13 +56,23 @@ export class UpdateMeetingStatusUseCase {
     }
 
     const role = dto.userId === escrow.buyerId ? "BUYER" : "SELLER";
-    meeting.updateStatus(role, dto.status);
+    if (dto.status) {
+      meeting.updateStatus(role, dto.status);
+    }
+    const nextAttire =
+      dto.attire ??
+      (dto.attireColor && dto.attireUpper
+        ? { color: dto.attireColor, upper: dto.attireUpper }
+        : undefined);
+    if (nextAttire) {
+      meeting.setAttire(role, nextAttire as never);
+    }
 
     await this.meetingRepo.save(meeting);
 
     return {
       meetingId: meeting.id,
-      newStatus: dto.status,
+      newStatus: dto.status ?? (role === "BUYER" ? meeting.buyerStatus : meeting.sellerStatus),
       updatedAt: meeting.updatedAt,
     };
   }

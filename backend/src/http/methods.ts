@@ -7,6 +7,9 @@ const ROUTES: Array<{ pattern: RegExp; methods: readonly string[] }> = [
   { pattern: /^\/api\/v1\/items\/images$/, methods: ['POST'] },
   { pattern: new RegExp(`^/api/v1/items/images/${UUID}$`), methods: ['GET'] },
   { pattern: /^\/api\/v1\/items$/, methods: ['POST'] },
+  { pattern: /^\/api\/v1\/items\/my$/, methods: ['GET'] },
+  { pattern: /^\/api\/v1\/items\/favorites$/, methods: ['GET', 'POST'] },
+  { pattern: new RegExp(`^/api/v1/items/${UUID}/favorite$`), methods: ['POST', 'DELETE'] },
   { pattern: new RegExp(`^/api/v1/items/${UUID}$`), methods: ['GET', 'PATCH'] },
   { pattern: new RegExp(`^/api/v1/items/${UUID}/pause$`), methods: ['DELETE'] },
   { pattern: /^\/api\/v1\/needs$/, methods: ['GET', 'POST'] },
@@ -41,12 +44,15 @@ const ROUTES: Array<{ pattern: RegExp; methods: readonly string[] }> = [
   },
   { pattern: /^\/api\/v1\/(gamification|impact)\/(me|impact\/me|kiosk)$/, methods: ['GET'] },
   { pattern: /^\/api\/v1\/(gamification|impact)\/certificate$/, methods: ['GET', 'POST'] },
+  { pattern: /^\/api\/v1\/(gamification|impact)\/rate$/, methods: ['POST'] },
   {
     pattern: /^\/api\/v1\/governance\/(report|reports|ghosting-check|resolve-dispute)$/,
     methods: ['POST'],
   },
   { pattern: new RegExp(`^/api/v1/governance/reports/${UUID}/resolve$`), methods: ['POST'] },
   { pattern: /^\/api\/v1\/governance\/reports\/pending$/, methods: ['GET'] },
+  { pattern: /^\/api\/v1\/governance\/claims$/, methods: ['GET', 'POST'] },
+  { pattern: new RegExp(`^/api/v1/governance/claims/${UUID}$`), methods: ['GET'] },
 ];
 
 export function allowedMethods(pathname: string): readonly string[] | undefined {

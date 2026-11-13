@@ -40,6 +40,12 @@ export class CatalogManagementService implements IItemStockReaderContract, IItem
       return item;
     });
   }
+  listByOwner(owner: string) {
+    return this.db.run({ userId: owner }, async (tx) => {
+      const repo = this.repos(tx);
+      return repo.findByOwner ? repo.findByOwner(owner) : [];
+    });
+  }
   patch(owner: string, id: string, input: PatchItemInput) {
     input = patchItemSchema.parse(input);
     return this.db.run({ userId: owner }, async (tx) => {

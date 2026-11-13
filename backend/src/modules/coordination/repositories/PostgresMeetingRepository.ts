@@ -1,7 +1,13 @@
 import type { IUnitOfWork, SqlClient } from '../../../shared/db/unit-of-work.js';
 import type { IMeetingRepository, ISafePointRepository } from './IMeetingRepository.js';
 import { MeetingSchedule, type AttireDTO } from '../domain/MeetingSchedule.js';
-import { SafePoint, PUCP_SAFE_POINTS } from '../domain/SafePoint.js';
+import { SafePoint, PUCP_SAFE_POINTS, SAFE_POINT_ALIASES } from '../domain/SafePoint.js';
+
+/** Resolves official metadata for both canonical codes (SP-CIA-LOBBY) and legacy aliases (CIA). */
+function officialSafePoint(code: string): SafePoint | undefined {
+  const canonical = SAFE_POINT_ALIASES[code] ?? code;
+  return PUCP_SAFE_POINTS.find((p) => p.id === canonical || p.id === code);
+}
 import { PredefinedMeetingStatus } from '../../../shared/contracts/exchange-contracts.js';
 
 export type DbExecutor = SqlClient | IUnitOfWork;
@@ -58,13 +64,26 @@ export class PostgresMeetingRepository implements IMeetingRepository {
   }
 
   public async create(meeting: MeetingSchedule): Promise<void> {
+    await this.save(meeting);
+  }
+
+  public async save(meeting: MeetingSchedule): Promise<void> {
     await withTx(this.db, async (tx) => {
       await tx.query(
         `INSERT INTO meetings (
           id, escrow_id, safe_point_id, scheduled_at, proposer_id,
           buyer_attire, seller_attire, buyer_status, seller_status,
           is_confirmed, created_at, updated_at
-        ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
+        ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+        ON CONFLICT (id) DO UPDATE SET
+          safe_point_id = EXCLUDED.safe_point_id,
+          scheduled_at = EXCLUDED.scheduled_at,
+          buyer_attire = EXCLUDED.buyer_attire,
+          seller_attire = EXCLUDED.seller_attire,
+          buyer_status = EXCLUDED.buyer_status,
+          seller_status = EXCLUDED.seller_status,
+          is_confirmed = EXCLUDED.is_confirmed,
+          updated_at = now()`,
         [
           meeting.id,
           meeting.escrowId,
@@ -78,33 +97,6 @@ export class PostgresMeetingRepository implements IMeetingRepository {
           meeting.isConfirmed,
           meeting.createdAt,
           meeting.updatedAt,
-        ],
-      );
-    });
-  }
-
-  public async save(meeting: MeetingSchedule): Promise<void> {
-    await withTx(this.db, async (tx) => {
-      await tx.query(
-        `UPDATE meetings
-         SET safe_point_id = $1,
-             scheduled_at = $2,
-             buyer_attire = $3,
-             seller_attire = $4,
-             buyer_status = $5,
-             seller_status = $6,
-             is_confirmed = $7,
-             updated_at = now()
-         WHERE id = $8`,
-        [
-          meeting.safePointId,
-          meeting.scheduledAt,
-          meeting.buyerAttire ? JSON.stringify(meeting.buyerAttire) : null,
-          meeting.sellerAttire ? JSON.stringify(meeting.sellerAttire) : null,
-          meeting.buyerStatus,
-          meeting.sellerStatus,
-          meeting.isConfirmed,
-          meeting.id,
         ],
       );
     });
@@ -142,7 +134,7 @@ export class PostgresSafePointRepository implements ISafePointRepository {
       }>('SELECT code, label FROM safe_points ORDER BY code');
 
       return res.rows.map((r) => {
-        const metadata = PUCP_SAFE_POINTS.find((p) => p.id === r.code);
+        const metadata = officialSafePoint(r.code);
         return {
           id: r.code,
           name: metadata?.name || r.label,
@@ -166,7 +158,7 @@ export class PostgresSafePointRepository implements ISafePointRepository {
       );
       const r = res.rows[0];
       if (!r) return null;
-      const metadata = PUCP_SAFE_POINTS.find((p) => p.id === r.code);
+      const metadata = officialSafePoint(r.code);
       return {
         id: r.code,
         name: metadata?.name || r.label,

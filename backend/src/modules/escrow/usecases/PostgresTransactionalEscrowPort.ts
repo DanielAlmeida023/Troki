@@ -134,6 +134,7 @@ export class PostgresTransactionalEscrowPort implements ITransactionalEscrowPort
       },
 
       async createFromItemRequest(dto: RequestItemEscrowDTO): Promise<EscrowCreationResult> {
+        const requestedQuantity = dto.requestedQuantity ?? 1;
         // Query item details from items table with row-level lock
         const itemRes = await tx.query<{
           id: string;
@@ -154,13 +155,22 @@ export class PostgresTransactionalEscrowPort implements ITransactionalEscrowPort
 
         const item = itemRes.rows[0];
         if (item.owner_id === dto.buyerId) {
+          throw new DomainHttpException({
+            status: 403,
+            code: 'ERR_SELF_EXCHANGE',
+            title: 'Auto-intercambio No Permitido',
+            detail: 'No puedes solicitar un intercambio o reserva de un artículo publicado por ti mismo.',
+          });
+        }
+
+        if (dto.isSolidarityDonation === true && !item.is_solidarity_donation) {
           throw new InvalidOperationException(
-            'ERR_SELF_EXCHANGE',
-            'No puedes solicitar un artículo publicado por ti mismo.',
+            'ERR_SOLIDARITY_MISMATCH',
+            'No puedes solicitar como donación solidaria un artículo publicado con precio comercial.',
           );
         }
 
-        const isDonation = dto.isSolidarityDonation ?? item.is_solidarity_donation;
+        const isDonation = item.is_solidarity_donation;
         if (isDonation) {
           const userRes = await tx.query<{ is_freshman: boolean }>(
             'SELECT is_freshman FROM users WHERE id = $1',
@@ -193,7 +203,7 @@ export class PostgresTransactionalEscrowPort implements ITransactionalEscrowPort
         }
 
         // Check stock availability
-        if (item.quantity_available < dto.requestedQuantity) {
+        if (item.quantity_available < requestedQuantity) {
           const dupRes = await tx.query<{ id: string }>(
             "SELECT id FROM fifo_queue WHERE item_id = $1 AND buyer_id = $2 AND status = 'WAITING'",
             [dto.itemId, dto.buyerId],
@@ -221,7 +231,7 @@ export class PostgresTransactionalEscrowPort implements ITransactionalEscrowPort
           await tx.query(
             `INSERT INTO fifo_queue (id, item_id, buyer_id, requested_quantity, queued_at, status)
              VALUES ($1, $2, $3, $4, now(), 'WAITING')`,
-            [queueId, dto.itemId, dto.buyerId, dto.requestedQuantity],
+            [queueId, dto.itemId, dto.buyerId, requestedQuantity],
           );
           const countRes = await tx.query<{ count: string }>(
             "SELECT count(*)::text FROM fifo_queue WHERE item_id = $1 AND status = 'WAITING'",
@@ -239,19 +249,19 @@ export class PostgresTransactionalEscrowPort implements ITransactionalEscrowPort
 
         // Stock is available -> reserve in transaction
         if (inventory) {
-          await inventory.reserveInTransaction(tx, dto.itemId, dto.requestedQuantity);
+          await inventory.reserveInTransaction(tx, dto.itemId, requestedQuantity);
         } else {
           await tx.query(
             `UPDATE items
              SET quantity_available = quantity_available - $2,
                  quantity_reserved = quantity_reserved + $2
              WHERE id = $1 AND quantity_available >= $2`,
-            [dto.itemId, dto.requestedQuantity],
+            [dto.itemId, requestedQuantity],
           );
         }
 
         const unitPriceTL = dto.unitPriceTL ?? item.unit_price_tl;
-        const totalTL = isDonation ? 0 : unitPriceTL * dto.requestedQuantity;
+        const totalTL = isDonation ? 0 : unitPriceTL * requestedQuantity;
 
         // Check and lock buyer's funds
         let buyerWallet = await walletRepo.findByUserId(dto.buyerId);
@@ -290,7 +300,7 @@ export class PostgresTransactionalEscrowPort implements ITransactionalEscrowPort
           buyerId: dto.buyerId,
           sellerId: item.owner_id,
           itemId: dto.itemId,
-          quantityCommitted: dto.requestedQuantity,
+          quantityCommitted: requestedQuantity,
           unitPriceTL,
           totalAmountTL: totalTL,
           isSolidarityDonation: isDonation,
@@ -322,7 +332,7 @@ export class PostgresTransactionalEscrowPort implements ITransactionalEscrowPort
           success: true,
           escrowId: escrow.id,
           status: EscrowStatus.LOCKED_72H,
-          quantityCommitted: dto.requestedQuantity,
+          quantityCommitted: requestedQuantity,
           totalTL,
           expiresAt,
           message: 'Custodia de 72 horas creada exitosamente y fondos retenidos.',

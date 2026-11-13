@@ -84,9 +84,9 @@ export async function coordinationRoute(
     );
   }
 
-  const getMatch = /^([^/]+)$/.exec(path);
+  const getMatch = /^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i.exec(path);
   if (getMatch && req.method === 'GET') {
-    const id = z.uuid().parse(getMatch[1]);
+    const id = getMatch[1]!;
     const user = await currentUser(ctx, req);
     const details = await ctx.container.meetingController.getDetails(id);
     const escrow = await ctx.container.escrowRepo?.findById(details.meeting.escrowId);

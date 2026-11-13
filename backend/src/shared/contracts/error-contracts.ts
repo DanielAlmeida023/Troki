@@ -30,6 +30,7 @@ export interface ProblemDetails {
   detail: string;
   instance: string;
   code: string;
+  traceId?: string;
   invalidParams?: ProblemDetailsInvalidParam[];
   timestamp?: string;
 }

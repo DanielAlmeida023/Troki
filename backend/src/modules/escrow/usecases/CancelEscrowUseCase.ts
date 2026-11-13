@@ -6,8 +6,8 @@ import {
   IItemStockReaderContract,
 } from "../../../shared/contracts/exchange-contracts.js";
 import {
+  DomainHttpException,
   EntityNotFoundException,
-  InvalidOperationException,
 } from "../../../shared/contracts/error-contracts.js";
 import { IMeetingRepository } from "../../coordination/repositories/IMeetingRepository.js";
 import type { INeedSettlementPort } from "../../../core/integration-adapters.js";
@@ -46,10 +46,12 @@ export class CancelEscrowUseCase {
     }
 
     if (escrow.buyerId !== dto.userId && escrow.sellerId !== dto.userId) {
-      throw new InvalidOperationException(
-        "ERR_UNAUTHORIZED_ESCROW_CANCEL",
-        "Solo las partes involucradas en el intercambio pueden solicitar la cancelación."
-      );
+      throw new DomainHttpException({
+        status: 403,
+        code: "ERR_UNAUTHORIZED_ESCROW_CANCEL",
+        title: "No autorizado",
+        detail: "Solo las partes involucradas en el intercambio pueden solicitar la cancelación.",
+      });
     }
 
     let isLateCancellation = false;

@@ -3,7 +3,9 @@ import { useApp } from '../context/AppContext';
 import { useAuth } from '../context/AuthContext';
 import { api } from '../services/api';
 import { TrokiCoin } from '../components/BrandAssets';
-import type { CategoryCode, NeedOfferRecord, NeedPost } from '../types';
+import { ScreenHeader } from '../components/common/ScreenHeader';
+import { Plus, CheckCircle2, Gift, Sparkles, X } from 'lucide-react';
+import type { CategoryCode, ItemCondition, NeedOfferRecord, NeedPost } from '../types';
 
 export const NeedsBoardScreen: React.FC = () => {
   const { needs, refreshNeeds, refreshEscrows, navigate, goBack, showToast } = useApp();
@@ -19,6 +21,7 @@ export const NeedsBoardScreen: React.FC = () => {
 
   // Offer & View Offers state
   const [activeNeedForOffer, setActiveNeedForOffer] = useState<NeedPost | null>(null);
+  const [offerCondition, setOfferCondition] = useState<ItemCondition>('BUENO');
   const [offersForNeed, setOffersForNeed] = useState<NeedOfferRecord[]>([]);
   const [viewingOffersNeed, setViewingOffersNeed] = useState<NeedPost | null>(null);
 
@@ -67,7 +70,7 @@ export const NeedsBoardScreen: React.FC = () => {
     setIsSubmitting(true);
     try {
       await api.submitNeedOffer(need.id, {
-        condition: 'EXCELENTE',
+        condition: offerCondition,
         specs: need.specs,
         isSolidarityDonation: isSolidarity,
         quantityOffered: 1,
@@ -107,42 +110,24 @@ export const NeedsBoardScreen: React.FC = () => {
   };
 
   return (
-    <div className="flex-1 bg-white px-6 pt-6 pb-8 flex flex-col select-none">
-      <div className="flex items-center justify-between mb-5">
-        <div className="flex items-center gap-3">
+    <div className="flex-1 bg-white px-5 pt-3 pb-8 flex flex-col select-none">
+      <ScreenHeader
+        title="Pizarrón de Necesidades"
+        subtitle="Pedidos reales de estudiantes PUCP"
+        onBack={goBack}
+        rightAction={
           <button
             type="button"
-            onClick={goBack}
-            className="w-8 h-8 flex items-center justify-center text-[#111111] active:scale-95 -ml-1"
-            aria-label="Volver"
+            onClick={() => setShowCreateModal(true)}
+            className="min-h-[44px] px-4 rounded-xl bg-[#0047FF] hover:bg-[#0039CC] text-white text-xs font-bold shadow-sm shrink-0 active:scale-95 transition flex items-center gap-1.5"
+            aria-label="Publicar pedido"
           >
-            <svg
-              viewBox="0 0 24 24"
-              className="w-6 h-6 stroke-current fill-none"
-              strokeWidth="2.4"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <polyline points="15 18 9 12 15 6" />
-            </svg>
+            <Plus className="w-4 h-4 stroke-[2.5]" />
+            <span>Pedir</span>
           </button>
-          <div>
-            <h1 className="text-[22px] font-bold text-[#111111] tracking-tight">
-              Pizarrón de Necesidades
-            </h1>
-            <p className="text-xs text-[#666666]">
-              Pedidos reales de estudiantes PUCP
-            </p>
-          </div>
-        </div>
-        <button
-          type="button"
-          onClick={() => setShowCreateModal(true)}
-          className="px-4 h-10 rounded-full bg-[#0047FF] text-white text-xs font-bold shadow-xs shrink-0"
-        >
-          + Pedir
-        </button>
-      </div>
+        }
+        className="mb-4"
+      />
 
       <div className="space-y-4 flex-1">
         {needs.length === 0 ? (
@@ -159,7 +144,7 @@ export const NeedsBoardScreen: React.FC = () => {
             <button
               type="button"
               onClick={() => setShowCreateModal(true)}
-              className="mt-5 px-6 py-2.5 rounded-full bg-[#0047FF] text-white text-xs font-bold shadow-xs active:scale-95 transition"
+              className="mt-5 px-6 py-2.5 rounded-full bg-[#0047FF] text-white text-xs font-bold shadow-sm active:scale-95 transition"
             >
               Publicar primer pedido
             </button>
@@ -170,7 +155,7 @@ export const NeedsBoardScreen: React.FC = () => {
           return (
             <div
               key={need.id}
-              className="rounded-[20px] bg-[#EFEFEF] p-4 flex flex-col gap-2.5 shadow-2xs"
+              className="rounded-[20px] bg-[#EFEFEF] p-4 flex flex-col gap-2.5 shadow-sm"
             >
               <div className="flex items-center justify-between">
                 <span className="px-2.5 py-0.5 rounded-full bg-[#4D8AF0] text-white text-[10px] font-bold">
@@ -291,41 +276,78 @@ export const NeedsBoardScreen: React.FC = () => {
         </div>
       )}
 
-      {/* Submit Offer Modal */}
+      {/* Submit Offer Modal (P2-05: Real Condition Selection) */}
       {activeNeedForOffer && (
-        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-          <div className="w-full max-w-[360px] bg-white rounded-3xl p-6 shadow-2xl space-y-4">
-            <h3 className="text-base font-bold text-[#001E5A]">
-              Ofertar a: {activeNeedForOffer.title}
-            </h3>
-            <p className="text-xs text-gray-600">
-              Se verificará automáticamente que tu artículo cumpla las especificaciones{' '}
-              {JSON.stringify(activeNeedForOffer.specs)}.
-            </p>
-            <div className="space-y-2">
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-3 sm:p-4">
+          <div className="w-full max-w-md bg-white rounded-3xl p-5 sm:p-6 shadow-2xl space-y-4 max-h-[90dvh] flex flex-col">
+            <div className="flex items-center justify-between pb-2 border-b border-gray-100">
+              <h3 className="text-sm font-bold text-[#001E5A]">
+                Postular Material a Pedido
+              </h3>
+              <button
+                type="button"
+                onClick={() => setActiveNeedForOffer(null)}
+                aria-label="Cerrar ventana"
+                className="w-11 h-11 -mr-2 rounded-xl flex items-center justify-center text-gray-500 hover:text-gray-800"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="bg-blue-50/70 p-3 rounded-2xl border border-blue-100">
+              <h4 className="text-xs font-bold text-slate-900 truncate">{activeNeedForOffer.title}</h4>
+              <p className="text-[11px] text-slate-600 mt-0.5 line-clamp-2">{activeNeedForOffer.description}</p>
+            </div>
+
+            {/* Condition Selection (P2-05) */}
+            <div>
+              <label className="block text-xs font-bold text-slate-900 mb-2">
+                Estado real de tu artículo:
+              </label>
+              <div className="grid grid-cols-3 gap-2">
+                {(
+                  [
+                    { code: 'EXCELENTE', label: 'Excelente', desc: 'Como nuevo' },
+                    { code: 'BUENO', label: 'Bueno', desc: 'Uso leve' },
+                    { code: 'FUNCIONAL', label: 'Funcional', desc: 'Operativo' },
+                  ] as const
+                ).map((c) => (
+                  <button
+                    key={c.code}
+                    type="button"
+                    onClick={() => setOfferCondition(c.code)}
+                    className={`min-h-[52px] p-2 rounded-xl border text-center transition flex flex-col items-center justify-center ${
+                      offerCondition === c.code
+                        ? 'border-[#0047FF] bg-blue-50 text-[#0047FF] font-bold shadow-xs'
+                        : 'border-slate-200 text-slate-700 hover:bg-slate-50'
+                    }`}
+                  >
+                    <span className="text-xs">{c.label}</span>
+                    <span className="text-[9.5px] text-slate-500">{c.desc}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="space-y-2 pt-2">
               <button
                 type="button"
                 disabled={isSubmitting}
                 onClick={() => handleSubmitOffer(activeNeedForOffer, false)}
-                className="w-full h-11 rounded-xl bg-[#0047FF] text-white text-xs font-bold flex items-center justify-center gap-2"
+                className="w-full min-h-[46px] rounded-xl bg-[#0047FF] hover:bg-[#0039CC] text-white text-xs font-bold flex items-center justify-center gap-2 shadow-sm transition disabled:opacity-50"
               >
                 <TrokiCoin size={18} />
-                <span>Ofertar por Trokilines (Tasación Oficial)</span>
+                <span>Ofertar con Trokilines (Ponderado por Estado)</span>
               </button>
+
               <button
                 type="button"
                 disabled={isSubmitting}
                 onClick={() => handleSubmitOffer(activeNeedForOffer, true)}
-                className="w-full h-11 rounded-xl bg-[#F9DC68] text-[#001E5A] text-xs font-bold"
+                className="w-full min-h-[46px] rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold flex items-center justify-center gap-2 shadow-sm transition disabled:opacity-50"
               >
-                Ofertar como Donación Solidaria (0 TL)
-              </button>
-              <button
-                type="button"
-                onClick={() => setActiveNeedForOffer(null)}
-                className="w-full h-9 rounded-xl bg-gray-100 text-gray-700 text-xs font-semibold"
-              >
-                Cerrar
+                <Gift className="w-4 h-4" />
+                <span>Donar Solidariamente (0 TL · Prioridad Cachimbo)</span>
               </button>
             </div>
           </div>

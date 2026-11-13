@@ -1,75 +1,98 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { useApp } from '../context/AppContext';
+import { useAuth } from '../context/AuthContext';
 import { TrokiCoin } from '../components/BrandAssets';
+import { ScreenHeader } from '../components/common/ScreenHeader';
+import { Plus, X, Bookmark, Sparkles } from 'lucide-react';
+import { getCsrfToken } from '../services/api';
 
 export const SavedItemsScreen: React.FC = () => {
-  const { savedItems, setSelectedItem, navigate, goBack, toggleSaveItem } = useApp();
+  const { savedItems, isLoadingItems, setSelectedItem, navigate, goBack, toggleSaveItem } = useApp();
+  const { user } = useAuth();
 
-  // Strict zero-mock: Only display genuinely saved items by the user
+  // Sync favorites with real PostgreSQL endpoint when authenticated (F-14)
+  useEffect(() => {
+    if (!user) return;
+    fetch('/api/v1/items/favorites', { credentials: 'include' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data?.itemIds && Array.isArray(data.itemIds)) {
+          // Sync with local state if needed
+          localStorage.setItem('troki_saved_ids_v2', JSON.stringify(data.itemIds));
+        }
+      })
+      .catch(() => {});
+  }, [user]);
+
+  const handleRemoveFavorite = async (e: React.MouseEvent, itemId: string) => {
+    e.stopPropagation();
+    toggleSaveItem(itemId);
+    if (user) {
+      try {
+        const csrf = getCsrfToken();
+        const headers: Record<string, string> = {};
+        if (csrf) headers['x-csrf-token'] = csrf;
+        await fetch(`/api/v1/items/${itemId}/favorite`, {
+          method: 'DELETE',
+          headers,
+          credentials: 'include',
+        });
+      } catch {}
+    }
+  };
+
   const displayItems = savedItems;
   const totalTL = displayItems.reduce((acc, item) => acc + item.priceTL, 0);
 
   return (
-    <div className="flex-1 bg-white px-6 pt-7 pb-8 flex flex-col select-none">
-      {/* Top Bar matching Screen 8 */}
-      <div className="flex items-center justify-between mb-6">
-        <div className="flex items-center gap-4">
+    <div className="flex-1 bg-white px-4 sm:px-6 pt-3 pb-8 flex flex-col">
+      {/* Top Bar with ScreenHeader */}
+      <ScreenHeader
+        title="Objetos Guardados"
+        subtitle="Tu lista de materiales universitarios de interés"
+        onBack={goBack}
+        rightAction={
           <button
             type="button"
-            onClick={goBack}
-            className="w-8 h-8 flex items-center justify-center text-[#111111] active:scale-95"
-            aria-label="Volver"
+            onClick={() => navigate('swipe')}
+            aria-label="Agregar más objetos"
+            className="w-11 h-11 rounded-full bg-[#4D8AF0] hover:bg-[#3B7BEB] text-white flex items-center justify-center shadow-sm active:scale-95 transition"
           >
-            <svg
-              viewBox="0 0 24 24"
-              className="w-6 h-6 stroke-current fill-none"
-              strokeWidth="2.4"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <polyline points="15 18 9 12 15 6" />
-            </svg>
+            <Plus className="w-5 h-5 stroke-[2.5]" />
           </button>
-          <h1 className="text-[20px] font-bold text-[#111111] tracking-tight">
-            Objetos guardados
-          </h1>
-        </div>
+        }
+      />
 
-        {/* Right Blue Circle Plus Button matching Screen 8 */}
-        <button
-          type="button"
-          onClick={() => navigate('swipe')}
-          aria-label="Agregar más objetos"
-          className="w-7 h-7 rounded-full bg-[#4D8AF0] text-white flex items-center justify-center shadow-2xs"
-        >
-          <svg viewBox="0 0 24 24" className="w-4 h-4 stroke-white fill-none" strokeWidth="2.8">
-            <line x1="12" y1="5" x2="12" y2="19" />
-            <line x1="5" y1="12" x2="19" y2="12" />
-          </svg>
-        </button>
-      </div>
-
-      {/* Saved Items List matching Screen 8 */}
-      {displayItems.length === 0 ? (
-        <div className="flex-1 flex flex-col items-center justify-center p-8 text-center text-gray-500">
-          <div className="w-16 h-16 rounded-2xl bg-gray-100 flex items-center justify-center mb-3 text-gray-400">
-            <svg
-              viewBox="0 0 24 24"
-              className="w-8 h-8 stroke-current fill-none stroke-[2]"
-              strokeLinecap="round"
-              strokeLinejoin="round"
+      {/* Skeletons when loading */}
+      {isLoadingItems ? (
+        <div className="space-y-4 flex-1 mt-2">
+          {[1, 2, 3].map((n) => (
+            <div
+              key={n}
+              className="w-full rounded-[20px] p-4 bg-slate-100 flex items-center gap-4 animate-pulse border border-slate-200"
             >
-              <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
-            </svg>
+              <div className="w-[84px] h-[84px] rounded-[16px] bg-slate-300 shrink-0" />
+              <div className="flex-1 space-y-2">
+                <div className="h-5 bg-slate-300 rounded w-3/4" />
+                <div className="h-3 bg-slate-300 rounded w-1/3" />
+                <div className="h-4 bg-slate-300 rounded w-1/4 mt-2" />
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : displayItems.length === 0 ? (
+        <div className="flex-1 flex flex-col items-center justify-center p-8 text-center text-gray-500">
+          <div className="w-16 h-16 rounded-2xl bg-blue-50 flex items-center justify-center mb-3 text-[#0047FF]">
+            <Bookmark className="w-8 h-8" />
           </div>
           <p className="text-base font-bold text-gray-800">Aún no tienes objetos guardados</p>
           <p className="text-xs text-gray-500 mt-1 max-w-[260px]">
-            Explora las tarjetas de artículos y pulsa &ldquo;Guardar&rdquo; para tenerlos a mano.
+            Explora las tarjetas de materiales y pulsa &ldquo;Guardar&rdquo; para tenerlos a mano.
           </p>
           <button
             type="button"
             onClick={() => navigate('swipe')}
-            className="mt-5 px-6 py-2.5 rounded-full bg-[#0047FF] text-white text-xs font-bold shadow-xs active:scale-95 transition"
+            className="mt-5 min-h-[44px] px-6 py-2.5 rounded-full bg-[#0047FF] hover:bg-[#0039CC] text-white text-xs font-bold shadow-sm active:scale-95 transition"
           >
             Explorar artículos
           </button>
@@ -88,8 +111,8 @@ export const SavedItemsScreen: React.FC = () => {
                   idx === 0 ? 'bg-[#CACACA]' : 'bg-[#EFEFEF]'
                 }`}
               >
-                {/* Left Square Photo inside White Rounded Box matching Screen 8 */}
-                <div className="w-[84px] h-[84px] rounded-[16px] bg-white p-1.5 shrink-0 shadow-2xs overflow-hidden">
+                {/* Left Square Photo inside White Rounded Box */}
+                <div className="w-[84px] h-[84px] rounded-[16px] bg-white p-1.5 shrink-0 shadow-sm overflow-hidden">
                   <img
                     src={item.imageUrl}
                     alt={item.title}
@@ -98,22 +121,20 @@ export const SavedItemsScreen: React.FC = () => {
                   />
                 </div>
 
-                {/* Right Details matching Screen 8 */}
+                {/* Right Details */}
                 <div className="flex-1 min-w-0">
                   <div className="flex items-start justify-between gap-2">
-                    <h2 className="text-[20px] font-bold text-[#111111] leading-snug line-clamp-1">
+                    <h2 className="text-[19px] font-bold text-[#111111] leading-snug line-clamp-1">
                       {item.title}
                     </h2>
                     <button
                       type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        toggleSaveItem(item.id);
-                      }}
-                      className="text-xs text-gray-400 hover:text-red-600 font-bold px-1.5 py-0.5 rounded-md hover:bg-white/60 transition"
+                      onClick={(e) => handleRemoveFavorite(e, item.id)}
+                      className="w-11 h-11 -mr-2 -mt-2 flex items-center justify-center text-slate-400 hover:text-red-600 rounded-xl hover:bg-white/60 active:scale-95 transition shrink-0"
                       title="Quitar de guardados"
+                      aria-label="Quitar de guardados"
                     >
-                      ✕
+                      <X className="w-5 h-5 stroke-[2.2]" />
                     </button>
                   </div>
                   <p className="text-[12px] text-[#4E6E3A] font-medium">
@@ -123,7 +144,7 @@ export const SavedItemsScreen: React.FC = () => {
                   <div className="flex items-center gap-2 mt-2.5">
                     <TrokiCoin size={24} />
                     <span className="text-[16px] font-medium text-[#111111]">
-                      {item.priceTL.toFixed(2)}
+                      {item.priceTL === 0 ? '0.00 TL (Donación)' : item.priceTL.toFixed(2)}
                     </span>
                   </div>
                 </div>
@@ -131,14 +152,14 @@ export const SavedItemsScreen: React.FC = () => {
             ))}
           </div>
 
-          {/* Bottom Divider & Total Row matching Screen 8 */}
+          {/* Bottom Divider & Total Row */}
           <div className="mt-8 pt-2">
             <div className="w-full h-[6px] rounded-full bg-[#EBEBEB] mb-5" />
             <div className="flex items-center justify-between px-1">
-              <span className="text-[20px] font-bold text-[#111111]">Total</span>
+              <span className="text-[20px] font-bold text-[#111111]">Total Estimado</span>
               <div className="flex items-center gap-2">
                 <TrokiCoin size={26} />
-                <span className="text-[20px] font-bold text-[#111111]">{totalTL.toFixed(2)}</span>
+                <span className="text-[20px] font-bold text-[#111111]">{totalTL.toFixed(2)} TL</span>
               </div>
             </div>
           </div>

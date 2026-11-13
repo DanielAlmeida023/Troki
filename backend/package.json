@@ -23,6 +23,7 @@
     "db:migrate": "tsx scripts/migrate.ts",
     "db:local": "tsx scripts/local-db.ts",
     "worker:expire": "tsx scripts/expire.ts",
+    "test:e2e": "tsx ../tests-e2e/run-all-e2e.ts",
     "check": "tsc --noEmit && vitest run"
   },
   "dependencies": {

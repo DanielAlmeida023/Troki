@@ -2,6 +2,7 @@ import { z } from "zod";
 import { IEscrowRepository } from "../../escrow/repositories/IEscrowRepository.js";
 import { Ed25519QRSigner, SignedQRToken } from "../../../shared/crypto/ed25519-utils.js";
 import {
+  DomainHttpException,
   EntityNotFoundException,
   InvalidOperationException,
 } from "../../../shared/contracts/error-contracts.js";
@@ -30,7 +31,9 @@ export class GenerateDynamicQRUseCase {
     private qrSigner: Ed25519QRSigner
   ) {}
 
-  public async execute(dto: GenerateDynamicQRDTO): Promise<SignedQRToken> {
+  public async execute(
+    dto: GenerateDynamicQRDTO
+  ): Promise<SignedQRToken & { escrowId: string; qrToken: string; remainingSeconds: number }> {
     const escrow = await this.escrowRepo.findById(dto.escrowId);
     if (!escrow) {
       throw new EntityNotFoundException("Contrato de custodia", dto.escrowId);
@@ -50,14 +53,36 @@ export class GenerateDynamicQRUseCase {
       );
     }
 
-    if (escrow.sellerId !== dto.userId && escrow.buyerId !== dto.userId) {
-      throw new InvalidOperationException(
-        "ERR_UNAUTHORIZED_QR_GENERATION",
-        "Solo los participantes del intercambio pueden generar el código QR de entrega."
-      );
+    if (escrow.sellerId !== dto.userId) {
+      throw new DomainHttpException({
+        status: 403,
+        code: "ERR_UNAUTHORIZED_QR_GENERATION",
+        title: "No autorizado",
+        detail: "Solo el usuario vendedor que entrega el bien puede generar el código QR de entrega.",
+      });
     }
 
-    const role = dto.userId === escrow.sellerId ? "SELLER" : "BUYER";
+    const now = Date.now();
+    for (const [code, existing] of this.activeSessions.entries()) {
+      if (existing.expiresAt <= now) {
+        this.activeSessions.delete(code);
+        continue;
+      }
+      if (existing.escrowId === escrow.id && existing.userId === dto.userId) {
+        const remainingSeconds = Math.max(1, Math.floor((existing.expiresAt - now) / 1000));
+        return {
+          token: existing.token,
+          qrToken: existing.token,
+          fallbackCode: existing.fallbackCode,
+          expiresInSeconds: remainingSeconds,
+          remainingSeconds,
+          expiresAt: new Date(existing.expiresAt).toISOString(),
+          escrowId: escrow.id,
+        };
+      }
+    }
+
+    const role = "SELLER";
     const signedQR = this.qrSigner.generateEphemeralToken(
       escrow.id,
       dto.userId,
@@ -71,14 +96,19 @@ export class GenerateDynamicQRUseCase {
       role,
       token: signedQR.token,
       fallbackCode: signedQR.fallbackCode,
-      expiresAt: Date.now() + 300 * 1000,
+      expiresAt: now + 300 * 1000,
     };
 
     this.activeSessions.set(signedQR.fallbackCode, session);
     escrow.fallbackCode = signedQR.fallbackCode;
     await this.escrowRepo.save(escrow);
 
-    return signedQR;
+    return {
+      ...signedQR,
+      escrowId: escrow.id,
+      qrToken: signedQR.token,
+      remainingSeconds: signedQR.expiresInSeconds,
+    };
   }
 
   public getSessionByFallbackCode(code: string): ActiveQRSession | null {

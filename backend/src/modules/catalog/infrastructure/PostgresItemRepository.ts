@@ -16,6 +16,14 @@ export class PostgresItemRepository implements IItemRepository {
       )
     ).rows[0];
   }
+  async findByOwner(ownerId: string): Promise<Item[]> {
+    return (
+      await this.tx.query<Item>(
+        `SELECT ${itemColumns} FROM items i WHERE owner_id=$1 AND status IN ('ACTIVE', 'PAUSED') ORDER BY created_at DESC`,
+        [ownerId],
+      )
+    ).rows;
+  }
   async insert(i: Item): Promise<void> {
     await this.tx.query(
       `INSERT INTO items(id,owner_id,title,description,category,condition,specs,operational_checklist,unit_price_tl,is_solidarity_donation,preferred_safe_point,quantity_total,quantity_available,created_at,last_activity_at,expires_at)

@@ -7,16 +7,20 @@ export class GetMeetingDetailsUseCase {
     private safePointRepo: ISafePointRepository
   ) {}
 
-  public async execute(escrowId: string) {
-    const meeting = await this.meetingRepo.findByEscrowId(escrowId);
+  public async execute(idOrEscrowId: string) {
+    const meeting =
+      (await this.meetingRepo.findByEscrowId(idOrEscrowId)) ??
+      (await this.meetingRepo.findById(idOrEscrowId));
     if (!meeting) {
-      throw new EntityNotFoundException("Coordinación de encuentro para el escrow", escrowId);
+      throw new EntityNotFoundException("Coordinación de encuentro", idOrEscrowId);
     }
 
     const safePoint = await this.safePointRepo.findById(meeting.safePointId);
+    const json = meeting.toJSON();
 
     return {
-      meeting: meeting.toJSON(),
+      ...json,
+      meeting: json,
       safePointDetails: safePoint ?? null,
     };
   }

@@ -1,8 +1,9 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { useAuth } from '../context/AuthContext';
 import { TrokiCoin } from '../components/BrandAssets';
-import { Leaf } from 'lucide-react';
+import { ScreenHeader } from '../components/common/ScreenHeader';
+import { Leaf, Send, Bookmark, Heart, ShieldCheck, X } from 'lucide-react';
 
 const LCA_FACTORS: Record<string, { weightGrams: number; co2eKg: number; waterLiters: number }> = {
   BATAS: { weightGrams: 500, co2eKg: 15.5, waterLiters: 2700 },
@@ -15,6 +16,7 @@ const LCA_FACTORS: Record<string, { weightGrams: number; co2eKg: number; waterLi
 
 export const ProductDetailScreen: React.FC = () => {
   const { selectedItem, items, navigate, goBack, toggleSaveItem, savedItemIds } = useApp();
+  const [showConfirmModal, setShowConfirmModal] = useState<boolean>(false);
   const item = selectedItem || items[0];
 
   if (!item) {
@@ -44,48 +46,18 @@ export const ProductDetailScreen: React.FC = () => {
   const isSaved = savedItemIds.includes(item.id);
 
   return (
-    <div className="flex-1 bg-white px-9 pt-6 pb-6 flex flex-col select-none">
-      {/* Top Navigation Bar with Back Button */}
-      <div className="flex items-center justify-between mb-4">
-        <button
-          type="button"
-          onClick={goBack}
-          className="flex items-center gap-1.5 text-gray-700 hover:text-black active:scale-95 transition py-1 -ml-1 pr-3 rounded-lg"
-          aria-label="Volver a la pantalla anterior"
-        >
-          <svg
-            viewBox="0 0 24 24"
-            className="w-6 h-6 stroke-current fill-none stroke-[2.5]"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <polyline points="15 18 9 12 15 6" />
-          </svg>
-          <span className="text-sm font-semibold">Volver</span>
-        </button>
-        <span className="text-[11px] font-semibold tracking-wider text-gray-400 uppercase">
-          Detalle del Artículo
-        </span>
-      </div>
+    <div className="flex-1 bg-white px-4 sm:px-6 pt-3 pb-6 flex flex-col">
+      {/* Unified Standard ScreenHeader with single accessible back button */}
+      <ScreenHeader title="Detalle del Artículo" onBack={goBack} />
 
-      {/* Top Rounded Product Photo matching Screen 5 with subtle overlay back button */}
-      <div className="w-full aspect-[1.08/1] rounded-[18px] overflow-hidden bg-[#0088CC] shadow-xs mb-5 relative group">
+      {/* Top Rounded Product Photo with no duplicate back button */}
+      <div className="w-full aspect-[1.08/1] rounded-[18px] overflow-hidden bg-[#0088CC] shadow-sm mb-5 relative group">
         <img
           src={item.imageUrl}
           alt={item.title}
           className="w-full h-full object-cover"
           draggable={false}
         />
-        <button
-          type="button"
-          onClick={goBack}
-          aria-label="Volver"
-          className="absolute top-3 left-3 w-9 h-9 rounded-full bg-black/40 hover:bg-black/60 backdrop-blur-xs text-white flex items-center justify-center transition active:scale-95"
-        >
-          <svg viewBox="0 0 24 24" className="w-5 h-5 stroke-white fill-none stroke-[2.5]" strokeLinecap="round" strokeLinejoin="round">
-            <polyline points="15 18 9 12 15 6" />
-          </svg>
-        </button>
       </div>
 
       {/* Product Title & Seller Metadata matching Screen 5 */}
@@ -146,15 +118,18 @@ export const ProductDetailScreen: React.FC = () => {
         ) : (
           <button
             type="button"
-            onClick={() => navigate('coordination')}
-            className="w-full h-[54px] rounded-[18px] bg-[#F9DC68] hover:bg-[#F7D24C] active:scale-[0.99] transition flex items-center justify-between px-7 shadow-xs"
+            onClick={() => {
+              if (item.priceTL > 0) {
+                setShowConfirmModal(true);
+              } else {
+                navigate('coordination');
+              }
+            }}
+            className="w-full h-[54px] rounded-[18px] bg-[#F9DC68] hover:bg-[#F7D24C] active:scale-[0.99] transition flex items-center justify-between px-7 shadow-sm"
           >
             <span className="w-7" />
             <span className="text-white font-bold text-[19px] tracking-tight">Lo necesito</span>
-            {/* Exact Paper Plane SVG from Screen 5 */}
-            <svg viewBox="0 0 32 32" className="w-8 h-8 fill-white shrink-0">
-              <path d="M2 8L30 8L17 28L14.5 16.5L2 8ZM16.2 15.2L26.5 9.8L6.8 9.8L16.2 15.2Z" />
-            </svg>
+            <Send className="w-6 h-6 stroke-[2.2] text-white shrink-0" />
           </button>
         )}
 
@@ -165,23 +140,58 @@ export const ProductDetailScreen: React.FC = () => {
             toggleSaveItem(item.id);
             navigate('saved_items');
           }}
-          className="w-full h-[54px] rounded-[18px] bg-[#8AB4F8] hover:bg-[#76A7F7] active:scale-[0.99] transition flex items-center justify-between px-7 shadow-xs"
+          className="w-full h-[54px] rounded-[18px] bg-[#8AB4F8] hover:bg-[#76A7F7] active:scale-[0.99] transition flex items-center justify-between px-7 shadow-sm"
         >
           <span className="w-7" />
           <span className="text-white font-bold text-[19px] tracking-tight">
             {isSaved ? 'Ver guardados' : 'Guardar'}
           </span>
-          {/* Exact Plus SVG from Screen 5 */}
-          <svg
-            viewBox="0 0 24 24"
-            className="w-7 h-7 stroke-white fill-none shrink-0"
-            strokeWidth="2.8"
-          >
-            <line x1="12" y1="4" x2="12" y2="20" />
-            <line x1="4" y1="12" x2="20" y2="12" />
-          </svg>
+          <Bookmark className="w-6 h-6 stroke-[2.2] text-white shrink-0" />
         </button>
       </div>
+
+      {/* Preventive Confirmation Modal (P2-06 / M5) */}
+      {showConfirmModal && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="w-full max-w-sm bg-white rounded-3xl p-6 shadow-2xl space-y-4">
+            <div className="w-12 h-12 rounded-full bg-blue-100 text-[#0047FF] flex items-center justify-center mx-auto">
+              <ShieldCheck className="w-6 h-6" />
+            </div>
+
+            <div className="text-center">
+              <h3 className="text-base font-extrabold text-slate-900">
+                ¿Confirmar solicitud de este material?
+              </h3>
+              <p className="text-xs text-slate-600 mt-2 leading-relaxed">
+                Se reservarán temporalmente <strong className="text-[#0047FF]">{item.priceTL.toFixed(2)} Trokilines</strong> en custodia protegida de 72 horas.
+              </p>
+              <div className="mt-3 p-3 bg-amber-50 rounded-xl border border-amber-200 text-left text-[11px] text-amber-900 leading-snug">
+                Tu saldo no se descontará definitivamente hasta que confirmes la entrega presencial en el Punto Seguro del campus.
+              </div>
+            </div>
+
+            <div className="flex gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setShowConfirmModal(false)}
+                className="flex-1 min-h-[44px] rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowConfirmModal(false);
+                  navigate('coordination');
+                }}
+                className="flex-1 min-h-[44px] rounded-xl bg-[#0047FF] hover:bg-[#0039CC] text-white text-xs font-bold transition shadow-sm"
+              >
+                Continuar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

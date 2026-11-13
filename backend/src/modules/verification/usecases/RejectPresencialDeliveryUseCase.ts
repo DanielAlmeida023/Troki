@@ -4,6 +4,7 @@ import { IFifoQueueRepository } from "../../escrow/repositories/IFifoQueueReposi
 import { TrokilinesLedgerService } from "../../wallet/usecases/WalletOperationsUseCase.js";
 import { EscrowStatus, IItemStockReaderContract } from "../../../shared/contracts/exchange-contracts.js";
 import {
+  DomainHttpException,
   EntityNotFoundException,
   InvalidOperationException,
 } from "../../../shared/contracts/error-contracts.js";
@@ -18,6 +19,7 @@ export const RejectPresencialDeliverySchema = z.object({
     "NOT_AS_DESCRIBED",
     "MISSING_COMPONENTS",
     "INCORRECT_EDITION",
+    "WRONG_ITEM",
   ]),
 });
 export type RejectPresencialDeliveryDTO = z.infer<typeof RejectPresencialDeliverySchema>;
@@ -34,6 +36,7 @@ export class RejectPresencialDeliveryUseCase {
   public async execute(dto: RejectPresencialDeliveryDTO): Promise<{
     success: boolean;
     escrowId: string;
+    status: EscrowStatus;
     newStatus: EscrowStatus;
     refundedTL: number;
     message: string;
@@ -44,10 +47,12 @@ export class RejectPresencialDeliveryUseCase {
     }
 
     if (escrow.buyerId !== dto.buyerId) {
-      throw new InvalidOperationException(
-        "ERR_ONLY_BUYER_CAN_REJECT",
-        "Solo el comprador que inspecciona el artículo puede rechazar la entrega física."
-      );
+      throw new DomainHttpException({
+        status: 403,
+        code: "ERR_ONLY_BUYER_CAN_REJECT",
+        title: "No autorizado",
+        detail: "Solo el comprador que inspecciona el artículo puede rechazar la entrega física.",
+      });
     }
 
     const currentStatus = escrow.getStatus();
@@ -101,6 +106,7 @@ export class RejectPresencialDeliveryUseCase {
     return {
       success: true,
       escrowId: escrow.id,
+      status: EscrowStatus.REJECTED_PHYSICAL,
       newStatus: EscrowStatus.REJECTED_PHYSICAL,
       refundedTL: escrow.totalAmountTL,
       message:

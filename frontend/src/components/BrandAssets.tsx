@@ -227,7 +227,7 @@ export const CategoryCircleIcon: React.FC<{
       className={`w-[60px] h-[60px] rounded-full flex items-center justify-center transition-all duration-200 ${
         active
           ? 'bg-[#0047FF] ring-4 ring-[#FCC015] scale-105 shadow-md'
-          : 'bg-[#4D8AF0] hover:scale-105 shadow-xs'
+          : 'bg-[#4D8AF0] hover:scale-105 shadow-sm'
       }`}
     >
       {/* CALCULADORAS: Clean scientific calculator */}

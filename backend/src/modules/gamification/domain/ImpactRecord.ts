@@ -8,6 +8,8 @@ export interface UserImpactStats {
   totalWaterSavedLiters: number;
   totalWasteDivertedKg: number;
   badges: Badge[];
+  currentLevel?: string;
+  level?: string;
   updatedAt: string;
 }
 
@@ -86,7 +88,16 @@ export class UserImpactProfile {
     return newlyEarned;
   }
 
+  public computeLevel(): string {
+    if (this.totalExchanges >= 30) return "Héroe Troki";
+    if (this.totalExchanges >= 15) return "Defensor del Campus";
+    if (this.totalExchanges >= 5) return "Explorador Circular";
+    if (this.totalExchanges >= 1) return "Activo Circular PUCP";
+    return "Novato Sostenible";
+  }
+
   public toJSON(): UserImpactStats {
+    const level = this.computeLevel();
     return {
       userId: this.userId,
       totalExchanges: this.totalExchanges,
@@ -95,6 +106,8 @@ export class UserImpactProfile {
       totalWaterSavedLiters: this.totalWaterSavedLiters,
       totalWasteDivertedKg: this.totalWasteDivertedKg,
       badges: Array.from(this.badges.values()),
+      currentLevel: level,
+      level,
       updatedAt: this.updatedAt,
     };
   }

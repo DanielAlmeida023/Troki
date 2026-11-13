@@ -1,20 +1,35 @@
-import React from 'react';
+import React, { useRef, useEffect } from 'react';
 import { BottomNav } from './BottomNav';
 import { useApp } from '../../context/AppContext';
 import { CheckCircle2, AlertCircle, Info } from 'lucide-react';
 
+/**
+ * AppShell Component — Milestone 3 (P1-03 / P1-09)
+ * - Responsive desktop layout (eliminates artificial 430px phone simulator)
+ * - Expands gracefully on tablet and desktop screens with centered max-width container
+ * - Solves flex column scroll clipping and BottomNav overlap via dedicated scroll spacer
+ * - Automatically resets view scroll position on navigation
+ */
 export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { toast, currentView } = useApp();
+  const scrollRef = useRef<HTMLDivElement>(null);
   const hideBottomNav = currentView === 'splash' || currentView === 'login';
 
+  // Reset scroll container position to top whenever route/view changes
+  useEffect(() => {
+    if (scrollRef.current) {
+      scrollRef.current.scrollTo({ top: 0, behavior: 'instant' });
+    }
+  }, [currentView]);
+
   return (
-    <div className="min-h-screen bg-slate-100 sm:bg-gradient-to-br sm:from-slate-900 sm:via-[#071739] sm:to-slate-950 flex flex-col justify-center items-center sm:py-6 selection:bg-[#FCC015] selection:text-[#001E5A]">
-      {/* Mobile-first Phone Frame */}
-      <div className="w-full sm:max-w-[414px] h-[100dvh] sm:h-[870px] sm:max-h-[915px] bg-white sm:rounded-[44px] sm:shadow-[0_25px_70px_-15px_rgba(0,0,0,0.55)] sm:border-[7px] sm:border-slate-800/80 relative flex flex-col overflow-hidden">
+    <div className="min-h-screen bg-slate-100 flex flex-col items-center selection:bg-[#FCC015] selection:text-[#001E5A]">
+      {/* Clean Responsive Content Container: Mobile edge-to-edge, graceful max-w-4xl on desktop */}
+      <div className="w-full max-w-4xl min-h-[100dvh] h-[100dvh] bg-white sm:shadow-lg sm:border-x sm:border-slate-200/80 relative flex flex-col overflow-hidden">
         {toast && (
-          <div className="absolute top-4 left-4 right-4 z-50 transition-all duration-300">
+          <div className="absolute top-4 left-4 right-4 z-50 max-w-md mx-auto transition-all duration-300 pointer-events-none">
             <div
-              className={`px-4 py-3 rounded-2xl shadow-xl flex items-center gap-3 text-white text-xs font-semibold ${
+              className={`px-4 py-3 rounded-2xl shadow-xl flex items-center gap-3 text-white text-xs font-semibold pointer-events-auto ${
                 toast.type === 'error'
                   ? 'bg-red-600'
                   : toast.type === 'warning'
@@ -36,13 +51,24 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
           </div>
         )}
 
-        <div
-          className={`flex-1 overflow-y-auto no-scrollbar relative flex flex-col ${
-            hideBottomNav ? '' : 'pb-[112px]'
-          }`}
+        {/* Scrollport Container with Guaranteed BottomNav Clearance */}
+        <main
+          ref={scrollRef}
+          tabIndex={-1}
+          className="flex-1 overflow-y-auto overflow-x-hidden relative flex flex-col focus:outline-none"
         >
-          {children}
-        </div>
+          <div className="flex-1 flex flex-col min-h-full">
+            {children}
+          </div>
+
+          {/* Explicit BottomNav Spacer: Guarantees full scroll visibility on mobile & desktop */}
+          {!hideBottomNav && (
+            <div
+              className="h-28 sm:h-32 shrink-0 pointer-events-none"
+              aria-hidden="true"
+            />
+          )}
+        </main>
 
         <BottomNav />
       </div>

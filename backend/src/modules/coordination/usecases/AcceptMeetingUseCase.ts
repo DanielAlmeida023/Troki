@@ -7,18 +7,26 @@ import {
   EscrowStatus,
 } from "../../../shared/contracts/exchange-contracts.js";
 import {
+  DomainHttpException,
   EntityNotFoundException,
   InvalidOperationException,
 } from "../../../shared/contracts/error-contracts.js";
 
-export const AcceptMeetingSchema = z.object({
-  meetingId: z.string().uuid(),
-  userId: z.string().uuid(),
-  attire: z.object({
-    color: z.nativeEnum(AttireColorEnum),
-    upper: z.nativeEnum(AttireUpperEnum),
-  }),
-});
+export const AcceptMeetingSchema = z
+  .object({
+    meetingId: z.string().uuid().optional(),
+    escrowId: z.string().uuid().optional(),
+    userId: z.string().uuid(),
+    attire: z
+      .object({
+        color: z.nativeEnum(AttireColorEnum).default(AttireColorEnum.AZUL),
+        upper: z.nativeEnum(AttireUpperEnum).default(AttireUpperEnum.POLO),
+      })
+      .default({ color: AttireColorEnum.AZUL, upper: AttireUpperEnum.POLO }),
+  })
+  .refine((data) => data.meetingId || data.escrowId, {
+    message: "Debes proporcionar meetingId o escrowId",
+  });
 export type AcceptMeetingDTO = z.infer<typeof AcceptMeetingSchema>;
 
 export class AcceptMeetingUseCase {
@@ -35,9 +43,12 @@ export class AcceptMeetingUseCase {
     status: EscrowStatus;
     message: string;
   }> {
-    const meeting = await this.meetingRepo.findById(dto.meetingId);
+    let meeting = dto.meetingId ? await this.meetingRepo.findById(dto.meetingId) : null;
+    if (!meeting && dto.escrowId) {
+      meeting = await this.meetingRepo.findByEscrowId(dto.escrowId);
+    }
     if (!meeting) {
-      throw new EntityNotFoundException("Coordinación de encuentro", dto.meetingId);
+      throw new EntityNotFoundException("Coordinación de encuentro", dto.meetingId || dto.escrowId || "desconocido");
     }
 
     const escrow = await this.escrowRepo.findById(meeting.escrowId);
@@ -45,17 +56,19 @@ export class AcceptMeetingUseCase {
       throw new EntityNotFoundException("Contrato de custodia", meeting.escrowId);
     }
 
+    if (escrow.buyerId !== dto.userId && escrow.sellerId !== dto.userId) {
+      throw new DomainHttpException({
+        status: 403,
+        code: "ERR_UNAUTHORIZED_COORDINATION",
+        title: "No autorizado",
+        detail: "Solo la contraparte del intercambio puede confirmar el encuentro.",
+      });
+    }
+
     if (meeting.proposerId === dto.userId) {
       throw new InvalidOperationException(
         "ERR_PROPOSER_CANNOT_ACCEPT_OWN",
         "No puedes aceptar tu propia propuesta. Espera la confirmación de la contraparte."
-      );
-    }
-
-    if (escrow.buyerId !== dto.userId && escrow.sellerId !== dto.userId) {
-      throw new InvalidOperationException(
-        "ERR_UNAUTHORIZED_COORDINATION",
-        "Solo la contraparte del intercambio puede confirmar el encuentro."
       );
     }
 

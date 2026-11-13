@@ -137,9 +137,11 @@ export class NeedsManagementService implements INeedFulfillmentContract {
     input = acceptOfferSchema.parse(input);
     return this.db.run({ userId: buyer }, async (tx) => {
       const repo = this.repos(tx);
+      const visible = await repo.findNeed(input.needId, false);
+      invariant(visible, 404, 'NEED_NOT_FOUND', 'Necesidad no encontrada.');
+      invariant(visible.owner_id === buyer, 403, 'NOT_OWNER', 'Solo el autor puede aceptar ofertas.');
       const need = await repo.findNeed(input.needId, true);
       invariant(need, 404, 'NEED_NOT_FOUND', 'Necesidad no encontrada.');
-      invariant(need.owner_id === buyer, 403, 'NOT_OWNER', 'Solo el autor puede aceptar ofertas.');
       const offer = await repo.findOffer(need.id, input.offerId, true);
       invariant(offer, 404, 'OFFER_NOT_FOUND', 'Oferta no encontrada.');
       const existing = await repo.findCommitment(offer.id);

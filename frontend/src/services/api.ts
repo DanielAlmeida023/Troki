@@ -326,6 +326,25 @@ export const api = {
     await apiFetch(`/api/v1/items/${itemId}/pause`, { method: 'DELETE' });
   },
 
+  async getMyItems(): Promise<Item[]> {
+    const res = await apiFetch<{ data?: any[]; items?: any[] }>('/api/v1/items/my');
+    const rows = res?.data || res?.items || [];
+    const ownerMap = await resolveOwnerNames(rows.map((r) => r.owner_id));
+    return rows.map((r) => mapBackendItem(r, ownerMap));
+  },
+
+  async getFavorites(): Promise<string[]> {
+    const res = await apiFetch<{ itemIds: string[] }>('/api/v1/items/favorites');
+    return res?.itemIds || [];
+  },
+
+  async toggleFavorite(itemId: string): Promise<{ saved: boolean; itemId: string }> {
+    return apiFetch<{ saved: boolean; itemId: string }>('/api/v1/items/favorites', {
+      method: 'POST',
+      body: JSON.stringify({ itemId }),
+    });
+  },
+
   // 3. Needs Board (Pizarrón de Necesidades)
   async fetchNeeds(q?: string, category?: string): Promise<NeedPost[]> {
     const qs = new URLSearchParams();
@@ -640,6 +659,32 @@ export const api = {
     description: string;
   }): Promise<any> {
     return apiFetch('/api/v1/governance/reports', {
+      method: 'POST',
+      body: JSON.stringify(params),
+    });
+  },
+
+  async submitClaim(params: {
+    claimantName: string;
+    studentCode: string;
+    email: string;
+    claimType: 'RECLAMO' | 'QUEJA';
+    details: string;
+    request?: string;
+  }): Promise<{
+    claimCode: string;
+    registeredAt: string;
+    id: string;
+    status: string;
+    message: string;
+  }> {
+    return apiFetch<{
+      claimCode: string;
+      registeredAt: string;
+      id: string;
+      status: string;
+      message: string;
+    }>('/api/v1/governance/claims', {
       method: 'POST',
       body: JSON.stringify(params),
     });

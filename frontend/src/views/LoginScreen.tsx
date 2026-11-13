@@ -16,11 +16,8 @@ declare global {
 
 export const LoginScreen: React.FC = () => {
   const { navigate, showToast } = useApp();
-  const { loginWithGoogleIdToken, loginInstitutional } = useAuth();
+  const { loginWithGoogleIdToken } = useAuth();
 
-  const [showInstitutionalModal, setShowInstitutionalModal] = useState(false);
-  const [email, setEmail] = useState('');
-  const [fullName, setFullName] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [gisReady, setGisReady] = useState(false);
 
@@ -39,69 +36,38 @@ export const LoginScreen: React.FC = () => {
   }, []);
 
   const handleGoogleButtonClick = async () => {
-    // Attempt standard Google GIS popup flow
-    if (gisReady && window.google?.accounts?.id) {
-      try {
-        const challenge = await api.createAuthChallenge();
-        window.google.accounts.id.initialize({
-          client_id: GOOGLE_CLIENT_ID,
-          nonce: challenge.nonce,
-          hd: 'pucp.edu.pe',
-          callback: async (response: { credential?: string }) => {
-            if (!response?.credential) return;
-            try {
-              setIsSubmitting(true);
-              const user = await loginWithGoogleIdToken(response.credential, challenge.csrfToken);
-              showToast(`Bienvenido(a), ${user.fullName}`, 'success');
-              navigate('home');
-            } catch (err: any) {
-              showToast(err?.message || 'No se pudo iniciar sesión con Google. Inténtalo nuevamente.', 'error');
-            } finally {
-              setIsSubmitting(false);
-            }
-          },
-        });
-        window.google.accounts.id.prompt((notification: any) => {
-          if (notification.isNotDisplayed() || notification.isSkippedMoment()) {
-            // Origin not yet added to Google Cloud Console or popup blocked -> Open institutional modal
-            setShowInstitutionalModal(true);
-          }
-        });
-      } catch {
-        setShowInstitutionalModal(true);
-      }
-    } else {
-      setShowInstitutionalModal(true);
-    }
-  };
-
-  const handleInstitutionalSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const cleanEmail = email.trim().toLowerCase();
-    if (!cleanEmail.endsWith('@pucp.edu.pe')) {
-      showToast('Debes ingresar un correo institucional @pucp.edu.pe', 'error');
+    if (!gisReady || !window.google?.accounts?.id) {
+      showToast('Cargando servicio de autenticación Google PUCP...', 'info');
       return;
     }
-    if (fullName.trim().length < 3) {
-      showToast('Ingresa tus apellidos y nombres', 'error');
-      return;
-    }
-
-    setIsSubmitting(true);
     try {
-      // RN-02: Condition is computed strictly by backend/domain isFreshman(email, now)
-      // Never by manual user checkboxes!
-      const user = await loginInstitutional({
-        email: cleanEmail,
-        fullName: fullName.trim().toUpperCase(),
+      setIsSubmitting(true);
+      const challenge = await api.createAuthChallenge();
+      window.google.accounts.id.initialize({
+        client_id: GOOGLE_CLIENT_ID,
+        nonce: challenge.nonce,
+        hd: 'pucp.edu.pe',
+        callback: async (response: { credential?: string }) => {
+          if (!response?.credential) return;
+          try {
+            setIsSubmitting(true);
+            const user = await loginWithGoogleIdToken(response.credential, challenge.csrfToken);
+            showToast(`¡Bienvenido(a) a Troki PUCP, ${user.fullName}!`, 'success');
+            navigate('home');
+          } catch (err: any) {
+            showToast(err?.message || 'No se pudo iniciar sesión con tu cuenta PUCP. Inténtalo nuevamente.', 'error');
+          } finally {
+            setIsSubmitting(false);
+          }
+        },
       });
-      showToast(
-        `Sesión iniciada como ${user.fullName} (${user.isFreshman ? 'Cachimbo' : 'Estudiante regular'})`,
-        'success',
-      );
-      navigate('home');
+      window.google.accounts.id.prompt((notification: any) => {
+        if (notification.isNotDisplayed()) {
+          showToast('Habilita las ventanas emergentes o selecciona tu cuenta PUCP.', 'info');
+        }
+      });
     } catch (err: any) {
-      showToast(err?.message || 'No se pudo iniciar sesión', 'error');
+      showToast(err?.message || 'Error al conectar con Google PUCP. Inténtalo nuevamente.', 'error');
     } finally {
       setIsSubmitting(false);
     }
@@ -157,7 +123,7 @@ export const LoginScreen: React.FC = () => {
       {/* Bottom White Section matching Screen 2 */}
       <div className="flex-1 bg-white px-10 pt-5 pb-10 flex flex-col justify-between z-30">
         <p className="text-[#111827] text-[17.5px] leading-[1.42] text-justify font-normal tracking-[-0.01em]">
-          Inicia sesión con tu correo @pucp.edu.pe para la verificación de estudiante.
+          Inicia sesión con tu cuenta institucional @pucp.edu.pe para acceder a la red de economía circular de tu campus.
         </p>
 
         <div className="my-auto pt-6 pb-4">
@@ -165,7 +131,8 @@ export const LoginScreen: React.FC = () => {
             type="button"
             onClick={handleGoogleButtonClick}
             disabled={isSubmitting}
-            className="w-full h-[56px] rounded-full bg-[#F7F7F7] hover:bg-[#EFEFEF] active:scale-[0.98] transition-all flex items-center justify-center gap-4 px-6 shadow-[0_2px_10px_rgba(0,0,0,0.05)] border border-gray-200/80"
+            className="w-full h-[56px] rounded-full bg-[#F7F7F7] hover:bg-[#EFEFEF] active:scale-[0.98] transition-all flex items-center justify-center gap-4 px-6 shadow-[0_2px_10px_rgba(0,0,0,0.05)] border border-gray-200/80 disabled:opacity-50"
+            aria-label="Continuar con Google institucional PUCP"
           >
             <svg viewBox="0 0 24 24" className="w-6 h-6 shrink-0">
               <path
@@ -186,79 +153,11 @@ export const LoginScreen: React.FC = () => {
               />
             </svg>
             <span className="text-[#111827] font-bold text-[16.5px] tracking-tight">
-              Continuar con Google
+              {isSubmitting ? 'Iniciando sesión...' : 'Continuar con Google'}
             </span>
           </button>
         </div>
       </div>
-
-      {/* Institutional PUCP Workspace Modal */}
-      {showInstitutionalModal && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-4">
-          <div className="w-full max-w-[380px] bg-white rounded-3xl p-6 shadow-2xl border border-gray-100">
-            <div className="flex items-center justify-between mb-4">
-              <div className="flex items-center gap-2.5">
-                <div className="w-7 h-7 rounded-full bg-blue-100 flex items-center justify-center text-[#0047FF] font-bold text-xs">
-                  U
-                </div>
-                <div>
-                  <h3 className="text-sm font-bold text-gray-900">Acceso Institucional PUCP</h3>
-                  <p className="text-[11px] text-gray-500">Google Workspace · @pucp.edu.pe</p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowInstitutionalModal(false)}
-                className="w-8 h-8 rounded-full bg-gray-100 text-gray-600 flex items-center justify-center text-sm font-bold"
-              >
-                ×
-              </button>
-            </div>
-
-            <form onSubmit={handleInstitutionalSubmit} className="space-y-3.5">
-              <div>
-                <label className="block text-xs font-semibold text-gray-700 mb-1">
-                  Correo Institucional (@pucp.edu.pe)
-                </label>
-                <input
-                  type="email"
-                  required
-                  placeholder="ejemplo@pucp.edu.pe"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  className="w-full h-11 px-3.5 rounded-xl border border-gray-300 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-[#0047FF]"
-                />
-                <p className="text-[10px] text-gray-500 mt-1">
-                  La condición de Cachimbo (ingresante) se determina según la regla RN-02
-                  únicamente si el correo incluye tu código nativo (ej. 2026xxxx@pucp.edu.pe).
-                </p>
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-gray-700 mb-1">
-                  Apellidos y Nombres
-                </label>
-                <input
-                  type="text"
-                  required
-                  placeholder="APELLIDO1 APELLIDO2, NOMBRE"
-                  value={fullName}
-                  onChange={(e) => setFullName(e.target.value)}
-                  className="w-full h-11 px-3.5 rounded-xl border border-gray-300 text-sm text-gray-900 uppercase focus:outline-none focus:ring-2 focus:ring-[#0047FF]"
-                />
-              </div>
-
-              <button
-                type="submit"
-                disabled={isSubmitting}
-                className="w-full h-12 rounded-xl bg-[#0047FF] hover:bg-[#0039CC] text-white font-bold text-sm shadow-md transition-all disabled:opacity-50 mt-2"
-              >
-                {isSubmitting ? 'Iniciando sesión...' : 'Acceder con Cuenta PUCP'}
-              </button>
-            </form>
-          </div>
-        </div>
-      )}
     </div>
   );
 };

@@ -79,7 +79,8 @@ export const RequestItemEscrowSchema = z
           : undefined,
     isSolidarityDonation: data.isSolidarityDonation ?? data.isSolidarity ?? false,
   }));
-export type RequestItemEscrowDTO = z.infer<typeof RequestItemEscrowSchema>;
+export type RequestItemEscrowDTO = z.input<typeof RequestItemEscrowSchema>;
+export type RequestItemEscrowOutputDTO = z.output<typeof RequestItemEscrowSchema>;
 
 export const AcceptNeedOfferEscrowSchema = z.object({
   needId: z.string().uuid(),

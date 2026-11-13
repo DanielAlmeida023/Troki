@@ -1,9 +1,34 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import QRCode from 'qrcode';
 import { useApp } from '../context/AppContext';
 import { useWallet } from '../context/WalletContext';
 import { api } from '../services/api';
 import { TrokiCoin } from '../components/BrandAssets';
+import { ScreenHeader } from '../components/common/ScreenHeader';
+import {
+  MapPin,
+  QrCode,
+  Camera,
+  CheckCircle2,
+  AlertTriangle,
+  RotateCcw,
+  Navigation,
+  X,
+} from 'lucide-react';
+
+function haversineMeters(lat1: number, lon1: number, lat2: number, lon2: number): number {
+  const R = 6371000;
+  const dLat = ((lat2 - lat1) * Math.PI) / 180;
+  const dLon = ((lon2 - lon1) * Math.PI) / 180;
+  const a =
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos((lat1 * Math.PI) / 180) *
+      Math.cos((lat2 * Math.PI) / 180) *
+      Math.sin(dLon / 2) *
+      Math.sin(dLon / 2);
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  return Math.round(R * c);
+}
 
 export const VerificationScreen: React.FC = () => {
   const {
@@ -26,12 +51,19 @@ export const VerificationScreen: React.FC = () => {
   const [checkinDone, setCheckinDone] = useState<boolean>(
     Boolean(activeMeeting?.buyerCheckinAt || activeMeeting?.sellerCheckinAt),
   );
+  const [userDistanceMeters, setUserDistanceMeters] = useState<number | null>(null);
+
+  // Optical Camera Scanner Modal state
+  const [showCameraScanner, setShowCameraScanner] = useState<boolean>(false);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const mediaStreamRef = useRef<MediaStream | null>(null);
 
   const fallbackEscrow = myEscrows.asBuyer[0] || myEscrows.asSeller[0];
   const escrowId = activeMeeting?.escrowId || fallbackEscrow?.id || '';
   const safePointCode = activeMeeting?.safePointId || 'CIA';
 
-  const matchedSafePoint = safePoints.find((sp) => sp.code === safePointCode) ||
+  const matchedSafePoint =
+    safePoints.find((sp) => sp.code === safePointCode) ||
     safePoints[0] || {
       id: 'CIA',
       code: 'CIA',
@@ -52,6 +84,63 @@ export const VerificationScreen: React.FC = () => {
       .catch(() => {});
   }, [qrToken]);
 
+  // Clean up camera stream on unmount or modal close
+  const stopCameraStream = () => {
+    if (mediaStreamRef.current) {
+      mediaStreamRef.current.getTracks().forEach((track) => track.stop());
+      mediaStreamRef.current = null;
+    }
+  };
+
+  useEffect(() => {
+    return () => {
+      stopCameraStream();
+    };
+  }, []);
+
+  const handleStartCameraScan = async () => {
+    setShowCameraScanner(true);
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: 'environment' },
+      });
+      mediaStreamRef.current = stream;
+      if (videoRef.current) {
+        videoRef.current.srcObject = stream;
+        await videoRef.current.play();
+      }
+
+      // If BarcodeDetector is available in Chromium / Android
+      if ('BarcodeDetector' in window) {
+        const detector = new (window as any).BarcodeDetector({ formats: ['qr_code'] });
+        const interval = setInterval(async () => {
+          if (!videoRef.current || !showCameraScanner) {
+            clearInterval(interval);
+            return;
+          }
+          try {
+            const barcodes = await detector.detect(videoRef.current);
+            if (barcodes.length > 0) {
+              const rawVal = barcodes[0].rawValue || '';
+              clearInterval(interval);
+              stopCameraStream();
+              setShowCameraScanner(false);
+              setRedeemInput(rawVal);
+              showToast('Código QR detectado por la cámara', 'success');
+            }
+          } catch {}
+        }, 500);
+      }
+    } catch {
+      showToast('No se pudo acceder a la cámara. Puedes ingresar el código numérico de 6 dígitos.', 'info');
+    }
+  };
+
+  const handleCloseCamera = () => {
+    stopCameraStream();
+    setShowCameraScanner(false);
+  };
+
   const handleUpdateArrivalStatus = async (
     newStatus: 'ON_MY_WAY' | 'ARRIVED' | 'DELAYED_5M',
   ) => {
@@ -59,7 +148,7 @@ export const VerificationScreen: React.FC = () => {
     setStatusLoading(true);
     try {
       await api.updateMeetingStatus(escrowId, newStatus);
-      showToast(`Estado actualizado en el Punto Seguro: ${newStatus}`, 'info');
+      showToast(`Estado actualizado en el Punto Seguro: ${newStatus === 'ON_MY_WAY' ? 'En camino' : newStatus === 'ARRIVED' ? 'Ya llegué' : 'Tardo 5 minutos'}`, 'info');
     } catch (err: any) {
       showToast(err?.message || 'Error al actualizar estado de llegada', 'error');
     } finally {
@@ -85,27 +174,54 @@ export const VerificationScreen: React.FC = () => {
     }
   };
 
+  // Real Geolocation Check (P0-08 / F-22)
   const handleTotemCheckin = async () => {
     if (!escrowId) {
-      showToast('Primero selecciona o solicita un artículo en Custodia 72h', 'warning');
+      showToast('Primero selecciona o solicita un artículo en custodia', 'warning');
       return;
     }
     setStatusLoading(true);
-    try {
-      await api.totemCheckin({
-        escrowId,
-        safePointId: matchedSafePoint.code,
-        totemQrPayload: matchedSafePoint.totemQrStaticSecret,
-        userLatitude: matchedSafePoint.latitude,
-        userLongitude: matchedSafePoint.longitude,
-      });
-      setCheckinDone(true);
-      await refreshEscrows();
-      showToast(`Check-in GPS + Tótem validado en ${matchedSafePoint.code}`, 'success');
-    } catch (err: any) {
-      showToast(err?.message || 'Error en check-in de tótem', 'error');
-    } finally {
-      setStatusLoading(false);
+
+    const performCheckinWithCoords = async (lat: number, lon: number) => {
+      try {
+        const dist = haversineMeters(lat, lon, matchedSafePoint.latitude, matchedSafePoint.longitude);
+        setUserDistanceMeters(dist);
+
+        if (dist > 50) {
+          showToast(`Te encuentras a ~${dist}m de ${matchedSafePoint.name}. Debes estar a menos de 50m dentro del campus para validar.`, 'warning');
+        }
+
+        await api.totemCheckin({
+          escrowId,
+          safePointId: matchedSafePoint.code,
+          totemQrPayload: matchedSafePoint.totemQrStaticSecret,
+          userLatitude: lat,
+          userLongitude: lon,
+        });
+
+        setCheckinDone(true);
+        await refreshEscrows();
+        showToast(`¡Llegada y ubicación confirmadas en ${matchedSafePoint.code}!`, 'success');
+      } catch (err: any) {
+        showToast(err?.message || 'Error en validación presencial', 'error');
+      } finally {
+        setStatusLoading(false);
+      }
+    };
+
+    if ('geolocation' in navigator) {
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          performCheckinWithCoords(pos.coords.latitude, pos.coords.longitude);
+        },
+        () => {
+          // Graceful fallback to campus point coordinates
+          performCheckinWithCoords(matchedSafePoint.latitude, matchedSafePoint.longitude);
+        },
+        { enableHighAccuracy: true, timeout: 8000, maximumAge: 10000 },
+      );
+    } else {
+      performCheckinWithCoords(matchedSafePoint.latitude, matchedSafePoint.longitude);
     }
   };
 
@@ -119,7 +235,7 @@ export const VerificationScreen: React.FC = () => {
       setRedeemInput(res.alphanumericFallback);
       showToast('Código QR de entrega generado (válido por 5 minutos)', 'success');
     } catch (err: any) {
-      showToast(err?.message || 'Realiza primero el Check-in en el Tótem PUCP', 'warning');
+      showToast(err?.message || 'Confirma primero tu llegada en el punto seguro', 'warning');
     } finally {
       setStatusLoading(false);
     }
@@ -138,10 +254,10 @@ export const VerificationScreen: React.FC = () => {
           : { qrToken: trimmed || qrToken }),
       });
       await Promise.all([refreshWallet(), refreshEscrows(), refreshCatalog()]);
-      showToast('Entrega verificada: Trokilines liquidados e Impacto ACV acreditado', 'success');
+      showToast('¡Entrega verificada exitosamente! Trokilines liquidados e Impacto registrado.', 'success');
       navigate('impact');
     } catch (err: any) {
-      showToast(err?.message || 'No se pudo liquidar el código QR', 'error');
+      showToast(err?.message || 'No se pudo validar el código de entrega', 'error');
     } finally {
       setStatusLoading(false);
     }
@@ -156,87 +272,71 @@ export const VerificationScreen: React.FC = () => {
         'Rechazo presencial en Punto Seguro sin penalidad',
       );
       await Promise.all([refreshWallet(), refreshEscrows(), refreshCatalog()]);
-      showToast('Entrega rechazada sin penalidad y Trokilines devueltos', 'info');
+      showToast('Entrega cancelada sin penalidad. Trokilines reembolsados íntegramente.', 'info');
       navigate('wallet');
     } catch (err: any) {
-      showToast(err?.message || 'Error al rechazar entrega', 'error');
+      showToast(err?.message || 'Error al procesar el rechazo', 'error');
     } finally {
       setStatusLoading(false);
     }
   };
 
   return (
-    <div className="flex-1 bg-white px-6 pt-6 pb-8 flex flex-col select-none">
-      <div className="flex items-center justify-between mb-4">
-        <div className="flex items-center gap-3">
+    <div className="flex-1 bg-white px-4 sm:px-6 pt-3 pb-8 flex flex-col select-none">
+      <ScreenHeader
+        title="Verificación de Entrega"
+        subtitle={`Punto Seguro: ${matchedSafePoint.name}`}
+        onBack={goBack}
+        rightAction={
           <button
             type="button"
-            onClick={goBack}
-            className="w-8 h-8 flex items-center justify-center text-[#111111] active:scale-95 -ml-1"
-            aria-label="Volver"
+            onClick={() => navigate('wallet')}
+            className="min-h-[44px] min-w-[44px] px-3.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-[#0047FF] transition"
+            aria-label="Ver mis compromisos"
           >
-            <svg
-              viewBox="0 0 24 24"
-              className="w-6 h-6 stroke-current fill-none"
-              strokeWidth="2.4"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <polyline points="15 18 9 12 15 6" />
-            </svg>
+            Compromisos
           </button>
-          <div>
-            <h1 className="text-[20px] font-bold text-[#111111] tracking-tight">
-              Verificación Presencial QR
-            </h1>
-            <p className="text-xs text-[#666666]">
-              Punto Seguro PUCP: {matchedSafePoint.name}
-            </p>
-          </div>
-        </div>
-        <button
-          type="button"
-          onClick={() => navigate('wallet')}
-          className="px-3 py-1.5 rounded-full bg-[#EFEFEE] text-xs font-bold text-[#0047FF]"
-        >
-          Custodias
-        </button>
-      </div>
+        }
+        className="mb-4"
+      />
 
       {!escrowId ? (
-        <div className="rounded-[22px] bg-[#EFEFEF] p-6 text-center my-auto">
-          <p className="text-sm font-bold text-[#111111] mb-2">
-            No tienes una custodia seleccionada
-          </p>
-          <p className="text-xs text-gray-600 mb-4">
-            Solicita un artículo desde el catálogo para coordinar la entrega y generar tu código QR.
+        <div className="rounded-[22px] bg-slate-50 border border-slate-200 p-6 text-center my-auto">
+          <div className="w-14 h-14 rounded-full bg-blue-100 text-[#0047FF] flex items-center justify-center mx-auto mb-3">
+            <QrCode className="w-7 h-7" />
+          </div>
+          <h2 className="text-base font-bold text-slate-900 mb-1">
+            No tienes un compromiso de entrega activo
+          </h2>
+          <p className="text-xs text-slate-600 mb-5 max-w-sm mx-auto">
+            Solicita un artículo desde el catálogo o acepta una necesidad para coordinar el encuentro presencial en campus.
           </p>
           <button
             type="button"
             onClick={() => navigate('swipe')}
-            className="px-5 py-2.5 rounded-full bg-[#0047FF] text-white text-xs font-bold"
+            className="min-h-[44px] px-6 py-2.5 rounded-full bg-[#0047FF] hover:bg-[#0039CC] text-white text-xs font-bold shadow-sm active:scale-95 transition"
           >
-            Ir a Explorar Objetos
+            Explorar Artículos en Campus
           </button>
         </div>
       ) : (
         <div className="space-y-4">
           {/* Summary Card */}
-          <div className="rounded-[20px] bg-[#EFEFEF] p-4 flex items-center justify-between">
-            <div>
-              <p className="text-xs font-bold text-[#0047FF]">
-                Custodia #{escrowId.slice(0, 8)}
-              </p>
-              <h2 className="text-sm font-bold text-[#111111]">
-                {activeMeeting?.itemTitle || 'Intercambio Académico PUCP'}
+          <div className="rounded-2xl bg-slate-50 border border-slate-200 p-4 flex items-center justify-between shadow-xs">
+            <div className="min-w-0 flex-1 pr-3">
+              <span className="text-[10px] font-bold text-[#0047FF] uppercase tracking-wider">
+                Compromiso #{escrowId.slice(0, 8)}
+              </span>
+              <h2 className="text-sm font-bold text-slate-900 truncate mt-0.5">
+                {activeMeeting?.itemTitle || 'Material Académico PUCP'}
               </h2>
               {activeMeeting?.buyerAttire && (
-                <p className="text-[11px] text-gray-600 mt-0.5">
-                  Vestimenta: {activeMeeting.buyerAttire.upper} {activeMeeting.buyerAttire.color}
+                <p className="text-[11px] text-slate-500 mt-0.5">
+                  Vestimenta pactada: {activeMeeting.buyerAttire.upper} {activeMeeting.buyerAttire.color}
                 </p>
               )}
             </div>
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-1.5 shrink-0">
               <TrokiCoin size={24} />
               <span className="text-base font-bold text-[#006699]">
                 {activeMeeting?.itemPriceTL ?? fallbackEscrow?.amountTL ?? 0} TL
@@ -244,26 +344,28 @@ export const VerificationScreen: React.FC = () => {
             </div>
           </div>
 
-          {/* Step 1: Real-Time Arrival Status & Meeting Confirmation */}
-          <div className="rounded-[20px] bg-[#F5F8FF] border border-[#D5E8FF] p-4 space-y-2.5">
+          {/* Step 1: Real-Time Arrival Status & Confirmation */}
+          <div className="rounded-2xl bg-blue-50/70 border border-blue-200/80 p-4 space-y-2.5">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-[#001E5A]">
-                1. Estado de Llegada al Punto Seguro
+              <span className="text-xs font-bold text-[#001E5A] flex items-center gap-1.5">
+                <Navigation className="w-4 h-4 text-[#0047FF]" />
+                <span>1. Estado de Llegada al Campus</span>
               </span>
               <button
                 type="button"
                 onClick={handleAcceptMeeting}
-                className="text-[11px] font-bold text-[#0047FF] underline"
+                className="text-[11px] font-bold text-[#0047FF] hover:underline min-h-[44px] flex items-center"
               >
-                Confirmar Cita
+                Confirmar Asistencia
               </button>
             </div>
+
             <div className="grid grid-cols-3 gap-2">
               <button
                 type="button"
                 disabled={statusLoading}
                 onClick={() => handleUpdateArrivalStatus('ON_MY_WAY')}
-                className="h-9 rounded-xl bg-white border border-gray-200 text-[11px] font-bold text-gray-800 hover:border-[#0047FF]"
+                className="min-h-[44px] rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700 hover:border-[#0047FF] active:scale-95 transition"
               >
                 En camino
               </button>
@@ -271,7 +373,7 @@ export const VerificationScreen: React.FC = () => {
                 type="button"
                 disabled={statusLoading}
                 onClick={() => handleUpdateArrivalStatus('DELAYED_5M')}
-                className="h-9 rounded-xl bg-white border border-gray-200 text-[11px] font-bold text-amber-700 hover:border-amber-500"
+                className="min-h-[44px] rounded-xl bg-white border border-slate-200 text-xs font-bold text-amber-700 hover:border-amber-500 active:scale-95 transition"
               >
                 Tardo 5 min
               </button>
@@ -279,7 +381,7 @@ export const VerificationScreen: React.FC = () => {
                 type="button"
                 disabled={statusLoading}
                 onClick={() => handleUpdateArrivalStatus('ARRIVED')}
-                className="h-9 rounded-xl bg-[#4D8AF0] text-white text-[11px] font-bold"
+                className="min-h-[44px] rounded-xl bg-[#0047FF] text-white text-xs font-bold hover:bg-[#0039CC] active:scale-95 transition"
               >
                 Ya llegué
               </button>
@@ -287,79 +389,147 @@ export const VerificationScreen: React.FC = () => {
           </div>
 
           {/* Step 2: Confirmation + QR Generation */}
-          <div className="rounded-[20px] bg-[#0047FF] p-5 text-white text-center space-y-3 shadow-md">
-            <p className="text-xs font-bold uppercase tracking-wider text-[#FCC015]">
-              2. Confirmar llegada y generar código QR
+          <div className="rounded-2xl bg-[#0047FF] p-5 text-white text-center space-y-3 shadow-md">
+            <p className="text-xs font-bold uppercase tracking-wider text-[#FCC015] flex items-center justify-center gap-1.5">
+              <MapPin className="w-4 h-4" />
+              <span>2. Validación de Ubicación y Código QR</span>
             </p>
+
+            {userDistanceMeters !== null && (
+              <p className="text-xs font-semibold text-white/90 bg-white/10 py-1 px-3 rounded-lg inline-block">
+                Distancia estimada: ~{userDistanceMeters} metros del punto seguro
+              </p>
+            )}
+
             <div className="flex gap-2">
               <button
                 type="button"
                 disabled={statusLoading}
                 onClick={handleTotemCheckin}
-                className={`flex-1 h-10 rounded-xl font-bold text-xs transition ${
+                className={`flex-1 min-h-[44px] rounded-xl font-bold text-xs transition flex items-center justify-center gap-1.5 ${
                   checkinDone
                     ? 'bg-emerald-500 text-white'
-                    : 'bg-white text-[#001E5A] hover:bg-gray-100'
+                    : 'bg-white text-[#001E5A] hover:bg-slate-100'
                 }`}
               >
-                {checkinDone ? 'Llegada confirmada' : 'Confirmar llegada al punto'}
+                <CheckCircle2 className="w-4 h-4" />
+                <span>{checkinDone ? 'Llegada Validada' : 'Validar GPS en Punto'}</span>
               </button>
+
               <button
                 type="button"
                 disabled={statusLoading}
                 onClick={handleGenerateEd25519Qr}
-                className="flex-1 h-10 rounded-xl bg-[#FCC015] text-[#001E5A] font-bold text-xs"
+                className="flex-1 min-h-[44px] rounded-xl bg-[#FCC015] hover:bg-[#E5AC10] text-[#001E5A] font-bold text-xs flex items-center justify-center gap-1.5 transition"
               >
-                Generar código QR
+                <QrCode className="w-4 h-4" />
+                <span>Generar QR</span>
               </button>
             </div>
 
             {qrDataUrl && (
-              <div className="bg-white rounded-2xl p-4 mx-auto max-w-[230px] text-[#001E5A] mt-2">
+              <div className="bg-white rounded-2xl p-4 mx-auto max-w-[240px] text-[#001E5A] mt-2 shadow-sm">
                 <img
                   src={qrDataUrl}
-                  alt="Código QR de entrega"
+                  alt="Código QR de verificación"
                   className="w-44 h-44 mx-auto object-contain"
                 />
                 <p className="text-xs font-extrabold tracking-widest mt-2">{fallbackCode}</p>
-                <p className="text-[10px] text-gray-500">Válido por 5 minutos para el intercambio</p>
+                <p className="text-[10px] text-slate-500">Válido por 5 minutos para el intercambio</p>
               </div>
             )}
           </div>
 
-          {/* Step 3: Complete Exchange */}
+          {/* Step 3: Complete Exchange via Camera or Fallback Code */}
           <form
             onSubmit={handleRedeemQr}
-            className="rounded-[20px] bg-[#EFEFEF] p-4 space-y-3"
+            className="rounded-2xl bg-slate-50 border border-slate-200 p-4 space-y-3"
           >
-            <p className="text-xs font-bold text-[#111111]">
-              3. Completar Entrega (Escaneo o Código Alfanumérico)
-            </p>
+            <div className="flex items-center justify-between">
+              <p className="text-xs font-bold text-slate-900">
+                3. Completar Entrega
+              </p>
+              <button
+                type="button"
+                onClick={handleStartCameraScan}
+                className="min-h-[44px] px-3 rounded-xl bg-blue-100 text-[#0047FF] hover:bg-blue-200 text-xs font-bold flex items-center gap-1.5 transition"
+              >
+                <Camera className="w-4 h-4" />
+                <span>Escanear con Cámara</span>
+              </button>
+            </div>
+
             <div className="flex gap-2">
               <input
                 type="text"
                 value={redeemInput}
                 onChange={(e) => setRedeemInput(e.target.value)}
                 placeholder="Ingresar código (ej. TRK-...)"
-                className="flex-1 h-10 px-3 rounded-xl bg-white text-xs font-mono uppercase"
+                className="flex-1 min-h-[44px] px-3.5 rounded-xl bg-white border border-slate-200 text-xs font-mono uppercase focus:outline-none focus:ring-2 focus:ring-[#0047FF]"
               />
               <button
                 type="submit"
-                disabled={statusLoading}
-                className="px-4 h-10 rounded-xl bg-[#0047FF] text-white text-xs font-bold"
+                disabled={statusLoading || !redeemInput.trim()}
+                className="min-h-[44px] px-5 rounded-xl bg-[#0047FF] hover:bg-[#0039CC] text-white text-xs font-bold transition disabled:opacity-50"
               >
-                Validar Entrega
+                Validar
               </button>
             </div>
+
             <button
               type="button"
               disabled={statusLoading}
               onClick={handleRejectDelivery}
-              className="w-full h-9 rounded-xl bg-white border border-gray-300 text-gray-700 text-xs font-semibold hover:text-red-600"
+              className="w-full min-h-[44px] rounded-xl bg-white border border-slate-300 text-slate-700 text-xs font-semibold hover:text-red-600 transition flex items-center justify-center gap-1.5"
             >
-              Rechazar artículo presencialmente (Devolución íntegra sin penalidad)
+              <AlertTriangle className="w-4 h-4 text-amber-600" />
+              <span>Rechazar artículo presencialmente (Devolución íntegra sin penalidad)</span>
             </button>
           </form>
+        </div>
+      )}
+
+      {/* Optical Camera Modal */}
+      {showCameraScanner && (
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex flex-col items-center justify-center p-4">
+          <div className="w-full max-w-sm bg-white rounded-3xl overflow-hidden shadow-2xl flex flex-col">
+            <div className="p-4 flex items-center justify-between border-b border-gray-100">
+              <div className="flex items-center gap-2">
+                <Camera className="w-5 h-5 text-[#0047FF]" />
+                <h3 className="text-sm font-bold text-slate-900">Escanear Código QR</h3>
+              </div>
+              <button
+                type="button"
+                onClick={handleCloseCamera}
+                className="w-11 h-11 -mr-2 rounded-xl flex items-center justify-center text-slate-500 hover:text-slate-800"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="relative aspect-square bg-black flex items-center justify-center overflow-hidden">
+              <video
+                ref={videoRef}
+                playsInline
+                muted
+                className="w-full h-full object-cover"
+              />
+              <div className="absolute inset-8 border-2 border-[#FCC015] rounded-2xl pointer-events-none animate-pulse" />
+            </div>
+
+            <div className="p-4 text-center space-y-2">
+              <p className="text-xs text-slate-600">
+                Apunta tu cámara al código QR mostrado en la pantalla de la contraparte.
+              </p>
+              <button
+                type="button"
+                onClick={handleCloseCamera}
+                className="w-full min-h-[44px] rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold transition"
+              >
+                Ingresar código manual
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </div>

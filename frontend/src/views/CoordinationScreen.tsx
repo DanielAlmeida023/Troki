@@ -1,11 +1,78 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { useApp } from '../context/AppContext';
 import { useAuth } from '../context/AuthContext';
 import { TrokiCoin } from '../components/BrandAssets';
+import { ScreenHeader } from '../components/common/ScreenHeader';
+import { X, Clock, MapPin, UserCheck, ShieldCheck, CheckCircle2 } from 'lucide-react';
 
 const ATTIRE_UPPERS = ['POLO', 'CASACA', 'POLERA', 'CAMISA', 'CHOMPA'] as const;
 const ATTIRE_COLORS = ['AZUL', 'NEGRO', 'BLANCO', 'GRIS', 'ROJO', 'VERDE', 'AMARILLO'] as const;
 const ATTIRE_ACCESSORIES = ['MOCHILA', 'GORRA', 'LENTES', 'AUDIFONOS', 'NINGUNO'] as const;
+
+interface ScheduleSlot {
+  label: string;
+  date: Date;
+}
+
+function generateAvailableTimeSlots(): ScheduleSlot[] {
+  const slots: ScheduleSlot[] = [];
+  const now = new Date();
+
+  // Official safe campus delivery hours (09:00 to 19:00)
+  const hoursToCheck = [
+    { h: 9, m: 0 },
+    { h: 11, m: 0 },
+    { h: 13, m: 0 },
+    { h: 14, m: 30 },
+    { h: 16, m: 0 },
+    { h: 17, m: 30 },
+    { h: 18, m: 30 },
+  ];
+
+  // 1. Filter out hours that have already passed for today (P2-04 / RF-MEET-001)
+  // Must be at least 30 minutes in the future
+  for (const slot of hoursToCheck) {
+    const slotDate = new Date(now);
+    slotDate.setHours(slot.h, slot.m, 0, 0);
+    if (slotDate.getTime() > now.getTime() + 30 * 60 * 1000) {
+      const timeStr = `${String(slot.h).padStart(2, '0')}:${String(slot.m).padStart(2, '0')} hrs`;
+      slots.push({
+        label: `Hoy · ${timeStr}`,
+        date: slotDate,
+      });
+    }
+  }
+
+  // 2. Add Tomorrow's slots
+  const tomorrow = new Date(now);
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  for (const slot of hoursToCheck) {
+    const slotDate = new Date(tomorrow);
+    slotDate.setHours(slot.h, slot.m, 0, 0);
+    const timeStr = `${String(slot.h).padStart(2, '0')}:${String(slot.m).padStart(2, '0')} hrs`;
+    slots.push({
+      label: `Mañana · ${timeStr}`,
+      date: slotDate,
+    });
+  }
+
+  // 3. Fallback: Day after tomorrow if today has no slots
+  if (slots.length < 5) {
+    const dayAfter = new Date(now);
+    dayAfter.setDate(dayAfter.getDate() + 2);
+    for (const slot of hoursToCheck.slice(0, 4)) {
+      const slotDate = new Date(dayAfter);
+      slotDate.setHours(slot.h, slot.m, 0, 0);
+      const timeStr = `${String(slot.h).padStart(2, '0')}:${String(slot.m).padStart(2, '0')} hrs`;
+      slots.push({
+        label: `Pasado Mañana · ${timeStr}`,
+        date: slotDate,
+      });
+    }
+  }
+
+  return slots;
+}
 
 export const CoordinationScreen: React.FC = () => {
   const {
@@ -21,15 +88,19 @@ export const CoordinationScreen: React.FC = () => {
 
   const item = selectedItem || items[0];
 
+  const availableSlots = useMemo(() => generateAvailableTimeSlots(), []);
+  const [selectedSlotIndex, setSelectedSlotIndex] = useState<number>(0);
+  const selectedSlot = availableSlots[selectedSlotIndex] || availableSlots[0];
+
   // User requirement: Do NOT preload any safe point. The user must explicitly select one.
   const [selectedSafePointCode, setSelectedSafePointCode] = useState<string | null>(null);
-  const [selectedTimeSlot, setSelectedTimeSlot] = useState<string>('Hoy · 14:00 hrs');
   const [attireUpper, setAttireUpper] = useState<string>('POLO');
   const [attireColor, setAttireColor] = useState<string>('AZUL');
   const [attireAccessory, setAttireAccessory] = useState<string>('MOCHILA');
 
   const [openPicker, setOpenPicker] = useState<'SAFE_POINT' | 'TIME' | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [activeRoleTab, setActiveRoleTab] = useState<'RECEIVER' | 'SENDER'>('RECEIVER');
 
   if (!item) {
     return (
@@ -70,76 +141,42 @@ export const CoordinationScreen: React.FC = () => {
     }
     setIsSubmitting(true);
     try {
-      // Schedule 2 hours ahead in valid campus window (10:00 - 18:00 Lima)
-      const scheduledDate = new Date(Date.now() + 2 * 3600000);
-      scheduledDate.setUTCHours(19, 0, 0, 0); // 14:00 Lima time (UTC-5)
-      if (scheduledDate.getTime() <= Date.now()) {
-        scheduledDate.setUTCDate(scheduledDate.getUTCDate() + 1);
-      }
+      // Use strictly valid selected future schedule (P2-04)
+      const scheduledIso = selectedSlot ? selectedSlot.date.toISOString() : new Date(Date.now() + 2 * 3600000).toISOString();
 
       await createRealMeetingAndEscrow({
         item,
         safePointId: activeSafePoint.code,
         safePointName: activeSafePoint.name,
-        scheduledAt: scheduledDate.toISOString(),
+        scheduledAt: scheduledIso,
         buyerAttire: {
           upper: attireUpper,
           color: attireColor,
           accessory: attireAccessory,
         },
       });
-      showToast('¡Punto de encuentro y custodia de 72h confirmados!', 'success');
+      showToast('¡Punto de encuentro y compromiso de entrega de 72h confirmados!', 'success');
       navigate('verification');
     } catch (err: any) {
-      showToast(err?.message || 'No se pudo crear la custodia', 'error');
+      showToast(err?.message || 'No se pudo crear la solicitud', 'error');
     } finally {
       setIsSubmitting(false);
     }
   };
 
   return (
-    <div className="flex-1 bg-white px-9 pt-6 pb-6 flex flex-col select-none relative">
-      {/* Top Navigation Bar with Back Button */}
-      <div className="flex items-center justify-between mb-4">
-        <button
-          type="button"
-          onClick={goBack}
-          className="flex items-center gap-1.5 text-gray-700 hover:text-black active:scale-95 transition py-1 -ml-1 pr-3 rounded-lg"
-          aria-label="Volver a la pantalla anterior"
-        >
-          <svg
-            viewBox="0 0 24 24"
-            className="w-6 h-6 stroke-current fill-none stroke-[2.5]"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <polyline points="15 18 9 12 15 6" />
-          </svg>
-          <span className="text-sm font-semibold">Volver</span>
-        </button>
-        <span className="text-[11px] font-semibold tracking-wider text-gray-400 uppercase">
-          Punto de Encuentro
-        </span>
-      </div>
+    <div className="flex-1 bg-white px-4 sm:px-6 pt-3 pb-6 flex flex-col relative">
+      {/* Unified Standard ScreenHeader with single accessible back button */}
+      <ScreenHeader title="Punto de Encuentro" onBack={goBack} />
 
       {/* Top Rounded Product Photo matching Screen 6 */}
-      <div className="w-full aspect-[1.08/1] rounded-[18px] overflow-hidden bg-[#0088CC] shadow-xs mb-5 relative">
+      <div className="w-full aspect-[1.08/1] rounded-[18px] overflow-hidden bg-[#0088CC] shadow-sm mb-5 relative">
         <img
           src={item.imageUrl}
           alt={item.title}
           className="w-full h-full object-cover"
           draggable={false}
         />
-        <button
-          type="button"
-          onClick={goBack}
-          aria-label="Volver"
-          className="absolute top-3 left-3 w-9 h-9 rounded-full bg-black/40 hover:bg-black/60 backdrop-blur-xs text-white flex items-center justify-center transition active:scale-95"
-        >
-          <svg viewBox="0 0 24 24" className="w-5 h-5 stroke-white fill-none stroke-[2.5]" strokeLinecap="round" strokeLinejoin="round">
-            <polyline points="15 18 9 12 15 6" />
-          </svg>
-        </button>
       </div>
 
       {/* Product Title & Seller Metadata matching Screen 6 */}
@@ -158,7 +195,75 @@ export const CoordinationScreen: React.FC = () => {
       </div>
 
       {/* Description matching Screen 6 */}
-      <p className="text-[#4A4A4A] text-[18px] leading-[1.35] mb-4">{item.description}</p>
+      <p className="text-[#4A4A4A] text-[17px] leading-[1.35] mb-4">{item.description}</p>
+
+      {/* Role-Differentiated Timeline Card (F-34 / R5) */}
+      <div className="rounded-2xl bg-slate-50 border border-slate-200 p-4 mb-4 space-y-3">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-1.5">
+            <Clock className="w-4 h-4 text-[#0047FF]" />
+            <h3 className="text-xs font-bold text-slate-900">
+              Pasos del Intercambio en Campus
+            </h3>
+          </div>
+          <div className="flex rounded-lg bg-slate-200/70 p-0.5 text-[10px] font-bold">
+            <button
+              type="button"
+              onClick={() => setActiveRoleTab('RECEIVER')}
+              className={`px-2.5 py-1 rounded-md transition ${
+                activeRoleTab === 'RECEIVER'
+                  ? 'bg-white text-[#0047FF] shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              Quién Recibe
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveRoleTab('SENDER')}
+              className={`px-2.5 py-1 rounded-md transition ${
+                activeRoleTab === 'SENDER'
+                  ? 'bg-white text-[#0047FF] shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              Quién Entrega
+            </button>
+          </div>
+        </div>
+
+        {activeRoleTab === 'RECEIVER' ? (
+          <div className="space-y-2 text-xs text-slate-700">
+            <div className="flex items-start gap-2">
+              <span className="w-5 h-5 rounded-full bg-blue-100 text-[#0047FF] font-bold flex items-center justify-center text-[10px] shrink-0 mt-0.5">1</span>
+              <p><strong className="text-slate-900">Solicitud:</strong> Se reservan tus Trokilines en custodia segura de 72h.</p>
+            </div>
+            <div className="flex items-start gap-2">
+              <span className="w-5 h-5 rounded-full bg-blue-100 text-[#0047FF] font-bold flex items-center justify-center text-[10px] shrink-0 mt-0.5">2</span>
+              <p><strong className="text-slate-900">Encuentro:</strong> Acudes al punto seguro con tu vestimenta ({attireUpper} {attireColor}).</p>
+            </div>
+            <div className="flex items-start gap-2">
+              <span className="w-5 h-5 rounded-full bg-blue-100 text-[#0047FF] font-bold flex items-center justify-center text-[10px] shrink-0 mt-0.5">3</span>
+              <p><strong className="text-slate-900">Validación:</strong> Revisas el artículo y escaneas el QR del donador para completar la entrega.</p>
+            </div>
+          </div>
+        ) : (
+          <div className="space-y-2 text-xs text-slate-700">
+            <div className="flex items-start gap-2">
+              <span className="w-5 h-5 rounded-full bg-amber-100 text-amber-800 font-bold flex items-center justify-center text-[10px] shrink-0 mt-0.5">1</span>
+              <p><strong className="text-slate-900">Acuerdo:</strong> Aceptas la solicitud del estudiante y confirmas tu asistencia.</p>
+            </div>
+            <div className="flex items-start gap-2">
+              <span className="w-5 h-5 rounded-full bg-amber-100 text-amber-800 font-bold flex items-center justify-center text-[10px] shrink-0 mt-0.5">2</span>
+              <p><strong className="text-slate-900">Campus:</strong> Llevas el artículo al Punto Seguro PUCP seleccionado.</p>
+            </div>
+            <div className="flex items-start gap-2">
+              <span className="w-5 h-5 rounded-full bg-amber-100 text-amber-800 font-bold flex items-center justify-center text-[10px] shrink-0 mt-0.5">3</span>
+              <p><strong className="text-slate-900">Acreditación:</strong> Muestras tu código QR y recibes tus Trokilines de inmediato.</p>
+            </div>
+          </div>
+        )}
+      </div>
 
       {/* Stacked Coordination Selector Buttons matching Screen 6 */}
       <div className="mt-auto space-y-3.5 pb-2">
@@ -166,13 +271,12 @@ export const CoordinationScreen: React.FC = () => {
         <button
           type="button"
           onClick={() => setOpenPicker(openPicker === 'SAFE_POINT' ? null : 'SAFE_POINT')}
-          className="w-full h-[54px] rounded-[18px] bg-[#F9DC68] hover:bg-[#F7D24C] active:scale-[0.99] transition flex items-center justify-between px-7 shadow-xs"
+          className="w-full h-[54px] rounded-[18px] bg-[#F9DC68] hover:bg-[#F7D24C] active:scale-[0.99] transition flex items-center justify-between px-7 shadow-sm"
         >
           <span className="w-8" />
           <span className="text-white font-bold text-[19px] tracking-tight truncate">
             {selectedSafePointCode ? `Recoger en (${selectedSafePointCode})` : 'Recoger en'}
           </span>
-          {/* Exact Wide Chevron Down SVG from Screen 6 */}
           <svg
             viewBox="0 0 36 20"
             className="w-9 h-5 stroke-white fill-none shrink-0"
@@ -188,13 +292,12 @@ export const CoordinationScreen: React.FC = () => {
         <button
           type="button"
           onClick={() => setOpenPicker(openPicker === 'TIME' ? null : 'TIME')}
-          className="w-full h-[54px] rounded-[18px] bg-[#8AB4F8] hover:bg-[#76A7F7] active:scale-[0.99] transition flex items-center justify-between px-7 shadow-xs"
+          className="w-full h-[54px] rounded-[18px] bg-[#8AB4F8] hover:bg-[#76A7F7] active:scale-[0.99] transition flex items-center justify-between px-7 shadow-sm"
         >
           <span className="w-7" />
-          <span className="text-white font-bold text-[19px] tracking-tight">
-            Hora ({selectedTimeSlot})
+          <span className="text-white font-bold text-[19px] tracking-tight truncate">
+            Hora ({selectedSlot?.label || 'Seleccionar'})
           </span>
-          {/* Exact Plus SVG from Screen 6 */}
           <svg
             viewBox="0 0 24 24"
             className="w-7 h-7 stroke-white fill-none shrink-0"
@@ -206,23 +309,45 @@ export const CoordinationScreen: React.FC = () => {
         </button>
       </div>
 
-      {/* Safe-Point & Time / Zero Free-Text Attire Sheet */}
+      {/* Redesigned Modal (P1-05): Item thumbnail, title, price and status clearly visible without obstructive overlay */}
       {openPicker && (
-        <div className="fixed inset-0 z-50 bg-black/50 flex items-end sm:items-center justify-center p-4">
-          <div className="w-full max-w-[380px] bg-white rounded-3xl p-6 shadow-2xl space-y-4">
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-3 sm:p-4">
+          <div className="w-full max-w-md bg-white rounded-3xl p-5 sm:p-6 shadow-2xl space-y-4 max-h-[90dvh] flex flex-col">
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-bold text-[#001E5A]">
                 {openPicker === 'SAFE_POINT'
                   ? 'Seleccionar Punto Seguro PUCP'
-                  : 'Horario y Vestimenta (Sin Chat Libre)'}
+                  : 'Horario y Vestimenta'}
               </h3>
               <button
                 type="button"
                 onClick={() => setOpenPicker(null)}
-                className="w-7 h-7 rounded-full bg-gray-100 text-gray-600 text-sm font-bold"
+                aria-label="Cerrar ventana de selección"
+                className="w-11 h-11 -mr-2 rounded-xl flex items-center justify-center text-gray-500 hover:text-gray-800 hover:bg-gray-100 transition"
               >
-                ×
+                <X className="w-5 h-5 stroke-[2.2]" />
               </button>
+            </div>
+
+            {/* Product Summary Header Card: Prevents information occlusion (P1-05) */}
+            <div className="flex items-center gap-3 p-3 bg-slate-50 rounded-2xl border border-slate-200/80 shrink-0">
+              <img
+                src={item.imageUrl}
+                alt={item.title}
+                className="w-12 h-12 rounded-xl object-cover shrink-0 border border-slate-200"
+              />
+              <div className="flex-1 min-w-0">
+                <h4 className="text-xs font-bold text-slate-900 truncate">{item.title}</h4>
+                <p className="text-[11px] text-slate-500">De {item.sellerName}</p>
+                <span className="inline-block mt-0.5 text-[9.5px] font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.2 rounded border border-emerald-200">
+                  Disponible para entrega
+                </span>
+              </div>
+              <div className="text-right shrink-0">
+                <span className="text-sm font-black text-[#0047FF]">
+                  {item.priceTL.toFixed(2).replace('.', ',')} TL
+                </span>
+              </div>
             </div>
 
             {openPicker === 'SAFE_POINT' ? (
@@ -245,7 +370,7 @@ export const CoordinationScreen: React.FC = () => {
                       setSelectedSafePointCode(sp.code);
                       setOpenPicker('TIME');
                     }}
-                    className={`w-full text-left p-3 rounded-xl border text-xs font-semibold transition ${
+                    className={`w-full text-left p-3 rounded-xl border text-xs font-semibold min-h-[44px] transition ${
                       selectedSafePointCode === sp.code
                         ? 'border-[#0047FF] bg-blue-50 text-[#0047FF]'
                         : 'border-gray-200 text-gray-700 hover:bg-gray-50'
@@ -257,29 +382,24 @@ export const CoordinationScreen: React.FC = () => {
                 ))}
               </div>
             ) : (
-              <div className="space-y-3">
+              <div className="space-y-3 overflow-y-auto max-h-[260px]">
                 <div>
                   <label className="block text-[11px] font-bold text-gray-600 mb-1">
-                    Turno en Campus (08:00 - 20:00)
+                    Turno en Campus (Horarios vigentes para hoy y próximos días)
                   </label>
                   <div className="grid grid-cols-2 gap-2">
-                    {[
-                      'Hoy · 12:00 hrs',
-                      'Hoy · 14:00 hrs',
-                      'Hoy · 16:30 hrs',
-                      'Mañana · 11:00 hrs',
-                    ].map((slot) => (
+                    {availableSlots.map((slot, idx) => (
                       <button
-                        key={slot}
+                        key={slot.label}
                         type="button"
-                        onClick={() => setSelectedTimeSlot(slot)}
-                        className={`p-2 rounded-xl border text-xs font-semibold ${
-                          selectedTimeSlot === slot
+                        onClick={() => setSelectedSlotIndex(idx)}
+                        className={`p-2 rounded-xl border text-xs font-semibold min-h-[44px] flex items-center justify-center transition ${
+                          selectedSlotIndex === idx
                             ? 'border-[#0047FF] bg-blue-50 text-[#0047FF]'
-                            : 'border-gray-200 text-gray-700'
+                            : 'border-gray-200 text-gray-700 hover:bg-gray-50'
                         }`}
                       >
-                        {slot}
+                        {slot.label}
                       </button>
                     ))}
                   </div>
@@ -291,7 +411,7 @@ export const CoordinationScreen: React.FC = () => {
                     <select
                       value={attireUpper}
                       onChange={(e) => setAttireUpper(e.target.value)}
-                      className="w-full h-9 px-2 rounded-lg border border-gray-300 text-xs"
+                      className="w-full h-10 px-2 rounded-lg border border-gray-300 text-xs"
                     >
                       {ATTIRE_UPPERS.map((u) => (
                         <option key={u} value={u}>
@@ -305,7 +425,7 @@ export const CoordinationScreen: React.FC = () => {
                     <select
                       value={attireColor}
                       onChange={(e) => setAttireColor(e.target.value)}
-                      className="w-full h-9 px-2 rounded-lg border border-gray-300 text-xs"
+                      className="w-full h-10 px-2 rounded-lg border border-gray-300 text-xs"
                     >
                       {ATTIRE_COLORS.map((c) => (
                         <option key={c} value={c}>
@@ -321,7 +441,7 @@ export const CoordinationScreen: React.FC = () => {
                     <select
                       value={attireAccessory}
                       onChange={(e) => setAttireAccessory(e.target.value)}
-                      className="w-full h-9 px-2 rounded-lg border border-gray-300 text-xs"
+                      className="w-full h-10 px-2 rounded-lg border border-gray-300 text-xs"
                     >
                       {ATTIRE_ACCESSORIES.map((a) => (
                         <option key={a} value={a}>
@@ -338,7 +458,7 @@ export const CoordinationScreen: React.FC = () => {
               type="button"
               disabled={isSubmitting || !selectedSafePointCode}
               onClick={handleConfirmRequest}
-              className="w-full h-12 rounded-2xl bg-[#0047FF] hover:bg-[#0039CC] text-white font-bold text-sm shadow-md transition disabled:opacity-50 disabled:cursor-not-allowed"
+              className="w-full h-12 rounded-2xl bg-[#0047FF] hover:bg-[#0039CC] text-white font-bold text-sm shadow-md transition disabled:opacity-50 disabled:cursor-not-allowed shrink-0"
             >
               {isSubmitting
                 ? 'Confirmando entrega segura...'

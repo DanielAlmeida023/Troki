@@ -30,5 +30,19 @@ export async function loadMigrations(): Promise<SqlMigration[]> {
         'utf8',
       ),
     },
+    {
+      version: 6,
+      sql: await readFile(
+        new URL('./migrations/006-reconcile-schema-repositories.sql', import.meta.url),
+        'utf8',
+      ),
+    },
+    {
+      version: 7,
+      sql: await readFile(
+        new URL('./migrations/007-milestone2-persistence-and-filtering.sql', import.meta.url),
+        'utf8',
+      ),
+    },
   ];
 }

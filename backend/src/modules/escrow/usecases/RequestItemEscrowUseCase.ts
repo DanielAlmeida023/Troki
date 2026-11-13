@@ -36,6 +36,7 @@ export class RequestItemEscrowUseCase {
   ) {}
 
   public async execute(dto: RequestItemEscrowDTO): Promise<EscrowCreationResult> {
+    const requestedQuantity = dto.requestedQuantity ?? 1;
     return await this.lockManager.acquire(`item_lock_${dto.itemId}`, async () => {
       if (!this.itemStockReader.getItemDetails) {
         throw new InvalidOperationException("ERR_ITEM_DETAILS_UNAVAILABLE", "Lector de inventario no disponible.");
@@ -46,9 +47,18 @@ export class RequestItemEscrowUseCase {
       }
 
       if (item.sellerId === dto.buyerId) {
+        throw new DomainHttpException({
+          status: 403,
+          code: "ERR_SELF_EXCHANGE",
+          title: "Auto-intercambio No Permitido",
+          detail: "No puedes solicitar un intercambio o reserva de un artículo publicado por ti mismo.",
+        });
+      }
+
+      if (dto.isSolidarityDonation === true && !item.isSolidarityDonation) {
         throw new InvalidOperationException(
-          "ERR_SELF_EXCHANGE",
-          "No puedes solicitar un intercambio o reserva de un artículo publicado por ti mismo."
+          "ERR_SOLIDARITY_MISMATCH",
+          "No puedes solicitar como donación solidaria un artículo publicado con precio comercial."
         );
       }
 
@@ -78,7 +88,7 @@ export class RequestItemEscrowUseCase {
       }
 
       // Check stock availability
-      if (item.quantityAvailable < dto.requestedQuantity) {
+      if (item.quantityAvailable < requestedQuantity) {
         const waitingEntries = await this.fifoRepo.getWaitingEntries(dto.itemId);
         if (waitingEntries.some((e) => e.buyerId === dto.buyerId)) {
           throw new InvalidOperationException(
@@ -99,7 +109,7 @@ export class RequestItemEscrowUseCase {
           id: crypto.randomUUID(),
           itemId: dto.itemId,
           buyerId: dto.buyerId,
-          requestedQuantity: dto.requestedQuantity,
+          requestedQuantity,
           queuedAt: new Date().toISOString(),
           status: "WAITING",
         });
@@ -110,12 +120,12 @@ export class RequestItemEscrowUseCase {
           success: true,
           status: "WAITLIST_QUEUED",
           queuePosition: position,
-          message: `Stock no disponible temporalmente (${item.quantityAvailable} disponible vs ${dto.requestedQuantity} solicitado). Has sido colocado en el puesto #${position} de la cola FIFO.`,
+          message: `Stock no disponible temporalmente (${item.quantityAvailable} disponible vs ${requestedQuantity} solicitado). Has sido colocado en el puesto #${position} de la cola FIFO.`,
         };
       }
 
       // Stock is available -> reserve
-      const totalTL = item.isSolidarityDonation ? 0 : item.unitPriceTL * dto.requestedQuantity;
+      const totalTL = item.isSolidarityDonation ? 0 : item.unitPriceTL * requestedQuantity;
 
       // Validate buyer has sufficient funds before creating escrow
       const balance = await this.walletService.getAvailableBalance(dto.buyerId);
@@ -127,7 +137,7 @@ export class RequestItemEscrowUseCase {
       }
 
       if (typeof this.itemStockReader.reserveStock === "function") {
-        const reserved = await this.itemStockReader.reserveStock(dto.itemId, dto.requestedQuantity);
+        const reserved = await this.itemStockReader.reserveStock(dto.itemId, requestedQuantity);
         if (!reserved) {
           throw new InvalidOperationException(
             "ERR_STOCK_RESERVATION_FAILED",
@@ -135,7 +145,7 @@ export class RequestItemEscrowUseCase {
           );
         }
       } else {
-        item.quantityAvailable -= dto.requestedQuantity;
+        item.quantityAvailable -= requestedQuantity;
       }
 
       const escrowId = crypto.randomUUID();
@@ -147,7 +157,7 @@ export class RequestItemEscrowUseCase {
         buyerId: dto.buyerId,
         sellerId: item.sellerId,
         itemId: dto.itemId,
-        quantityCommitted: dto.requestedQuantity,
+        quantityCommitted: requestedQuantity,
         unitPriceTL: item.unitPriceTL,
         totalAmountTL: totalTL,
         isSolidarityDonation: item.isSolidarityDonation,
@@ -172,6 +182,7 @@ export class RequestItemEscrowUseCase {
         status: EscrowStatus.LOCKED_72H,
         quantityCommitted: dto.requestedQuantity,
         totalTL,
+        totalAmountTL: totalTL,
         expiresAt,
         message: "Custodia de 72 horas creada exitosamente y fondos retenidos.",
       };

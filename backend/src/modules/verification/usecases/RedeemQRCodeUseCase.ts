@@ -6,6 +6,7 @@ import { GenerateDynamicQRUseCase } from "./GenerateDynamicQRUseCase.js";
 import { ImpactGamificationService } from "../../gamification/usecases/ImpactGamificationService.js";
 import { CategoryEnum, EscrowStatus } from "../../../shared/contracts/exchange-contracts.js";
 import {
+  DomainHttpException,
   EntityNotFoundException,
   InvalidOperationException,
 } from "../../../shared/contracts/error-contracts.js";
@@ -15,7 +16,9 @@ export const RedeemQRCodeSchema = z.object({
   escrowId: z.string().uuid(),
   scannerUserId: z.string().uuid(),
   qrToken: z.string().optional(),
+  token: z.string().optional(),
   fallbackCode: z.string().optional(),
+  alphanumericFallback: z.string().optional(),
 });
 export type RedeemQRCodeDTO = z.infer<typeof RedeemQRCodeSchema>;
 
@@ -37,7 +40,9 @@ export class RedeemQRCodeUseCase {
     safePointBonusEarnedTL: number;
     message: string;
   }> {
-    if (!dto.qrToken && !dto.fallbackCode) {
+    const qrToken = dto.qrToken || dto.token;
+    const fallbackCode = dto.fallbackCode || dto.alphanumericFallback;
+    if (!qrToken && !fallbackCode) {
       throw new InvalidOperationException(
         "ERR_MISSING_VERIFICATION_PAYLOAD",
         "Debes proporcionar el token QR dinámico o el código alfanumérico alternativo de 6 caracteres."
@@ -50,27 +55,29 @@ export class RedeemQRCodeUseCase {
     }
 
     if (escrow.buyerId !== dto.scannerUserId && escrow.sellerId !== dto.scannerUserId) {
-      throw new InvalidOperationException(
-        "ERR_UNAUTHORIZED_REDEMPTION",
-        "Solo los participantes del intercambio pueden escanear el código QR."
-      );
+      throw new DomainHttpException({
+        status: 403,
+        code: "ERR_UNAUTHORIZED_REDEMPTION",
+        title: "No autorizado",
+        detail: "Solo los participantes del intercambio pueden escanear el código QR.",
+      });
     }
 
     // Verify token or fallback
     let verifiedEscrowId = "";
     let issuerUserId = "";
 
-    if (dto.qrToken) {
-      const payload = this.qrSigner.verifyToken(dto.qrToken);
+    if (qrToken) {
+      const payload = this.qrSigner.verifyToken(qrToken);
       verifiedEscrowId = payload.escrowId;
       issuerUserId = payload.userId;
-    } else if (dto.fallbackCode) {
-      const session = this.generateQRUseCase.getSessionByFallbackCode(dto.fallbackCode);
+    } else if (fallbackCode) {
+      const session = this.generateQRUseCase.getSessionByFallbackCode(fallbackCode);
       if (session) {
         verifiedEscrowId = session.escrowId;
         issuerUserId = session.userId;
-        this.generateQRUseCase.invalidateFallback(dto.fallbackCode);
-      } else if (escrow.fallbackCode && escrow.fallbackCode === dto.fallbackCode) {
+        this.generateQRUseCase.invalidateFallback(fallbackCode);
+      } else if (escrow.fallbackCode && escrow.fallbackCode === fallbackCode) {
         verifiedEscrowId = escrow.id;
         issuerUserId = dto.scannerUserId === escrow.buyerId ? escrow.sellerId : escrow.buyerId;
         escrow.fallbackCode = undefined;
@@ -90,10 +97,12 @@ export class RedeemQRCodeUseCase {
     }
 
     if (issuerUserId === dto.scannerUserId) {
-      throw new InvalidOperationException(
-        "ERR_SELF_SCAN",
-        "No puedes escanear tu propio código QR. La contraparte debe escanearlo."
-      );
+      throw new DomainHttpException({
+        status: 403,
+        code: "ERR_SELF_SCAN",
+        title: "No permitido",
+        detail: "No puedes escanear tu propio código QR. La contraparte debe escanearlo.",
+      });
     }
 
     // RN-05 / RF-WAL-006: Safe point bonus (+5 TL) is prohibited on 0 TL solidarity donations

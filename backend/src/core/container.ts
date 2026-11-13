@@ -105,6 +105,12 @@ import { GamificationController } from '../modules/gamification/controllers/Gami
 import type { IGovernanceRepository } from '../modules/governance/repositories/IGovernanceRepository.js';
 import { InMemoryGovernanceRepository } from '../modules/governance/repositories/InMemoryGovernanceRepository.js';
 import { PostgresGovernanceRepository } from '../modules/governance/repositories/PostgresGovernanceRepository.js';
+import type { IClaimRepository } from '../modules/governance/repositories/IClaimRepository.js';
+import { PostgresClaimRepository } from '../modules/governance/repositories/PostgresClaimRepository.js';
+import { InMemoryClaimRepository } from '../modules/governance/repositories/InMemoryClaimRepository.js';
+import type { IFavoriteRepository } from '../modules/catalog/domain/repositories/IFavoriteRepository.js';
+import { PostgresFavoriteRepository } from '../modules/catalog/infrastructure/PostgresFavoriteRepository.js';
+import { InMemoryFavoriteRepository } from '../modules/catalog/infrastructure/InMemoryFavoriteRepository.js';
 import { ProcessGhostingUseCase } from '../modules/governance/usecases/ProcessGhostingUseCase.js';
 import { SubmitReportUseCase } from '../modules/governance/usecases/SubmitReportUseCase.js';
 import { ResolveDisputeUseCase } from '../modules/governance/usecases/ResolveDisputeUseCase.js';
@@ -136,6 +142,8 @@ export interface AppContainer {
   safePointRepo: ISafePointRepository;
   impactRepo: IImpactRepository;
   govRepo: IGovernanceRepository;
+  claimRepo: IClaimRepository;
+  favoriteRepo: IFavoriteRepository;
 
   walletService: TrokilinesLedgerService;
   escrowFacade: EscrowServiceFacade;
@@ -184,6 +192,8 @@ export function createInMemoryContainer(): AppContainer {
   const safePointRepo = new InMemorySafePointRepository();
   const impactRepo = new InMemoryImpactRepository();
   const govRepo = new InMemoryGovernanceRepository();
+  const claimRepo = new InMemoryClaimRepository();
+  const favoriteRepo = new InMemoryFavoriteRepository();
 
   const walletService = new TrokilinesLedgerService(walletRepo, ledgerRepo, uow);
   const gamificationService = new ImpactGamificationService(impactRepo, itemStockReader);
@@ -347,6 +357,8 @@ export function createInMemoryContainer(): AppContainer {
     safePointRepo,
     impactRepo,
     govRepo,
+    claimRepo,
+    favoriteRepo,
     walletService,
     escrowFacade,
     gamificationService,
@@ -402,6 +414,8 @@ export interface PostgresContainer {
   safePointRepo: ISafePointRepository;
   impactRepo: IImpactRepository;
   govRepo: IGovernanceRepository;
+  claimRepo: IClaimRepository;
+  favoriteRepo: IFavoriteRepository;
   processExpiredEscrowsUseCase: ProcessExpiredEscrowsUseCase;
   walletController: WalletController;
   escrowController: EscrowController;
@@ -465,6 +479,8 @@ export function createContainer(options?: ContainerOptions): AppContainer | Post
   const safePointRepo = new PostgresSafePointRepository(db);
   const impactRepo = new PostgresImpactRepository(db);
   const govRepo = new PostgresGovernanceRepository(db);
+  const claimRepo = new PostgresClaimRepository(db);
+  const favoriteRepo = new PostgresFavoriteRepository(options.pool);
 
   const itemStockReader = new PostgresCatalogStockAdapter(db, catalog);
   const needSettlement = new PostgresNeedSettlementAdapter(db, needs);
@@ -652,6 +668,8 @@ export function createContainer(options?: ContainerOptions): AppContainer | Post
     safePointRepo,
     impactRepo,
     govRepo,
+    claimRepo,
+    favoriteRepo,
     processExpiredEscrowsUseCase,
     walletController,
     escrowController,

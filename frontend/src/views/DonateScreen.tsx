@@ -3,7 +3,8 @@ import { useApp } from '../context/AppContext';
 import { useAuth } from '../context/AuthContext';
 import { api } from '../services/api';
 import { TrokiCoin } from '../components/BrandAssets';
-import { Leaf } from 'lucide-react';
+import { ScreenHeader } from '../components/common/ScreenHeader';
+import { Leaf, UploadCloud, CheckCircle2 } from 'lucide-react';
 import type { CategoryCode, ItemCondition } from '../types';
 
 // Factores oficiales ACV PUCP (RF-VAL-008 & RF-VAL-011)
@@ -163,31 +164,13 @@ export const DonateScreen: React.FC = () => {
   };
 
   return (
-    <div className="flex-1 bg-white px-6 pt-6 pb-8 flex flex-col select-none">
-      <div className="flex items-center gap-3 mb-1">
-        <button
-          type="button"
-          onClick={goBack}
-          className="w-8 h-8 flex items-center justify-center text-[#111111] active:scale-95 -ml-1"
-          aria-label="Volver"
-        >
-          <svg
-            viewBox="0 0 24 24"
-            className="w-6 h-6 stroke-current fill-none"
-            strokeWidth="2.4"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <polyline points="15 18 9 12 15 6" />
-          </svg>
-        </button>
-        <h1 className="text-[22px] font-bold text-[#111111] tracking-tight">
-          Donar / Publicar Objeto
-        </h1>
-      </div>
-      <p className="text-xs text-[#666666] mb-5 pl-11">
-        Publica materiales que ya no uses y gana Trokilines
-      </p>
+    <div className="flex-1 bg-white px-5 pt-3 pb-8 flex flex-col select-none">
+      <ScreenHeader
+        title="Donar / Publicar Objeto"
+        subtitle="Publica materiales que ya no uses y gana Trokilines"
+        onBack={goBack}
+        className="mb-3"
+      />
 
       <form onSubmit={handlePublish} className="space-y-4">
         {/* Photo Upload Box */}
@@ -203,7 +186,8 @@ export const DonateScreen: React.FC = () => {
                 className="w-full h-full object-cover"
               />
             ) : (
-              <div className="text-center px-4">
+              <div className="text-center px-4 flex flex-col items-center">
+                <UploadCloud className="w-8 h-8 text-[#4D8AF0] mb-1.5" />
                 <p className="text-xs font-bold text-[#0047FF]">
                   {isUploadingImage
                     ? 'Subiendo fotografía...'
@@ -223,7 +207,8 @@ export const DonateScreen: React.FC = () => {
           </label>
           {uploadedImageId && (
             <p className="text-[11px] text-emerald-700 font-semibold mt-1 flex items-center gap-1">
-              ✓ Fotografía lista para publicar
+              <CheckCircle2 className="w-3.5 h-3.5" />
+              <span>Fotografía lista para publicar</span>
             </p>
           )}
         </div>
@@ -474,13 +459,13 @@ export const DonateScreen: React.FC = () => {
                     </div>
                   </div>
 
-                  {/* Stepper Buttons */}
+                  {/* Stepper Buttons with >= 44px ergonomics & valid shadow-sm */}
                   <div className="flex items-center justify-center gap-3 pt-0.5">
                     <button
                       type="button"
                       disabled={currentPrice <= valuation.minTL}
                       onClick={() => setCustomPriceTL((p) => Math.max(valuation.minTL, (p ?? valuation.suggestedPriceTL) - 1))}
-                      className="h-7 px-3 rounded-lg bg-white border border-gray-200 font-bold text-xs text-gray-700 active:scale-95 disabled:opacity-40 shadow-xs"
+                      className="min-h-[44px] min-w-[44px] px-3.5 rounded-xl bg-white border border-gray-200 font-bold text-xs text-gray-700 active:scale-95 disabled:opacity-40 shadow-sm"
                     >
                       − 1 TL
                     </button>
@@ -491,7 +476,7 @@ export const DonateScreen: React.FC = () => {
                       type="button"
                       disabled={currentPrice >= valuation.maxTL}
                       onClick={() => setCustomPriceTL((p) => Math.min(valuation.maxTL, (p ?? valuation.suggestedPriceTL) + 1))}
-                      className="h-7 px-3 rounded-lg bg-white border border-gray-200 font-bold text-xs text-gray-700 active:scale-95 disabled:opacity-40 shadow-xs"
+                      className="min-h-[44px] min-w-[44px] px-3.5 rounded-xl bg-white border border-gray-200 font-bold text-xs text-gray-700 active:scale-95 disabled:opacity-40 shadow-sm"
                     >
                       + 1 TL
                     </button>

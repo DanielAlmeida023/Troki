@@ -10,6 +10,12 @@ import type {
 import { api } from '../services/api';
 import { useAuth } from './AuthContext';
 import { useWallet } from './WalletContext';
+import {
+  saveOfflineActiveCoordination,
+  getOfflineActiveCoordination,
+} from '../services/offlineStorage';
+import { PwaInstallPrompt } from '../components/common/PwaInstallPrompt';
+import { OnboardingModal } from '../components/onboarding/OnboardingModal';
 
 interface ToastMessage {
   id: string;
@@ -153,8 +159,36 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   useEffect(() => {
     if (user) {
       refreshEscrows();
+      api.getFavorites()
+        .then((remoteFavs) => {
+          if (Array.isArray(remoteFavs)) {
+            setSavedItemIds((prev) => Array.from(new Set([...prev, ...remoteFavs])));
+          }
+        })
+        .catch(() => {
+          // Keep local storage favorites on network disconnect
+        });
     }
   }, [user, refreshEscrows]);
+
+  // Sync active meeting into IndexedDB for offline campus access (RNF-REL-004 / F-30)
+  useEffect(() => {
+    if (activeMeeting) {
+      const myRole = user?.id === activeMeeting.sellerId ? 'SELLER' : 'BUYER';
+      saveOfflineActiveCoordination({
+        escrowId: activeMeeting.escrowId,
+        itemTitle: activeMeeting.itemTitle,
+        itemPrice: activeMeeting.itemPriceTL,
+        safePointName: activeMeeting.safePointName,
+        safePointDetails: activeMeeting.safePointId,
+        scheduledAt: activeMeeting.scheduledAt,
+        myRole,
+        cachedAt: new Date().toISOString(),
+        itemImageUrl: activeMeeting.itemImageUrl,
+        counterpartyAttire: myRole === 'BUYER' ? activeMeeting.sellerAttire : activeMeeting.buyerAttire,
+      }).catch((err) => console.warn('[OfflineStorage] Error saving coordination:', err));
+    }
+  }, [activeMeeting, user?.id]);
 
   const navigate = (view: ScreenView) => {
     setHistory((prev) => [...prev, currentView]);
@@ -172,16 +206,21 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   };
 
-  const toggleSaveItem = (itemId: string) => {
-    setSavedItemIds((prev) => {
-      const exists = prev.includes(itemId);
-      const next = exists ? prev.filter((id) => id !== itemId) : [...prev, itemId];
-      showToast(
-        exists ? 'Eliminado de Objetos guardados' : 'Agregado a Objetos guardados',
-        exists ? 'info' : 'success',
-      );
-      return next;
-    });
+  const toggleSaveItem = async (itemId: string) => {
+    const exists = savedItemIds.includes(itemId);
+    const next = exists ? savedItemIds.filter((id) => id !== itemId) : [...savedItemIds, itemId];
+    setSavedItemIds(next);
+    showToast(
+      exists ? 'Eliminado de Objetos guardados' : 'Agregado a Objetos guardados',
+      exists ? 'info' : 'success',
+    );
+    if (user) {
+      try {
+        await api.toggleFavorite(itemId);
+      } catch (err) {
+        console.warn('Error syncing favorite with server:', err);
+      }
+    }
   };
 
   const savedItems = items.filter((item) => savedItemIds.includes(item.id));
@@ -229,6 +268,37 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setActiveMeeting(meetingObj);
       navigate('verification');
     } catch {
+      // Offline fallback: try reading from IndexedDB first (RNF-REL-004 / F-30)
+      const offline = await getOfflineActiveCoordination(escrow.id).catch(() => null);
+      if (offline) {
+        const meetingObj: MeetingCoordination = {
+          id: `offline-${escrow.id}`,
+          escrowId: escrow.id,
+          itemId: escrow.itemId || '',
+          itemTitle: offline.itemTitle || itemTitle,
+          itemPriceTL: offline.itemPrice || escrow.amountTL,
+          itemImageUrl: offline.itemImageUrl || itemImageUrl,
+          safePointId: offline.safePointDetails || 'CIA',
+          safePointName: offline.safePointName || 'Punto Seguro Campus PUCP',
+          scheduledAt: offline.scheduledAt,
+          buyerAttire: offline.myRole === 'BUYER' ? undefined : offline.counterpartyAttire,
+          sellerAttire: offline.myRole === 'SELLER' ? undefined : offline.counterpartyAttire,
+          buyerStatus: 'SCHEDULED',
+          sellerStatus: 'SCHEDULED',
+          isConfirmed: true,
+          expiresAt: escrow.expiresAt,
+          buyerCheckinAt: escrow.buyerCheckinAt,
+          sellerCheckinAt: escrow.sellerCheckinAt,
+          buyerId: escrow.buyerId,
+          sellerId: escrow.sellerId,
+          escrowStatus: escrow.status,
+        };
+        setActiveMeeting(meetingObj);
+        navigate('verification');
+        showToast('Modo sin conexión: cita recuperada de tu dispositivo.', 'info');
+        return;
+      }
+
       const defaultSp = safePoints[0];
       const meetingObj: MeetingCoordination = {
         id: `pending-${escrow.id}`,
@@ -334,6 +404,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }}
     >
       {children}
+      <PwaInstallPrompt />
+      <OnboardingModal />
     </AppContext.Provider>
   );
 };

@@ -6,6 +6,7 @@ import { MeetingSchedule } from "../domain/MeetingSchedule.js";
 import {
   AttireColorEnum,
   AttireUpperEnum,
+  EscrowStatus,
   PredefinedMeetingStatus,
 } from "../../../shared/contracts/exchange-contracts.js";
 import {
@@ -68,6 +69,17 @@ export class ProposeMeetingUseCase {
     const escrow = await this.escrowRepo.findById(dto.escrowId);
     if (!escrow) {
       throw new EntityNotFoundException("Contrato de custodia", dto.escrowId);
+    }
+
+    const currentStatus = escrow.getStatus();
+    if (
+      currentStatus !== EscrowStatus.LOCKED_72H &&
+      currentStatus !== EscrowStatus.MEETING_SCHEDULED
+    ) {
+      throw new InvalidOperationException(
+        "ERR_ESCROW_CLOSED",
+        `No se puede coordinar un encuentro en el estado actual del contrato: ${currentStatus}.`
+      );
     }
 
     if (escrow.buyerId !== dto.userId && escrow.sellerId !== dto.userId) {

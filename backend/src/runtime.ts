@@ -1,6 +1,7 @@
 import 'dotenv/config';
 import { z } from 'zod';
-import { createHandler } from './http/handler.js';
+import { createHandler, problemResponse } from './http/handler.js';
+import { AppError } from './shared/contracts/error-contracts.js';
 import { createContainer, storageFromEnvironment } from './core/container.js';
 import { createPool, PostgresUnitOfWork } from './shared/db/supabase-admin.js';
 import { CatalogManagementService } from './modules/catalog/CatalogManagementService.js';
@@ -84,24 +85,15 @@ export async function handleRoute(request: Request): Promise<Response> {
       singleton = undefined;
       throw error;
     });
-    return (await singleton).handler(request);
+    return await (await singleton).handler(request);
   } catch (error) {
     console.error('[ROUTE_ERROR]:', error);
-    let detailMsg = error instanceof Error ? `${error.name}: ${error.message}\nStack: ${error.stack}` : String(error);
     if (error instanceof z.ZodError) {
-      detailMsg = 'ZodValidationError: ' + error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join(', ');
+      return problemResponse(
+        new AppError(500, 'CONFIGURATION_ERROR', 'Error de configuración interna del servidor.'),
+        request,
+      );
     }
-    const problem = {
-      type: 'https://troki.app/errors/internal-error',
-      title: 'INTERNAL_ERROR',
-      status: 500,
-      detail: detailMsg,
-      instance: '/error',
-      code: 'INTERNAL_ERROR',
-    };
-    return new Response(JSON.stringify(problem), {
-      status: 500,
-      headers: { 'Content-Type': 'application/problem+json', 'Cache-Control': 'no-store' },
-    });
+    return problemResponse(error, request);
   }
 }

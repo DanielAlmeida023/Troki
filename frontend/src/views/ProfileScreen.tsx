@@ -1,9 +1,11 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useApp } from '../context/AppContext';
 import { useAuth } from '../context/AuthContext';
 import { useWallet } from '../context/WalletContext';
-import { api } from '../services/api';
+import { api, getCsrfToken } from '../services/api';
 import { TrokiCoin } from '../components/BrandAssets';
+import { ScreenHeader } from '../components/common/ScreenHeader';
+import type { Item } from '../types';
 import {
   ShieldCheck,
   MapPin,
@@ -22,6 +24,8 @@ import {
   ChevronRight,
   CheckCircle2,
   Plus,
+  Pause,
+  Play,
 } from 'lucide-react';
 
 export const ProfileScreen: React.FC = () => {
@@ -71,18 +75,122 @@ export const ProfileScreen: React.FC = () => {
   const studentCode = studentCodeMatch ? studentCodeMatch[1] : null;
   const isCachimbo = Boolean(user?.isFreshman);
 
-  // User items & escrows
-  const displayExchangeableItems = items.filter((i) => user && i.sellerId === user.id);
+  // User publications state (Real persistence from GET /api/v1/items/my)
+  const [myItems, setMyItems] = useState<Item[]>([]);
+  const [isLoadingMyItems, setIsLoadingMyItems] = useState<boolean>(true);
+
+  // Complaints submission state
+  const [isSubmittingComplaint, setIsSubmittingComplaint] = useState(false);
+  const [registeredClaimCode, setRegisteredClaimCode] = useState<string | null>(null);
+
+  const fetchMyPublishedItems = useCallback(async () => {
+    if (!user) {
+      setMyItems([]);
+      setIsLoadingMyItems(false);
+      return;
+    }
+    setIsLoadingMyItems(true);
+    try {
+      const res = await fetch('/api/v1/items/my', { credentials: 'include' });
+      if (res.ok) {
+        const json = await res.json();
+        const rawList = json.data || json.items || [];
+        const parsed: Item[] = rawList.map((raw: any) => {
+          const imageIds = Array.isArray(raw.image_ids)
+            ? raw.image_ids
+            : Array.isArray(raw.imageIds)
+              ? raw.imageIds
+              : [];
+          const firstImg = imageIds[0];
+          return {
+            id: raw.id,
+            title: raw.title,
+            description: raw.description,
+            category: raw.category,
+            condition: raw.condition,
+            priceTL: Number(raw.unit_price_tl ?? raw.priceTL ?? 0),
+            imageUrl: firstImg ? `/api/v1/items/images/${firstImg}` : '',
+            imageIds,
+            sellerName: user.fullName || 'Tú',
+            sellerId: raw.owner_id || raw.ownerId || user.id,
+            preferredSafePoint: raw.preferred_safe_point || raw.preferredSafePoint || 'CIA',
+            quantityAvailable: Number(raw.quantity_available ?? raw.quantityAvailable ?? 1),
+            status: (raw.status || 'ACTIVE') as 'ACTIVE' | 'PAUSED' | 'EXPIRED',
+            specs: raw.specs || {},
+            isSolidarityDonation: Boolean(raw.is_solidarity_donation ?? raw.isSolidarityDonation),
+            expiresAt: raw.expires_at || raw.expiresAt,
+          };
+        });
+        setMyItems(parsed);
+      } else {
+        setMyItems(items.filter((i) => i.sellerId === user.id));
+      }
+    } catch {
+      setMyItems(items.filter((i) => i.sellerId === user.id));
+    } finally {
+      setIsLoadingMyItems(false);
+    }
+  }, [user, items]);
+
+  useEffect(() => {
+    fetchMyPublishedItems();
+  }, [fetchMyPublishedItems]);
+
   const allMyEscrows = [...myEscrows.asBuyer, ...myEscrows.asSeller];
 
   const handlePauseItem = async (e: React.MouseEvent, itemId: string) => {
     e.stopPropagation();
     try {
       await api.pauseItem(itemId);
-      showToast('Publicación pausada en el catálogo', 'info');
+      showToast('Publicación pausada exitosamente', 'info');
+      setMyItems((prev) =>
+        prev.map((i) => (i.id === itemId ? { ...i, status: 'PAUSED' } : i)),
+      );
       await refreshCatalog();
     } catch (err: any) {
       showToast(err?.message || 'No se pudo pausar el artículo', 'error');
+    }
+  };
+
+  const handleClaimSubmit = async () => {
+    if (!complaintDetail.trim()) {
+      showToast('Por favor describe los hechos de tu reclamo o queja', 'warning');
+      return;
+    }
+    setIsSubmittingComplaint(true);
+    try {
+      const csrf = getCsrfToken();
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      if (csrf) headers['x-csrf-token'] = csrf;
+
+      const res = await fetch('/api/v1/governance/claims', {
+        method: 'POST',
+        headers,
+        credentials: 'include',
+        body: JSON.stringify({
+          claimantName: user?.fullName || 'ESTUDIANTE PUCP',
+          studentCode: studentCode || '20260001',
+          email: user?.email || 'estudiante@pucp.edu.pe',
+          claimType: complaintType,
+          details: `Detalle: ${complaintDetail.trim()}${complaintRequest.trim() ? `\nPedido concreto: ${complaintRequest.trim()}` : ''}`,
+        }),
+      });
+
+      if (!res.ok) {
+        const errJson = await res.json().catch(() => null);
+        throw new Error(errJson?.detail || 'No se pudo registrar la reclamación');
+      }
+
+      const json = await res.json();
+      const code = json.claimCode || `REC-${new Date().getFullYear()}-0001`;
+      setRegisteredClaimCode(code);
+      showToast(`Hoja de reclamación registrada con código formal ${code}`, 'success');
+      setComplaintDetail('');
+      setComplaintRequest('');
+    } catch (err: any) {
+      showToast(err?.message || 'Error al registrar hoja de reclamación', 'error');
+    } finally {
+      setIsSubmittingComplaint(false);
     }
   };
 
@@ -125,42 +233,33 @@ export const ProfileScreen: React.FC = () => {
   };
 
   return (
-    <div className="flex-1 bg-slate-50 min-h-full flex flex-col select-none pb-[120px]">
-      {/* Top App Bar */}
-      <div className="bg-white border-b border-gray-200/80 px-6 py-4 flex items-center justify-between sticky top-0 z-30 shadow-2xs">
-        <button
-          type="button"
-          onClick={goBack}
-          className="flex items-center gap-1.5 text-gray-700 hover:text-gray-900 active:scale-95 transition text-xs font-bold -ml-1"
-          aria-label="Volver"
-        >
-          <svg
-            viewBox="0 0 24 24"
-            className="w-5 h-5 stroke-current fill-none stroke-[2.5]"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <polyline points="15 18 9 12 15 6" />
-          </svg>
-          <span>Volver</span>
-        </button>
-        <span className="text-sm font-extrabold text-[#001E5A] tracking-tight">Mi Perfil</span>
-        <button
-          type="button"
-          onClick={() => setShowLogoutModal(true)}
-          className="text-xs font-bold text-red-600 hover:text-red-700 flex items-center gap-1 active:scale-95 transition"
-          title="Cerrar sesión"
-        >
-          <LogOut className="w-4 h-4" />
-          <span>Salir</span>
-        </button>
+    <div className="flex-1 bg-slate-50 min-h-full flex flex-col pb-8">
+      {/* Top App Bar with Unified ScreenHeader */}
+      <div className="bg-white border-b border-gray-200/80 px-4 sm:px-6 sticky top-0 z-30 shadow-sm">
+        <ScreenHeader
+          title="Mi Perfil"
+          onBack={goBack}
+          rightAction={
+            <button
+              type="button"
+              onClick={() => setShowLogoutModal(true)}
+              className="min-h-[44px] min-w-[44px] px-2.5 py-1.5 rounded-xl text-xs font-bold text-red-600 hover:text-red-700 hover:bg-red-50 flex items-center gap-1.5 active:scale-95 transition"
+              title="Cerrar sesión"
+              aria-label="Cerrar sesión"
+            >
+              <LogOut className="w-4 h-4" />
+              <span>Salir</span>
+            </button>
+          }
+          className="mb-0 py-1.5"
+        />
       </div>
 
       <div className="px-5 pt-4 space-y-4">
         {/* Profile Header Card (Hero) */}
-        <div className="bg-white rounded-[22px] border border-gray-200 p-5 shadow-xs">
+        <div className="bg-white rounded-[22px] border border-gray-200 p-5 shadow-sm">
           <div className="flex items-start gap-4">
-            <div className="w-14 h-14 rounded-full bg-[#EBF2FF] border-2 border-[#0047FF]/20 flex items-center justify-center text-[#0047FF] font-black text-xl shadow-xs shrink-0">
+            <div className="w-14 h-14 rounded-full bg-[#EBF2FF] border-2 border-[#0047FF]/20 flex items-center justify-center text-[#0047FF] font-black text-xl shadow-sm shrink-0">
               {initials}
             </div>
             <div className="flex-1 min-w-0">
@@ -216,8 +315,8 @@ export const ProfileScreen: React.FC = () => {
         </div>
 
         {/* Section 1: IDENTIDAD UNIVERSITARIA PUCP */}
-        <div className="bg-white rounded-[20px] border border-gray-200 overflow-hidden shadow-xs">
-          <div className="px-4.5 pt-3.5 pb-2 border-b border-gray-100">
+        <div className="bg-white rounded-[20px] border border-gray-200 overflow-hidden shadow-sm">
+          <div className="px-4 sm:px-5 pt-3.5 pb-2 border-b border-gray-100">
             <h2 className="text-[11px] font-extrabold uppercase tracking-wider text-gray-500">
               Identidad Universitaria PUCP
             </h2>
@@ -269,7 +368,7 @@ export const ProfileScreen: React.FC = () => {
                 <div>
                   <p className="text-xs font-bold text-gray-900">Mis Puntos Trokilines</p>
                   <p className="text-[11px] text-gray-500">
-                    {totalTL.toFixed(2)} TL en ledger de economía circular PUCP
+                    {totalTL.toFixed(2)} TL en el sistema de economía circular PUCP
                   </p>
                 </div>
               </div>
@@ -279,8 +378,8 @@ export const ProfileScreen: React.FC = () => {
         </div>
 
         {/* Section 2: MIS ARTÍCULOS Y ACTIVIDAD EN EL CAMPUS */}
-        <div className="bg-white rounded-[20px] border border-gray-200 overflow-hidden shadow-xs">
-          <div className="px-4.5 pt-3.5 pb-2 border-b border-gray-100 flex items-center justify-between">
+        <div className="bg-white rounded-[20px] border border-gray-200 overflow-hidden shadow-sm">
+          <div className="px-4 sm:px-5 pt-3.5 pb-2 border-b border-gray-100 flex items-center justify-between">
             <h2 className="text-[11px] font-extrabold uppercase tracking-wider text-gray-500">
               Mis Artículos y Actividad
             </h2>
@@ -300,15 +399,24 @@ export const ProfileScreen: React.FC = () => {
                 <div className="flex items-center gap-2">
                   <Package className="w-4 h-4 text-[#0047FF]" />
                   <span className="text-xs font-bold text-gray-900">
-                    Mis Publicaciones ({displayExchangeableItems.length})
+                    Mis Publicaciones ({myItems.length})
                   </span>
                 </div>
-                {displayExchangeableItems.length > 0 && (
+                {myItems.length > 0 && (
                   <span className="text-[10px] text-gray-500 font-medium">Toca para gestionar</span>
                 )}
               </div>
 
-              {displayExchangeableItems.length === 0 ? (
+              {isLoadingMyItems ? (
+                <div className="grid grid-cols-3 gap-2.5 pt-1">
+                  {[1, 2, 3].map((n) => (
+                    <div
+                      key={n}
+                      className="aspect-[3/4] rounded-xl bg-slate-200 animate-pulse border border-slate-300"
+                    />
+                  ))}
+                </div>
+              ) : myItems.length === 0 ? (
                 <div className="rounded-xl bg-slate-50 border border-dashed border-gray-200 p-4 text-center">
                   <p className="text-xs font-bold text-gray-700">No tienes artículos publicados</p>
                   <p className="text-[11px] text-gray-500 mt-0.5 mb-2.5">
@@ -317,21 +425,21 @@ export const ProfileScreen: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => navigate('donate')}
-                    className="px-4 py-1.5 rounded-full bg-[#0047FF] text-white text-xs font-bold shadow-xs active:scale-95 transition"
+                    className="min-h-[44px] px-5 py-2 rounded-full bg-[#0047FF] text-white text-xs font-bold shadow-sm active:scale-95 transition"
                   >
                     + Donar / Publicar
                   </button>
                 </div>
               ) : (
                 <div className="grid grid-cols-3 gap-2.5 pt-1">
-                  {displayExchangeableItems.map((item) => (
+                  {myItems.map((item) => (
                     <div
                       key={item.id}
                       onClick={() => {
                         setSelectedItem(item);
                         navigate('product_detail');
                       }}
-                      className="group relative aspect-[3/4] rounded-xl overflow-hidden bg-slate-100 border border-gray-200 cursor-pointer shadow-2xs hover:shadow-xs transition"
+                      className="group relative aspect-[3/4] rounded-xl overflow-hidden bg-slate-100 border border-gray-200 cursor-pointer shadow-sm hover:shadow-md transition"
                     >
                       <img
                         src={item.imageUrl}
@@ -340,14 +448,19 @@ export const ProfileScreen: React.FC = () => {
                       />
                       <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent p-1.5">
                         <p className="text-white text-[9.5px] font-bold line-clamp-1">{item.title}</p>
-                        <p className="text-[#FCC015] text-[9.5px] font-black">{item.priceTL} TL</p>
+                        <p className="text-[#FCC015] text-[9.5px] font-black">{item.priceTL === 0 ? '0 TL (Donación)' : `${item.priceTL} TL`}</p>
                       </div>
                       <button
                         type="button"
                         onClick={(e) => handlePauseItem(e, item.id)}
-                        className="absolute top-1 right-1 px-1.5 py-0.5 rounded bg-black/60 text-white text-[8.5px] font-bold backdrop-blur-2xs"
+                        className={`absolute top-1 right-1 px-2 py-1 rounded min-h-[28px] text-[9px] font-bold backdrop-blur-sm transition ${
+                          item.status === 'PAUSED'
+                            ? 'bg-amber-600/90 text-white'
+                            : 'bg-black/60 text-white hover:bg-black/80'
+                        }`}
+                        title={item.status === 'PAUSED' ? 'Publicación pausada' : 'Pausar publicación'}
                       >
-                        Pausar
+                        {item.status === 'PAUSED' ? 'Pausada' : 'Pausar'}
                       </button>
                     </div>
                   ))}
@@ -355,13 +468,13 @@ export const ProfileScreen: React.FC = () => {
               )}
             </div>
 
-            {/* Intercambios y Custodias Activas 72h */}
+            {/* Compromisos de Entrega e Intercambios */}
             <div className="p-3.5">
               <div className="flex items-center justify-between mb-2">
                 <div className="flex items-center gap-2">
                   <Clock className="w-4 h-4 text-amber-600" />
                   <span className="text-xs font-bold text-gray-900">
-                    Custodias 72h e Intercambios ({allMyEscrows.length})
+                    Compromisos de Entrega e Intercambios ({allMyEscrows.length})
                   </span>
                 </div>
               </div>
@@ -454,8 +567,8 @@ export const ProfileScreen: React.FC = () => {
         </div>
 
         {/* Section 3: IMPACTO AMBIENTAL Y VOLUNTARIADO (ACV PUCP) */}
-        <div className="bg-white rounded-[20px] border border-gray-200 overflow-hidden shadow-xs">
-          <div className="px-4.5 pt-3.5 pb-2 border-b border-gray-100">
+        <div className="bg-white rounded-[20px] border border-gray-200 overflow-hidden shadow-sm">
+          <div className="px-4 sm:px-5 pt-3.5 pb-2 border-b border-gray-100">
             <h2 className="text-[11px] font-extrabold uppercase tracking-wider text-gray-500">
               Impacto Ambiental y Mérito (ACV PUCP)
             </h2>
@@ -502,8 +615,8 @@ export const ProfileScreen: React.FC = () => {
         </div>
 
         {/* Section 4: TRANSPARENCIA Y ATENCIÓN AL ESTUDIANTE */}
-        <div className="bg-white rounded-[20px] border border-gray-200 overflow-hidden shadow-xs">
-          <div className="px-4.5 pt-3.5 pb-2 border-b border-gray-100">
+        <div className="bg-white rounded-[20px] border border-gray-200 overflow-hidden shadow-sm">
+          <div className="px-4 sm:px-5 pt-3.5 pb-2 border-b border-gray-100">
             <h2 className="text-[11px] font-extrabold uppercase tracking-wider text-gray-500">
               Transparencia y Soporte
             </h2>
@@ -550,7 +663,7 @@ export const ProfileScreen: React.FC = () => {
         </div>
 
         {/* Section 5: SEGURIDAD Y GESTIÓN DE LA CUENTA (DANGER ZONE / LIVORA STYLE) */}
-        <div className="bg-white rounded-[20px] border border-gray-200 p-4.5 space-y-3 shadow-xs">
+        <div className="bg-white rounded-[20px] border border-gray-200 p-4 sm:p-5 space-y-3 shadow-sm">
           <p className="text-[11px] font-extrabold uppercase tracking-wider text-gray-500">
             Seguridad y Cuenta
           </p>
@@ -577,7 +690,7 @@ export const ProfileScreen: React.FC = () => {
 
       {/* Modal 1: Cerrar Sesión Confirm Dialog */}
       {showLogoutModal && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-2xs flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="w-full max-w-[340px] bg-white rounded-3xl p-6 shadow-2xl space-y-4 text-center">
             <div className="w-12 h-12 rounded-full bg-red-50 text-red-600 flex items-center justify-center mx-auto">
               <LogOut className="w-6 h-6" />
@@ -610,7 +723,7 @@ export const ProfileScreen: React.FC = () => {
 
       {/* Modal 2: Eliminación de Cuenta / Derechos ARCO */}
       {showDeleteModal && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-2xs flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="w-full max-w-[350px] bg-white rounded-3xl p-6 shadow-2xl space-y-4">
             <div className="w-12 h-12 rounded-full bg-red-50 text-red-600 flex items-center justify-center mx-auto">
               <Trash2 className="w-6 h-6" />
@@ -646,7 +759,7 @@ export const ProfileScreen: React.FC = () => {
 
       {/* Modal 3: Libro de Reclamaciones Virtual PUCP */}
       {showComplaintsModal && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-2xs flex items-end sm:items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-4">
           <div className="w-full max-w-[390px] max-h-[85vh] bg-white rounded-3xl p-6 shadow-2xl flex flex-col overflow-hidden">
             <div className="flex items-center justify-between pb-3 border-b border-gray-100">
               <div className="flex items-center gap-2">
@@ -655,91 +768,118 @@ export const ProfileScreen: React.FC = () => {
               </div>
               <button
                 type="button"
-                onClick={() => setShowComplaintsModal(false)}
-                className="w-8 h-8 rounded-full bg-gray-100 text-gray-600 flex items-center justify-center text-sm font-bold"
+                onClick={() => {
+                  setShowComplaintsModal(false);
+                  setRegisteredClaimCode(null);
+                }}
+                className="w-11 h-11 -mr-2 rounded-xl text-gray-500 hover:text-gray-800 flex items-center justify-center text-lg font-bold"
+                aria-label="Cerrar modal"
               >
                 ×
               </button>
             </div>
-            <div className="overflow-y-auto py-3.5 space-y-3 no-scrollbar flex-1 text-xs text-gray-700">
-              <p className="text-[11px] text-gray-500">
-                Conforme a la Ley N.° 29571 (Código de Protección y Defensa del Consumidor), este canal atiende quejas o reclamos de la comunidad estudiantil.
-              </p>
-              <div>
-                <label className="block text-[11px] font-bold text-gray-700 mb-1">Estudiante</label>
-                <input
-                  type="text"
-                  disabled
-                  value={user?.fullName || ''}
-                  className="w-full h-10 px-3 rounded-xl bg-gray-100 border border-gray-200 text-xs font-semibold"
-                />
-              </div>
-              <div>
-                <label className="block text-[11px] font-bold text-gray-700 mb-1">Correo Institucional</label>
-                <input
-                  type="text"
-                  disabled
-                  value={user?.email || ''}
-                  className="w-full h-10 px-3 rounded-xl bg-gray-100 border border-gray-200 text-xs"
-                />
-              </div>
-              <div>
-                <label className="block text-[11px] font-bold text-gray-700 mb-1">Tipo de Hoja</label>
-                <select
-                  value={complaintType}
-                  onChange={(e) => setComplaintType(e.target.value as any)}
-                  className="w-full h-10 px-3 rounded-xl border border-gray-300 text-xs"
+
+            {registeredClaimCode ? (
+              <div className="py-6 text-center space-y-3">
+                <div className="w-12 h-12 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto">
+                  <CheckCircle2 className="w-6 h-6" />
+                </div>
+                <h4 className="text-base font-bold text-gray-900">Hoja de Reclamación Registrada</h4>
+                <div className="p-3 bg-blue-50 rounded-2xl border border-blue-200">
+                  <p className="text-[11px] text-gray-600">Código Oficial de Seguimiento</p>
+                  <p className="text-base font-black text-[#0047FF] tracking-wider mt-0.5">
+                    {registeredClaimCode}
+                  </p>
+                </div>
+                <p className="text-xs text-gray-600 leading-relaxed px-2">
+                  Conforme a la Ley N.° 29571, tu solicitud será atendida en un plazo máximo de quince (15) días hábiles. Se envió copia formal a tu correo institucional PUCP.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowComplaintsModal(false);
+                    setRegisteredClaimCode(null);
+                  }}
+                  className="w-full min-h-[44px] rounded-xl bg-[#0047FF] hover:bg-[#0039CC] text-white text-xs font-bold transition shadow-sm mt-3"
                 >
-                  <option value="RECLAMO">Reclamo (Disconformidad con un intercambio)</option>
-                  <option value="QUEJA">Queja (Malestar sobre el servicio o punto seguro)</option>
-                </select>
+                  Entendido
+                </button>
               </div>
-              <div>
-                <label className="block text-[11px] font-bold text-gray-700 mb-1">Detalle del Reclamo o Queja</label>
-                <textarea
-                  rows={3}
-                  value={complaintDetail}
-                  onChange={(e) => setComplaintDetail(e.target.value)}
-                  placeholder="Describe los hechos con fecha aproximada..."
-                  className="w-full p-3 rounded-xl border border-gray-300 text-xs"
-                />
-              </div>
-              <div>
-                <label className="block text-[11px] font-bold text-gray-700 mb-1">Pedido Concreto</label>
-                <textarea
-                  rows={2}
-                  value={complaintRequest}
-                  onChange={(e) => setComplaintRequest(e.target.value)}
-                  placeholder="¿Qué solución esperas del comité ambiental?"
-                  className="w-full p-3 rounded-xl border border-gray-300 text-xs"
-                />
-              </div>
-            </div>
-            <div className="pt-3 border-t border-gray-100">
-              <button
-                type="button"
-                onClick={() => {
-                  if (!complaintDetail.trim()) {
-                    showToast('Por favor describe los hechos de tu reclamo', 'warning');
-                    return;
-                  }
-                  showToast('Hoja de reclamación registrada. Se envió acuse a tu correo PUCP.', 'success');
-                  setShowComplaintsModal(false);
-                  setComplaintDetail('');
-                  setComplaintRequest('');
-                }}
-                className="w-full h-11 rounded-xl bg-[#0047FF] hover:bg-[#0039CC] text-white text-xs font-bold transition shadow-sm"
-              >
-                Registrar Hoja de Reclamación
-              </button>
-            </div>
+            ) : (
+              <>
+                <div className="overflow-y-auto py-3.5 space-y-3 no-scrollbar flex-1 text-xs text-gray-700">
+                  <p className="text-[11px] text-gray-500">
+                    Conforme a la Ley N.° 29571 (Código de Protección y Defensa del Consumidor), este canal atiende quejas o reclamos de la comunidad estudiantil.
+                  </p>
+                  <div>
+                    <label className="block text-[11px] font-bold text-gray-700 mb-1">Estudiante</label>
+                    <input
+                      type="text"
+                      disabled
+                      value={user?.fullName || ''}
+                      className="w-full h-10 px-3 rounded-xl bg-gray-100 border border-gray-200 text-xs font-semibold"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold text-gray-700 mb-1">Correo Institucional</label>
+                    <input
+                      type="text"
+                      disabled
+                      value={user?.email || ''}
+                      className="w-full h-10 px-3 rounded-xl bg-gray-100 border border-gray-200 text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold text-gray-700 mb-1">Tipo de Hoja</label>
+                    <select
+                      value={complaintType}
+                      onChange={(e) => setComplaintType(e.target.value as any)}
+                      className="w-full h-10 px-3 rounded-xl border border-gray-300 text-xs"
+                    >
+                      <option value="RECLAMO">Reclamo (Disconformidad con un intercambio)</option>
+                      <option value="QUEJA">Queja (Malestar sobre el servicio o punto seguro)</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold text-gray-700 mb-1">Detalle del Reclamo o Queja</label>
+                    <textarea
+                      rows={3}
+                      value={complaintDetail}
+                      onChange={(e) => setComplaintDetail(e.target.value)}
+                      placeholder="Describe los hechos con fecha aproximada..."
+                      className="w-full p-3 rounded-xl border border-gray-300 text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold text-gray-700 mb-1">Pedido Concreto</label>
+                    <textarea
+                      rows={2}
+                      value={complaintRequest}
+                      onChange={(e) => setComplaintRequest(e.target.value)}
+                      placeholder="¿Qué solución esperas del comité ambiental?"
+                      className="w-full p-3 rounded-xl border border-gray-300 text-xs"
+                    />
+                  </div>
+                </div>
+                <div className="pt-3 border-t border-gray-100">
+                  <button
+                    type="button"
+                    disabled={isSubmittingComplaint}
+                    onClick={handleClaimSubmit}
+                    className="w-full min-h-[44px] rounded-xl bg-[#0047FF] hover:bg-[#0039CC] text-white text-xs font-bold transition shadow-sm disabled:opacity-50"
+                  >
+                    {isSubmittingComplaint ? 'Registrando...' : 'Registrar Hoja de Reclamación'}
+                  </button>
+                </div>
+              </>
+            )}
           </div>
         </div>
       )}
 
       {/* Modal 4: Políticas y Tabulador */}
       {showPolicyModal && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-2xs flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="w-full max-w-[360px] max-h-[80vh] bg-white rounded-3xl p-6 shadow-2xl flex flex-col">
             <div className="flex items-center justify-between pb-3 border-b border-gray-100">
               <div className="flex items-center gap-2">
@@ -793,7 +933,7 @@ export const ProfileScreen: React.FC = () => {
 
       {/* Modal 5: Reporte de Incidencias a Gobernanza */}
       {reportModalEscrowId && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-2xs flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="w-full max-w-[360px] bg-white rounded-3xl p-6 shadow-2xl">
             <div className="flex items-center gap-2 mb-2 text-red-600">
               <AlertTriangle className="w-5 h-5 shrink-0" />

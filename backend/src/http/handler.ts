@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { ZodError } from 'zod';
 import { authRoute } from '../modules/auth/auth.routes.js';
 import { catalogRoute } from '../modules/catalog/catalog.routes.js';
@@ -10,7 +11,12 @@ import { coordinationRoute } from '../modules/coordination/coordination.routes.j
 import { verificationRoute } from '../modules/verification/verification.routes.js';
 import { gamificationRoute } from '../modules/gamification/gamification.routes.js';
 import { governanceRoute } from '../modules/governance/governance.routes.js';
-import { AppError, invariant, type ProblemDetails } from '../shared/contracts/error-contracts.js';
+import {
+  AppError,
+  invariant,
+  type ProblemDetails,
+  type ProblemDetailsInvalidParam,
+} from '../shared/contracts/error-contracts.js';
 import { equalsSecret, json, type HttpContext } from './context.js';
 import { createRateLimit } from './rate-limit.js';
 import { allowedMethods } from './methods.js';
@@ -23,46 +29,90 @@ function parseSafeUrl(rawUrl: string, baseOrigin?: string): URL {
 }
 
 export function problemResponse(error: unknown, request: Request, baseOrigin?: string): Response {
-  let status = 500,
-    code = 'INTERNAL_ERROR',
-    detail = 'Error interno del servidor.';
+  const traceId = randomUUID();
+  let status = 500;
+  let code = 'INTERNAL_ERROR';
+  let detail: string;
+  let invalidParams: ProblemDetailsInvalidParam[] | undefined = undefined;
+
+  const pathname = parseSafeUrl(request.url, baseOrigin).pathname;
+
   if (error instanceof AppError) {
     status = error.status;
     code = error.code;
     detail = error.message;
+    if (status >= 500) {
+      console.error(
+        `[INTERNAL_ERROR ${traceId}] [APP_SERVER_ERROR] ${request.method} ${pathname}:`,
+        error,
+      );
+      detail = `${error.message} (Código de referencia: ${traceId})`;
+    }
   } else if (error instanceof ZodError) {
     status = 422;
     code = 'VALIDATION_ERROR';
     detail = error.issues.map((i) => `${i.path.join('.') || 'body'}: ${i.message}`).join('; ');
+    invalidParams = error.issues.map((i) => ({
+      name: i.path.join('.') || 'body',
+      reason: i.message,
+    }));
   } else if (error instanceof Error) {
-    detail = `${error.name}: ${error.message}`;
-    if ('code' in error) {
-      if (['23505', '23503', '23514'].includes(String(error.code))) {
-        status = 409;
-        code = 'PERSISTENCE_CONFLICT';
-        detail = 'La operación entra en conflicto con los datos persistidos.';
-      }
-      if (
-        [
-          '40001',
-          '40P01',
-          '57014',
-          'ECONNREFUSED',
-          'ECONNRESET',
-          'ETIMEDOUT',
-          'ENOTFOUND',
-          '08006',
-          '57P01',
-          '53300',
-        ].includes(String(error.code))
-      ) {
-        status = 503;
-        code = 'SERVICE_UNAVAILABLE';
-        detail = 'El servicio no está disponible temporalmente.';
-      }
+    const errCode = 'code' in error ? String((error as { code?: unknown }).code) : undefined;
+
+    if (errCode && ['23505', '23503', '23514'].includes(errCode)) {
+      status = 409;
+      code = 'PERSISTENCE_CONFLICT';
+      detail = 'La operación entra en conflicto con los datos persistidos.';
+    } else if (errCode && ['23502', '22P02', '22001', '22003', '22007'].includes(errCode)) {
+      status = 400;
+      code = 'BAD_REQUEST';
+      detail = 'Los datos proporcionados no cumplen con el formato o campos requeridos.';
+    } else if (
+      errCode &&
+      [
+        '40001',
+        '40P01',
+        '57014',
+        'ECONNREFUSED',
+        'ECONNRESET',
+        'ETIMEDOUT',
+        'ENOTFOUND',
+        '08006',
+        '08001',
+        '08004',
+        '08000',
+        '08003',
+        '57P01',
+        '57P02',
+        '57P03',
+        '53300',
+      ].includes(errCode)
+    ) {
+      status = 503;
+      code = 'SERVICE_UNAVAILABLE';
+      detail =
+        'El servicio no está disponible temporalmente. Por favor, inténtalo nuevamente más tarde.';
+      console.error(
+        `[INTERNAL_ERROR ${traceId}] [SERVICE_UNAVAILABLE ${errCode}] ${request.method} ${pathname}:`,
+        error,
+      );
+    } else {
+      status = 500;
+      code = 'INTERNAL_ERROR';
+      detail = `Ocurrió un error interno en el servidor. (Código de referencia: ${traceId})`;
+      console.error(
+        `[INTERNAL_ERROR ${traceId}] ${request.method} ${pathname} (Code: ${errCode ?? 'none'}):`,
+        error,
+      );
     }
+  } else {
+    console.error(
+      `[INTERNAL_ERROR ${traceId}] [UNKNOWN_EXCEPTION] ${request.method} ${pathname}:`,
+      error,
+    );
+    detail = `Ocurrió un error interno en el servidor. (Código de referencia: ${traceId})`;
   }
-  const pathname = parseSafeUrl(request.url, baseOrigin).pathname;
+
   const problem: ProblemDetails = {
     type: `https://troki.app/errors/${code.toLowerCase().replaceAll('_', '-')}`,
     title: code,
@@ -70,10 +120,18 @@ export function problemResponse(error: unknown, request: Request, baseOrigin?: s
     detail,
     instance: pathname,
     code,
+    traceId,
+    timestamp: new Date().toISOString(),
+    ...(invalidParams && invalidParams.length > 0 ? { invalidParams } : {}),
   };
+
   return new Response(JSON.stringify(problem), {
     status,
-    headers: { 'Content-Type': 'application/problem+json' },
+    headers: {
+      'Content-Type': 'application/problem+json',
+      'X-Trace-Id': traceId,
+      'Cache-Control': 'no-store',
+    },
   });
 }
 // The same Web Request/Response handler is mounted by Next App Router and exercised by tests.
@@ -152,7 +210,7 @@ export function createHandler(ctx: HttpContext): (request: Request) => Promise<R
       invariant(result, 404, 'NOT_FOUND', 'Ruta no encontrada.');
       response = result;
     } catch (error) {
-      response = problemResponse(error, request);
+      response = problemResponse(error, request, ctx.origin);
     }
     response.headers.set('Cache-Control', 'no-store');
     response.headers.set('X-Content-Type-Options', 'nosniff');
