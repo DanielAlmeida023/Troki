@@ -5,6 +5,7 @@ import { useAuth } from '../context/AuthContext';
 import { useWallet } from '../context/WalletContext';
 import { api } from '../services/api';
 import { TrokiCoin } from '../components/BrandAssets';
+import { ArrivalStatusPanel } from '../components/ArrivalStatusPanel';
 import { ScreenHeader } from '../components/common/ScreenHeader';
 import {
   MapPin,
@@ -13,7 +14,6 @@ import {
   CheckCircle2,
   AlertTriangle,
   RotateCcw,
-  Navigation,
   X,
 } from 'lucide-react';
 
@@ -47,6 +47,7 @@ export const VerificationScreen: React.FC = () => {
   const [details, setDetails] = useState<any>(null);
   const [name, setName] = useState('');
   const [meetingError, setMeetingError] = useState('');
+  const meetingRequest = useRef(0);
 
   const [qrDataUrl, setQrDataUrl] = useState<string>('');
   const [qrToken, setQrToken] = useState<string>(activeMeeting?.qrToken || '');
@@ -68,11 +69,15 @@ export const VerificationScreen: React.FC = () => {
   const isBuyer = user?.id === activeMeeting?.buyerId;
   const confirmed = details?.isConfirmed === true;
   const loadMeeting = async () => {
+    const request = ++meetingRequest.current;
     try {
       const result = await api.getMeetingDetails(escrowId);
+      if (request !== meetingRequest.current) return;
       setDetails(result.meeting);
       setMeetingError('');
-    } catch (err: any) { setMeetingError(err?.message || 'No se pudo cargar el encuentro'); }
+    } catch (err: any) {
+      if (request === meetingRequest.current) setMeetingError(err?.message || 'No se pudo cargar el encuentro');
+    }
   };
   useEffect(() => {
     setDetails(null);
@@ -81,8 +86,20 @@ export const VerificationScreen: React.FC = () => {
     const id = isBuyer ? activeMeeting?.sellerId : activeMeeting?.buyerId;
     let cancelled = false;
     if (id) void api.resolveOwnerNames([id]).then(names => { if (!cancelled) setName(names[id]); });
-    return () => { cancelled = true; };
+    return () => { cancelled = true; meetingRequest.current++; };
   }, [escrowId, user?.id]);
+  useEffect(() => {
+    if (!confirmed || statusLoading) return;
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') void loadMeeting();
+    }, 5000);
+    const refreshOnFocus = () => { void loadMeeting(); };
+    window.addEventListener('focus', refreshOnFocus);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener('focus', refreshOnFocus);
+    };
+  }, [escrowId, confirmed, statusLoading]);
   const safePointCode = details?.safePointId || activeMeeting?.safePointId || 'CIA';
 
   const matchedSafePoint =
@@ -171,7 +188,12 @@ export const VerificationScreen: React.FC = () => {
     setStatusLoading(true);
     try {
       if (!confirmed || !details?.id) return;
-      await api.updateMeetingStatus(details.id, newStatus);
+      meetingRequest.current++;
+      const result = await api.updateMeetingStatus(details.id, newStatus);
+      setDetails((previous: any) => ({
+        ...previous,
+        [isBuyer ? 'buyerStatus' : 'sellerStatus']: result.newStatus,
+      }));
       showToast(`Estado actualizado en el Punto Seguro: ${newStatus === 'ON_MY_WAY' ? 'En camino' : newStatus === 'ARRIVED' ? 'Ya llegué' : 'Tardo 5 minutos'}`, 'info');
     } catch (err: any) {
       showToast(err?.message || 'Error al actualizar estado de llegada', 'error');
@@ -383,43 +405,15 @@ export const VerificationScreen: React.FC = () => {
             <button type="button" onClick={() => navigate('wallet')} className="min-h-[44px] px-4 rounded-xl bg-white text-red-600 border border-red-200 hover:bg-red-50 text-xs font-bold transition">Ver compromiso / Cancelar</button></div>
           </div>}
           {confirmed && <>
-          {/* Step 1: Real-Time Arrival Status & Confirmation */}
-          <div className="rounded-2xl bg-blue-50/70 border border-blue-200/80 p-4 space-y-2.5">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-[#001E5A] flex items-center gap-1.5">
-                <Navigation className="w-4 h-4 text-[#0047FF]" />
-                <span>1. Estado de Llegada al Campus</span>
-              </span>
-
-            </div>
-
-            <div className="grid grid-cols-3 gap-2">
-              <button
-                type="button"
-                disabled={statusLoading}
-                onClick={() => handleUpdateArrivalStatus('ON_MY_WAY')}
-                className="min-h-[44px] rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700 hover:border-[#0047FF] active:scale-95 transition"
-              >
-                En camino
-              </button>
-              <button
-                type="button"
-                disabled={statusLoading}
-                onClick={() => handleUpdateArrivalStatus('DELAYED_5M')}
-                className="min-h-[44px] rounded-xl bg-white border border-slate-200 text-xs font-bold text-amber-700 hover:border-amber-500 active:scale-95 transition"
-              >
-                Tardo 5 min
-              </button>
-              <button
-                type="button"
-                disabled={statusLoading}
-                onClick={() => handleUpdateArrivalStatus('ARRIVED')}
-                className="min-h-[44px] rounded-xl bg-[#0047FF] text-white text-xs font-bold hover:bg-[#0039CC] active:scale-95 transition"
-              >
-                Ya llegué
-              </button>
-            </div>
-          </div>
+          <ArrivalStatusPanel
+            ownStatus={isBuyer ? details.buyerStatus : details.sellerStatus}
+            counterpartStatus={isBuyer ? details.sellerStatus : details.buyerStatus}
+            counterpartName={name || (isBuyer ? 'Publicador' : 'Solicitante')}
+            loading={statusLoading}
+            error={meetingError}
+            onRefresh={loadMeeting}
+            onSelect={handleUpdateArrivalStatus}
+          />
 
           {/* Step 2: Confirmation + QR Generation */}
           <div className="rounded-2xl bg-[#0047FF] p-5 text-white text-center space-y-3 shadow-md">
