@@ -1,5 +1,5 @@
 import React from 'react';
-import { CheckCircle2, Navigation, RotateCcw } from 'lucide-react';
+import { CheckCircle2, Navigation, RotateCcw, UserRound } from 'lucide-react';
 
 const options = [
   { value: 'ON_MY_WAY', status: 'STATUS_ON_WAY', label: 'En camino' },
@@ -21,15 +21,10 @@ export function ArrivalStatusPanel({ ownStatus, counterpartStatus, counterpartNa
 
   return (
     <div className="rounded-2xl bg-blue-50/70 border border-blue-200/80 p-4 space-y-4">
-      <div className="flex items-center justify-between gap-3">
       <h3 className="text-xs font-bold text-[#001E5A] flex items-center gap-1.5">
         <Navigation className="w-4 h-4 text-[#0047FF] shrink-0" />
         1. Estado de Llegada al Campus
       </h3>
-      <button type="button" onClick={onRefresh} disabled={loading} className="min-h-[44px] px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-[#0047FF] transition flex items-center gap-1.5 shrink-0 disabled:opacity-50">
-        <RotateCcw className="w-3.5 h-3.5" />Actualizar
-      </button>
-      </div>
       <div className="space-y-2">
         <p className="text-[11px] font-semibold text-slate-600">Tu estado</p>
         <div className="grid grid-cols-3 gap-2">
@@ -48,7 +43,12 @@ export function ArrivalStatusPanel({ ownStatus, counterpartStatus, counterpartNa
       </div>
       <div className="border-t border-blue-200/80 pt-3 space-y-2">
         <p className="text-[11px] font-semibold text-slate-500 break-words">{counterpartName}</p>
-        <p className="text-xs font-bold text-[#001E5A] flex items-center gap-2" role="status"><Navigation className="w-3.5 h-3.5 text-[#0047FF] shrink-0" aria-hidden="true" />{counterpartLabel}</p>
+        <div className="flex items-center justify-between gap-3">
+        <p className="min-w-0 text-xs font-bold text-[#001E5A] flex items-center gap-2" role="status"><UserRound className="w-3.5 h-3.5 text-[#0047FF] shrink-0" aria-hidden="true" />{counterpartLabel}</p>
+      <button type="button" onClick={onRefresh} disabled={loading} className="min-h-[44px] px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-[#0047FF] transition flex items-center gap-1.5 shrink-0 disabled:opacity-50">
+        <RotateCcw className="w-3.5 h-3.5" />Actualizar
+      </button>
+        </div>
         {error && <p role="alert" className="text-xs text-red-600">No se pudo actualizar. El estado mostrado puede estar desactualizado.</p>}
       </div>
     </div>

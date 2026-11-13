@@ -403,8 +403,9 @@ export const VerificationScreen: React.FC = () => {
 
           {!confirmed && <div className="rounded-2xl bg-slate-50 border border-slate-200 p-4 space-y-4">
             <p className="text-xs font-semibold text-[#001E5A]">{meetingError || (!details ? 'Cargando encuentro…' : isBuyer ? 'Esperando confirmación del publicador.' : 'Revisa los datos y confirma el encuentro.')}</p>
-            {details && !isBuyer && details.proposerId !== user?.id && <button type="button" disabled={statusLoading} onClick={handleAcceptMeeting} className="min-h-[44px] w-full rounded-xl bg-[#0047FF] text-white text-xs font-bold disabled:opacity-50">Confirmar encuentro</button>}
-            <div className="flex flex-wrap gap-3">{isBuyer && <button type="button" disabled={statusLoading} onClick={loadMeeting} className="min-h-[44px] min-w-[44px] px-3.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-[#0047FF] transition flex items-center justify-center gap-1.5"><RotateCcw className="w-3.5 h-3.5" /><span>Actualizar</span></button>}
+            <div className="flex items-stretch gap-3">
+            {details && !isBuyer && details.proposerId !== user?.id && <button type="button" disabled={statusLoading} onClick={handleAcceptMeeting} className="min-h-[44px] min-w-0 flex-1 px-3 py-2 rounded-xl bg-[#0047FF] text-white text-xs font-bold disabled:opacity-50">Confirmar encuentro</button>}
+            {isBuyer && <button type="button" disabled={statusLoading} onClick={loadMeeting} className="min-h-[44px] min-w-[44px] px-3.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-[#0047FF] transition flex items-center justify-center gap-1.5"><RotateCcw className="w-3.5 h-3.5" /><span>Actualizar</span></button>}
             <button type="button" disabled={statusLoading} onClick={() => setConfirmCancel(true)} className="min-h-[44px] px-4 rounded-xl bg-white text-red-600 border border-red-200 hover:bg-red-50 text-xs font-bold transition disabled:opacity-50">Cancelar</button></div>
           </div>}
           {confirmed && <>
