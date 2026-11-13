@@ -55,9 +55,9 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
         <main
           ref={scrollRef}
           tabIndex={-1}
-          className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden relative flex flex-col focus:outline-none"
+          className="flex-1 overflow-y-auto overflow-x-hidden relative flex flex-col focus:outline-none"
         >
-          <div className="flex-none flex flex-col min-h-full">
+          <div className="flex-1 flex flex-col min-h-full">
             {children}
           </div>
 
