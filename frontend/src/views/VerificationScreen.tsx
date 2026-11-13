@@ -11,6 +11,7 @@ import {
   MapPin,
   QrCode,
   Camera,
+  Keyboard,
   CheckCircle2,
   AlertTriangle,
   RotateCcw,
@@ -57,6 +58,7 @@ export const VerificationScreen: React.FC = () => {
   const [fallbackCode, setFallbackCode] = useState<string>(activeMeeting?.fallbackCode || '');
   const [redeemInput, setRedeemInput] = useState<string>('');
   const [showQrValidation, setShowQrValidation] = useState(false);
+  const [showManualCode, setShowManualCode] = useState(false);
   const [statusLoading, setStatusLoading] = useState<boolean>(false);
   const [checkinDone, setCheckinDone] = useState<boolean>(
     Boolean(activeMeeting?.buyerCheckinAt || activeMeeting?.sellerCheckinAt),
@@ -89,6 +91,7 @@ export const VerificationScreen: React.FC = () => {
   useEffect(() => {
     setDetails(null);
     setShowQrValidation(false);
+    setShowManualCode(false);
     setName('');
     if (escrowId) void loadMeeting();
     const counterpartyId = isBuyer ? activeMeeting?.sellerId : activeMeeting?.buyerId;
@@ -636,16 +639,23 @@ export const VerificationScreen: React.FC = () => {
                 )}
             {isBuyer && showQrValidation && (
               <form id="qr-validation-options" onSubmit={handleRedeemQr} className="border-t border-white/25 pt-4 space-y-4 text-left">
-                <button type="button" disabled={statusLoading} onClick={handleStartCameraScan} className="w-full min-h-[44px] px-3 py-2 rounded-xl bg-white text-[#0047FF] hover:bg-blue-50 text-xs font-bold flex items-center justify-center gap-2 transition disabled:opacity-50">
-                  <Camera className="w-4 h-4" />Escanear QR
-                </button>
-                <div className="space-y-2">
-                  <label htmlFor="delivery-code" className="block text-xs font-semibold text-white">O ingresa el código de entrega</label>
-                  <div className="flex gap-2">
-                    <input id="delivery-code" type="text" value={redeemInput} onChange={(e) => setRedeemInput(e.target.value)} placeholder="Código de entrega" className="flex-1 min-w-0 min-h-[44px] px-3.5 rounded-xl bg-white text-slate-900 border border-slate-200 text-xs font-mono uppercase focus:outline-none focus:ring-2 focus:ring-[#FCC015]" />
-                    <button type="submit" disabled={statusLoading || !redeemInput.trim()} className="min-h-[44px] px-4 rounded-xl bg-[#FCC015] hover:bg-[#E5AC10] text-[#001E5A] text-xs font-bold transition disabled:opacity-50">Validar</button>
-                  </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <button type="button" disabled={statusLoading} onClick={() => { setShowManualCode(false); void handleStartCameraScan(); }} className="min-h-[64px] min-w-0 px-2 py-3 rounded-xl border border-white/30 bg-white/10 text-white hover:bg-white/20 text-xs font-bold flex flex-col items-center justify-center gap-2 transition disabled:opacity-50">
+                    <Camera className="w-5 h-5" />
+                    <span>Escanear QR</span>
+                  </button>
+                  <button type="button" disabled={statusLoading} onClick={() => setShowManualCode(value => !value)} aria-expanded={showManualCode} aria-controls="delivery-code-entry" className={`min-h-[64px] min-w-0 px-2 py-3 rounded-xl border text-white hover:bg-white/20 text-xs font-bold flex flex-col items-center justify-center gap-2 transition disabled:opacity-50 ${showManualCode ? 'border-[#FCC015] bg-white/20' : 'border-white/30 bg-white/10'}`}>
+                    <Keyboard className="w-5 h-5" />
+                    <span>Ingresar código</span>
+                  </button>
                 </div>
+                {showManualCode && (
+                  <div id="delivery-code-entry" className="space-y-3">
+                    <label htmlFor="delivery-code" className="block text-xs font-semibold text-white">Código de entrega</label>
+                    <input id="delivery-code" type="text" value={redeemInput} onChange={(e) => setRedeemInput(e.target.value)} placeholder="Ingresa el código del publicador" className="w-full min-w-0 min-h-[44px] px-3.5 rounded-xl bg-white text-slate-900 border border-slate-200 text-xs font-mono uppercase focus:outline-none focus:ring-2 focus:ring-[#FCC015]" />
+                    <button type="submit" disabled={statusLoading || !redeemInput.trim()} className="w-full min-h-[44px] px-4 rounded-xl bg-[#FCC015] hover:bg-[#E5AC10] text-[#001E5A] text-xs font-bold transition disabled:opacity-50">Validar código</button>
+                  </div>
+                )}
               </form>
             )}
           </div>
@@ -708,7 +718,7 @@ export const VerificationScreen: React.FC = () => {
               </p>
               <button
                 type="button"
-                onClick={handleCloseCamera}
+                onClick={() => { handleCloseCamera(); setShowManualCode(true); }}
                 className="w-full min-h-[44px] rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold transition"
               >
                 Ingresar código manual
