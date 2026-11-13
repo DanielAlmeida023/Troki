@@ -5,11 +5,34 @@ on:
     branches: [ main, develop ]
   pull_request:
     branches: [ main, develop ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   backend-test:
     name: Backend Test Suite & Type Check
     runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+      TEST_DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5432/postgres
+      DATABASE_SSL: 'false'
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
 
     steps:
       - name: Checkout Repository
@@ -20,16 +43,42 @@ jobs:
         with:
           node-version: 22.x
           cache: 'npm'
-          cache-dependency-path: backend/package-lock.json
+          cache-dependency-path: |
+            backend/package-lock.json
+            frontend/package-lock.json
 
       - name: Install Backend Dependencies
         working-directory: backend
-        run: npm ci
+        run: npm ci --workspaces=false
+
+      - name: Install Frontend Dependencies
+        working-directory: frontend
+        run: npm ci --workspaces=false
+
+      - name: Frontend Type Check
+        working-directory: frontend
+        run: npm run typecheck --workspaces=false
+
+      - name: Build Frontend and Package for Backend
+        working-directory: frontend
+        run: npm run build --workspaces=false
 
       - name: TypeScript Type Checking
         working-directory: backend
-        run: npx tsc --noEmit
+        run: npm run typecheck --workspaces=false
 
       - name: Run Test Suites (Vitest)
         working-directory: backend
-        run: npm test
+        run: npm test --workspaces=false
+
+      - name: HTTP End-to-End Suite
+        working-directory: backend
+        run: npm run test:e2e --workspaces=false
+
+      - name: Build Production Backend
+        working-directory: backend
+        run: npm run build --workspaces=false
+
+      - name: Test Production Artifact
+        working-directory: backend
+        run: npm run test:deployment --workspaces=false
