@@ -27,7 +27,7 @@ export const WalletScreen: React.FC = () => {
     refreshWallet,
     claimSeedBonus,
   } = useWallet();
-  const { myEscrows, openEscrowCoordination, refreshEscrows, navigate, goBack, showToast } = useApp();
+  const { myEscrows, openEscrowCoordination, refreshEscrows, refreshCatalog, navigate, goBack, showToast } = useApp();
   const { user } = useAuth();
 
   const [cancellingId, setCancellingId] = useState<string | null>(null);
@@ -47,7 +47,7 @@ export const WalletScreen: React.FC = () => {
     setCancellingId(escrowId);
     try {
       await api.cancelEscrow(escrowId, 'Cancelado por el estudiante');
-      await Promise.all([refreshWallet(), refreshEscrows()]);
+      await Promise.all([refreshWallet(), refreshEscrows(), refreshCatalog()]);
       showToast('Compromiso cancelado y Trokilines devueltos', 'info');
     } catch (err: any) {
       showToast(err?.message || 'No se pudo cancelar el compromiso', 'error');

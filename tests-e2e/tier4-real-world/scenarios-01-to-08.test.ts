@@ -151,12 +151,21 @@ export const tests: TestCase[] = [
       const buyer = await createStudentSession(client, { claimSeedBonus: true });
       const before = await buyer.client.get('/api/v1/wallet/me');
 
+      const catalogPath = '/api/v1/search/items?q=Bata%20S03%20Cancel';
+      const beforeCatalog = await buyer.client.get(catalogPath);
+      assertSuccess(beforeCatalog, 200);
+      assert(beforeCatalog.data.data.some((entry: { id: string }) => entry.id === item.data.id));
+
       const esc = await buyer.client.post('/api/v1/escrow/request', {
         itemId: item.data.id,
         requestedQuantity: 1,
         unitPriceTL: 40,
       });
       assertSuccess(esc, 201);
+
+      const reservedCatalog = await buyer.client.get(catalogPath);
+      assertSuccess(reservedCatalog, 200);
+      assert(!reservedCatalog.data.data.some((entry: { id: string }) => entry.id === item.data.id));
 
       // Cancel escrow
       const cancelRes = await buyer.client.post(`/api/v1/escrow/${esc.data.escrowId}/cancel`, {
@@ -168,6 +177,9 @@ export const tests: TestCase[] = [
       assertSuccess(after, 200);
       assert.equal(after.data.balanceAvailable, before.data.balanceAvailable);
       assert.equal(after.data.balanceLocked, 0);
+      const restoredCatalog = await buyer.client.get(catalogPath);
+      assertSuccess(restoredCatalog, 200);
+      assert(restoredCatalog.data.data.some((entry: { id: string }) => entry.id === item.data.id));
     },
   },
 
