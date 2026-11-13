@@ -68,6 +68,13 @@ export class IdentityAuthService {
         'REPLAYED_AUTH_CHALLENGE',
         'Desafío de autenticación ya utilizado.',
       );
+      // Only a verified Google identity may claim the matching legacy placeholder.
+      // Preserve the user ID so wallets, publications and existing sessions stay attached.
+      await tx.query(
+        `UPDATE users SET google_sub=$1
+         WHERE email=$2 AND google_sub=$3`,
+        [profile.sub, profile.email, `pucp-oidc-${profile.email.split('@')[0]}`],
+      );
       const result = await tx.query<User>(
         `INSERT INTO users(google_sub,email,full_name,is_freshman) VALUES($1,$2,$3,$4)
         ON CONFLICT(google_sub) DO UPDATE SET email=excluded.email,full_name=excluded.full_name,is_freshman=excluded.is_freshman,updated_at=$5
