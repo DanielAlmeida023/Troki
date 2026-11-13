@@ -326,6 +326,13 @@ export const api = {
     await apiFetch(`/api/v1/items/${itemId}/pause`, { method: 'DELETE' });
   },
 
+  async resumeItem(itemId: string): Promise<void> {
+    await apiFetch(`/api/v1/items/${itemId}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status: 'ACTIVE' }),
+    });
+  },
+
   async getMyItems(): Promise<Item[]> {
     const res = await apiFetch<{ data?: any[]; items?: any[] }>('/api/v1/items/my');
     const rows = res?.data || res?.items || [];
