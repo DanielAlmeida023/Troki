@@ -215,14 +215,14 @@ export const SwipeScreen: React.FC = () => {
       </div>
 
       {/* Stacked Card Deck */}
-      <div className="relative flex-1 flex flex-col justify-center items-center mt-2 mb-2 px-3 min-h-0">
+      <div className="relative flex-1 flex flex-col justify-center items-center mt-1 mb-1 px-3 min-h-0">
         {currentItem ? (
-          <div className="relative w-full max-w-[340px] flex-1 max-h-[465px] min-h-[380px] flex flex-col">
+          <div className="relative w-full max-w-[340px] flex-1 max-h-[465px] flex flex-col">
             {/* Back Card 2 */}
-            <div className="absolute top-[-12px] right-[-12px] w-[94%] h-full rounded-[26px] bg-[#ECEEEF] pointer-events-none" />
+            <div className="absolute top-[-10px] right-[-10px] w-[94%] h-full rounded-[26px] bg-[#ECEEEF] pointer-events-none" />
 
             {/* Back Card 1 */}
-            <div className="absolute top-[-6px] right-[-6px] w-[97%] h-full rounded-[26px] bg-[#D5E8FF] pointer-events-none" />
+            <div className="absolute top-[-5px] right-[-5px] w-[97%] h-full rounded-[26px] bg-[#D5E8FF] pointer-events-none" />
 
             {/* Foreground Card */}
             <div
@@ -239,7 +239,7 @@ export const SwipeScreen: React.FC = () => {
               className="relative z-10 w-full h-full rounded-[26px] bg-[#CBD2D9] p-4 flex flex-col justify-between shadow-md cursor-grab active:cursor-grabbing"
             >
               {/* Card Index Badge at Top Right */}
-              <div className="absolute top-3 right-3 px-2.5 py-0.5 rounded-full bg-black/50 text-white text-[10.5px] font-bold backdrop-blur-xs z-30 pointer-events-none">
+              <div className="absolute top-3 right-3 px-2.5 py-0.5 rounded-full bg-black/60 text-white text-[10.5px] font-bold backdrop-blur-xs z-30 pointer-events-none">
                 {safeIndex + 1} de {filteredItems.length}
               </div>
 
@@ -249,7 +249,7 @@ export const SwipeScreen: React.FC = () => {
                   onClick={handleSwipeRightRequestCurrent}
                   className="w-full bg-white rounded-[20px] p-2.5 mb-2 shadow-2xs flex items-center justify-center cursor-pointer"
                 >
-                  <div className="w-full aspect-[1.3/1] max-h-[195px] rounded-[14px] overflow-hidden bg-[#0088CC]">
+                  <div className="w-full aspect-[1.4/1] max-h-[175px] rounded-[14px] overflow-hidden bg-slate-100 flex items-center justify-center">
                     <img
                       src={currentItem.imageUrl}
                       alt={currentItem.title}
@@ -260,7 +260,7 @@ export const SwipeScreen: React.FC = () => {
                 </div>
 
                 {/* Title & Metadata */}
-                <h2 className="text-[21px] font-bold text-[#1E242B] leading-tight line-clamp-1">
+                <h2 className="text-[20px] font-bold text-[#1E242B] leading-tight line-clamp-1">
                   {currentItem.title}
                 </h2>
                 <p className="text-[11px] text-[#555555] mt-0.5">
@@ -269,8 +269,8 @@ export const SwipeScreen: React.FC = () => {
 
                 {/* Price */}
                 <div className="flex items-center gap-2 my-1.5">
-                  <TrokiCoin size={28} />
-                  <span className="text-[#006699] font-bold text-[24px] leading-none tracking-tight">
+                  <TrokiCoin size={26} />
+                  <span className="text-[#006699] font-bold text-[22px] leading-none tracking-tight">
                     {currentItem.priceTL.toFixed(2).replace('.', ',')}
                   </span>
                   {currentItem.isSolidarityDonation && (
@@ -281,21 +281,21 @@ export const SwipeScreen: React.FC = () => {
                 </div>
 
                 {/* Description */}
-                <p className="text-[#4A4A4A] text-[13.5px] leading-snug line-clamp-2 mt-0.5">
+                <p className="text-[#4A4A4A] text-[13px] leading-snug line-clamp-2 mt-0.5">
                   {currentItem.description}
                 </p>
               </div>
 
-              {/* Footer Controls: Left = Siguiente, Right = Lo necesito */}
-              <div className="pt-2 flex items-center gap-2.5 w-full">
+              {/* Footer Controls: Left = Siguiente, Right = Lo necesito with clear, ample spacing */}
+              <div className="pt-3 pb-0.5 flex items-center justify-between gap-4 w-full">
                 <button
                   type="button"
                   onClick={handleSwipeLeftNextCard}
-                  className="flex-1 h-10 rounded-full bg-white/95 hover:bg-white active:scale-95 text-gray-700 font-bold text-xs flex items-center justify-center gap-1.5 shadow-xs transition border border-gray-200/80"
+                  className="flex-1 h-11 rounded-2xl bg-white hover:bg-slate-50 active:scale-95 text-slate-700 font-bold text-xs flex items-center justify-center gap-2 shadow-xs transition border border-slate-200"
                 >
                   <svg
                     viewBox="0 0 24 24"
-                    className="w-3.5 h-3.5 stroke-current fill-none stroke-[2.5]"
+                    className="w-4 h-4 stroke-current fill-none stroke-[2.4]"
                     strokeLinecap="round"
                     strokeLinejoin="round"
                   >
@@ -307,12 +307,12 @@ export const SwipeScreen: React.FC = () => {
                 <button
                   type="button"
                   onClick={handleSwipeRightRequestCurrent}
-                  className="flex-1 h-10 rounded-full bg-[#0047FF] hover:bg-[#0039CC] active:scale-95 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-xs transition"
+                  className="flex-1 h-11 rounded-2xl bg-[#0047FF] hover:bg-[#0039CC] active:scale-95 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-sm transition"
                 >
                   <span>Lo necesito</span>
                   <svg
                     viewBox="0 0 24 24"
-                    className="w-3.5 h-3.5 stroke-current fill-none stroke-[2.5]"
+                    className="w-4 h-4 stroke-current fill-none stroke-[2.4]"
                     strokeLinecap="round"
                     strokeLinejoin="round"
                   >

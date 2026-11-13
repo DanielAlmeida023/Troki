@@ -38,7 +38,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
 
         <div
           className={`flex-1 overflow-y-auto no-scrollbar relative flex flex-col ${
-            hideBottomNav ? '' : 'pb-[98px]'
+            hideBottomNav ? '' : 'pb-[112px]'
           }`}
         >
           {children}

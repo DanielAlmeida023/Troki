@@ -1,6 +1,7 @@
 import React from 'react';
 import { useApp } from '../context/AppContext';
 import { TrokiCoin } from '../components/BrandAssets';
+import { Leaf } from 'lucide-react';
 
 const LCA_FACTORS: Record<string, { weightGrams: number; co2eKg: number; waterLiters: number }> = {
   BATAS: { weightGrams: 500, co2eKg: 15.5, waterLiters: 2700 },
@@ -108,7 +109,8 @@ export const ProductDetailScreen: React.FC = () => {
         return (
           <div className="rounded-2xl bg-emerald-50/70 border border-emerald-200/80 p-3 mb-6 space-y-1">
             <p className="text-xs font-bold text-emerald-900 flex items-center gap-1.5">
-              <span>🌱</span> Impacto Ecológico Estimado al Reusar (ACV PUCP)
+              <Leaf className="w-4 h-4 text-emerald-600 shrink-0" />
+              <span>Impacto Ecológico Estimado al Reusar (ACV PUCP)</span>
             </p>
             <div className="grid grid-cols-3 gap-2 text-center pt-1">
               <div className="bg-white/90 rounded-xl p-2 border border-emerald-100">

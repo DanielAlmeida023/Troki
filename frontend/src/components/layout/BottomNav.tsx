@@ -66,22 +66,24 @@ export const BottomNav: React.FC = () => {
             </button>
           </div>
 
-          {/* 4. Billetera (Trokilines Wallet) */}
+          {/* 4. Trokilines (Puntos Circulares Comunitarios) */}
           <button
             onClick={() => navigate('wallet')}
             className={`flex flex-col items-center justify-center flex-1 py-1 transition-transform active:scale-95 ${
               currentView === 'wallet' ? 'scale-105' : 'opacity-90 hover:opacity-100'
             }`}
           >
-            <svg viewBox="0 0 24 24" className="w-5 h-5 fill-white">
-              <path d="M20 4H4c-1.11 0-2 .89-2 2v12c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V6c0-1.11-.89-2-2-2zm0 14H4V8h16v10zm-3-6.5a1.5 1.5 0 100 3 1.5 1.5 0 000-3z" />
+            <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none">
+              <circle cx="12" cy="12" r="9.5" fill="white" />
+              <circle cx="12" cy="12" r="7" fill="#F5BE1E" />
+              <path d="M9.5 9.5h5M12 9.5v5.5M10.5 15h3" stroke="white" strokeWidth="1.6" strokeLinecap="round" />
             </svg>
             <span
               className={`text-[10.5px] mt-0.5 leading-none ${
                 currentView === 'wallet' ? 'font-bold text-[#001E5A]' : 'font-medium text-white'
               }`}
             >
-              Billetera
+              Trokilines
             </span>
           </button>
 

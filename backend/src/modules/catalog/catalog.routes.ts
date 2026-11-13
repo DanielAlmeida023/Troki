@@ -21,7 +21,7 @@ export async function catalogRoute(
       type?.toLowerCase().startsWith('multipart/form-data'),
       415,
       'UNSUPPORTED_MEDIA_TYPE',
-      'Se requiere multipart/form-data.',
+      'Formato de envío no admitido. Por favor selecciona una foto válida.',
     );
     const body = await boundedBody(req, 4 * 1024 * 1024 + 16384);
     let data: FormData;
@@ -30,7 +30,7 @@ export async function catalogRoute(
         headers: { 'content-type': type! },
       }).formData();
     } catch {
-      throw new AppError(400, 'INVALID_MULTIPART', 'Multipart inválido.');
+      throw new AppError(400, 'INVALID_MULTIPART', 'No se pudo procesar la imagen enviada.');
     }
     const files = [...data.values()].filter((v): v is File => v instanceof File);
     invariant(

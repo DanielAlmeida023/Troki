@@ -176,19 +176,21 @@ export const ProfileScreen: React.FC = () => {
 
               <div className="mt-2 flex items-center gap-2 flex-wrap">
                 {isCachimbo ? (
-                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-800 text-[10.5px] font-bold border border-amber-200">
-                    🌱 Cachimbo 2026 · Beneficiario 0 TL
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-800 text-[10.5px] font-bold border border-amber-200">
+                    <Sparkles className="w-3.5 h-3.5 text-amber-700 shrink-0" />
+                    <span>Cachimbo 2026 · Beneficiario 0 TL</span>
                   </span>
                 ) : (
-                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-blue-50 text-[#0047FF] text-[10.5px] font-bold border border-blue-200">
-                    🎓 Estudiante Regular PUCP
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-blue-50 text-[#0047FF] text-[10.5px] font-bold border border-blue-200">
+                    <ShieldCheck className="w-3.5 h-3.5 text-[#0047FF] shrink-0" />
+                    <span>Estudiante Regular PUCP</span>
                   </span>
                 )}
               </div>
             </div>
           </div>
 
-          {/* Wallet Summary Pill */}
+          {/* Trokilines Balance Summary Pill */}
           <div
             onClick={() => navigate('wallet')}
             className="mt-4 pt-3 border-t border-gray-100 flex items-center justify-between cursor-pointer hover:bg-slate-50/60 rounded-xl px-2.5 py-1.5 transition"
@@ -197,7 +199,7 @@ export const ProfileScreen: React.FC = () => {
               <TrokiCoin size={24} />
               <div>
                 <p className="text-[10px] font-semibold text-gray-500 uppercase tracking-wider">
-                  Billetera Trokilines
+                  Mis Trokilines
                 </p>
                 <p className="text-sm font-black text-[#001E5A]">
                   {availableTL.toFixed(2)} TL
@@ -265,9 +267,9 @@ export const ProfileScreen: React.FC = () => {
                   <Wallet className="w-5 h-5" />
                 </div>
                 <div>
-                  <p className="text-xs font-bold text-gray-900">Billetera Digital Trokilines</p>
+                  <p className="text-xs font-bold text-gray-900">Mis Puntos Trokilines</p>
                   <p className="text-[11px] text-gray-500">
-                    {totalTL.toFixed(2)} TL saldo total registrado en el ledger institucional
+                    {totalTL.toFixed(2)} TL en ledger de economía circular PUCP
                   </p>
                 </div>
               </div>

@@ -150,50 +150,70 @@ export const RecyclingBadgeIcon: React.FC<{ className?: string }> = ({ className
   </svg>
 );
 
-/* Clean, modern, academic circular economy hero illustration (Replacing the vegetable basket) */
+/* Clean, professional circular economy academic illustration (Replacing ambiguous shapes) */
 export const CircularEconomyHeroIllustration: React.FC<{ className?: string }> = ({
   className = 'w-28 h-28',
 }) => (
   <svg viewBox="0 0 120 120" fill="none" className={className}>
-    {/* Soft subtle glow circle */}
-    <circle cx="60" cy="60" r="54" fill="#0047FF" fillOpacity="0.18" />
-    {/* Rotating arrows path */}
+    {/* Soft subtle circular glow */}
+    <circle cx="60" cy="60" r="52" fill="#FFFFFF" fillOpacity="0.12" />
+
+    {/* Outer smooth circular economy arrows */}
+    {/* Arrow 1: Golden curve top right to bottom */}
     <path
-      d="M60 14 A46 46 0 0 1 104 52"
+      d="M 60 16 A 44 44 0 0 1 104 60 A 44 44 0 0 1 76 100"
       stroke="#FCC015"
-      strokeWidth="7"
+      strokeWidth="5"
       strokeLinecap="round"
+      fill="none"
     />
-    <polygon points="106,42 108,58 92,54" fill="#FCC015" />
+    <polygon points="76,93 68,103 82,107" fill="#FCC015" />
 
+    {/* Arrow 2: Crisp white curve bottom left to top */}
     <path
-      d="M100 78 A46 46 0 0 1 40 104"
+      d="M 60 104 A 44 44 0 0 1 16 60 A 44 44 0 0 1 44 20"
       stroke="#FFFFFF"
-      strokeWidth="7"
+      strokeWidth="5"
       strokeLinecap="round"
+      fill="none"
     />
-    <polygon points="48,108 34,102 42,90" fill="#FFFFFF" />
+    <polygon points="44,27 52,17 38,13" fill="#FFFFFF" />
 
+    {/* Center Academic Book of Continuous Reuse */}
+    {/* Left Page */}
     <path
-      d="M24 82 A46 46 0 0 1 36 28"
-      stroke="#93C5FD"
-      strokeWidth="7"
-      strokeLinecap="round"
+      d="M 60 44 C 50 40, 36 41, 28 45 L 28 75 C 36 71, 50 70, 60 74 Z"
+      fill="#FFFFFF"
+      stroke="#001E5A"
+      strokeWidth="2.5"
+      strokeLinejoin="round"
     />
-    <polygon points="30,36 38,22 48,32" fill="#93C5FD" />
+    <line x1="33" y1="52" x2="54" y2="50" stroke="#CBD5E1" strokeWidth="2" strokeLinecap="round" />
+    <line x1="33" y1="58" x2="54" y2="56" stroke="#CBD5E1" strokeWidth="2" strokeLinecap="round" />
+    <line x1="33" y1="64" x2="48" y2="62" stroke="#CBD5E1" strokeWidth="2" strokeLinecap="round" />
 
-    {/* Center Academic Icons Stack: Book + Scientific Compass */}
-    <g transform="translate(32, 34)">
-      {/* Textbook */}
-      <rect x="10" y="24" width="36" height="26" rx="4" fill="#FFFFFF" stroke="#001E5A" strokeWidth="2.5" />
-      <path d="M10 32 H46" stroke="#0047FF" strokeWidth="2" />
-      <path d="M10 38 H34" stroke="#94A3B8" strokeWidth="2" />
-      {/* Compass / Calculator silhouette */}
-      <circle cx="28" cy="14" r="9" fill="#FCC015" stroke="#001E5A" strokeWidth="2.5" />
-      <path d="M28 23 L28 44" stroke="#001E5A" strokeWidth="2.5" strokeLinecap="round" />
-      <path d="M28 26 L18 46" stroke="#001E5A" strokeWidth="2.5" strokeLinecap="round" />
-      <path d="M28 26 L38 46" stroke="#001E5A" strokeWidth="2.5" strokeLinecap="round" />
-    </g>
+    {/* Right Page */}
+    <path
+      d="M 60 44 C 70 40, 84 41, 92 45 L 92 75 C 84 71, 70 70, 60 74 Z"
+      fill="#FFFFFF"
+      stroke="#001E5A"
+      strokeWidth="2.5"
+      strokeLinejoin="round"
+    />
+    <line x1="66" y1="50" x2="87" y2="52" stroke="#CBD5E1" strokeWidth="2" strokeLinecap="round" />
+    <line x1="66" y1="56" x2="87" y2="58" stroke="#CBD5E1" strokeWidth="2" strokeLinecap="round" />
+    <line x1="66" y1="62" x2="80" y2="64" stroke="#CBD5E1" strokeWidth="2" strokeLinecap="round" />
+
+    {/* Center Book Spine */}
+    <line x1="60" y1="44" x2="60" y2="74" stroke="#0047FF" strokeWidth="3" strokeLinecap="round" />
+
+    {/* Golden Bookmark Ribbon Hanging Out */}
+    <path
+      d="M 60 72 L 60 84 L 64 81 L 68 84 L 68 72 Z"
+      fill="#FCC015"
+      stroke="#D97706"
+      strokeWidth="1"
+    />
   </svg>
 );
 

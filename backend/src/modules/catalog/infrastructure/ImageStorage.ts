@@ -75,7 +75,7 @@ export class CloudflareR2ImageStorage implements IImageStorage {
       const failure = new AppError(
         503,
         'STORAGE_UNAVAILABLE',
-        'El almacenamiento de imágenes en Cloudflare R2 no está disponible.',
+        'El servicio de almacenamiento de imágenes no está disponible temporalmente.',
       );
       failure.cause = error;
       throw failure;
@@ -93,14 +93,14 @@ export class CloudflareR2ImageStorage implements IImageStorage {
       );
       const byteArray = await response.Body?.transformToByteArray();
       if (!byteArray) {
-        throw new Error('Respuesta de imagen vacía de R2');
+        throw new Error('Respuesta de imagen vacía del almacenamiento');
       }
       return Buffer.from(byteArray);
     } catch (error) {
       const failure = new AppError(
         503,
         'STORAGE_UNAVAILABLE',
-        'El almacenamiento de imágenes en Cloudflare R2 no está disponible.',
+        'El servicio de almacenamiento de imágenes no está disponible temporalmente.',
       );
       failure.cause = error;
       throw failure;
@@ -120,7 +120,7 @@ export class CloudflareR2ImageStorage implements IImageStorage {
       const failure = new AppError(
         503,
         'STORAGE_UNAVAILABLE',
-        'El almacenamiento de imágenes en Cloudflare R2 no está disponible.',
+        'El servicio de almacenamiento de imágenes no está disponible temporalmente.',
       );
       failure.cause = error;
       throw failure;

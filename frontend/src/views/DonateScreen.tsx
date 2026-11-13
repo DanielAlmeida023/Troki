@@ -3,6 +3,7 @@ import { useApp } from '../context/AppContext';
 import { useAuth } from '../context/AuthContext';
 import { api } from '../services/api';
 import { TrokiCoin } from '../components/BrandAssets';
+import { Leaf } from 'lucide-react';
 import type { CategoryCode, ItemCondition } from '../types';
 
 // Factores oficiales ACV PUCP (RF-VAL-008 & RF-VAL-011)
@@ -501,7 +502,8 @@ export const DonateScreen: React.FC = () => {
               {/* Environmental Equivalency (RF-VAL-008 & RF-VAL-011) */}
               <div className="rounded-xl bg-white/90 p-2.5 border border-[#E0EBF8] space-y-1">
                 <p className="text-[11px] font-bold text-emerald-800 flex items-center gap-1.5">
-                  <span>🌱</span> Impacto Ecológico Estimado al Reutilizar (ACV PUCP)
+                  <Leaf className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                  <span>Impacto Ecológico Estimado al Reutilizar (ACV PUCP)</span>
                 </p>
                 <div className="grid grid-cols-3 gap-2 text-center pt-0.5">
                   <div className="bg-emerald-50/70 rounded-lg p-1.5">

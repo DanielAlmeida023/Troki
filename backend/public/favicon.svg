@@ -1,22 +1,16 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
-  <!-- Rounded Cobalt/Royal Blue background badge for high contrast in light & dark browser tabs -->
-  <rect width="64" height="64" rx="15" fill="#0047FF"/>
-  
-  <!-- Outer Circular Economy Golden Ring -->
-  <path d="M49 29C48 19 39.5 12 28.5 13.5C19 14.8 13.5 21.5 12.5 30C11.2 41 19 49.5 30 50.5" 
-        stroke="#FCC015" stroke-width="5" stroke-linecap="round" fill="none"/>
-  
-  <!-- Prominent Arrow Head -->
-  <polygon points="51,21 57,32 45,31" fill="#FCC015"/>
-  
-  <!-- Center Crisp White Sailboat with Golden Hull -->
-  <!-- Main triangular sail -->
-  <path d="M32 20L32 37L43 37Z" fill="#FFFFFF"/>
-  <!-- Jib front sail -->
-  <path d="M29 23L29 37L22 37Z" fill="#FFFFFF" fill-opacity="0.92"/>
-  <!-- Golden hull -->
-  <path d="M19 39.5C22 43.5 41 43.5 44 39.5L19 39.5Z" fill="#FCC015"/>
-  <!-- Wave ripple -->
-  <path d="M16 46C20 48 24 44 28 46C32 48 36 44 40 46C44 48 48 44 52 46" 
-        stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+  <!-- Circular Badge in Troki Royal Blue with Golden Trim -->
+  <circle cx="32" cy="32" r="30" fill="#0047FF" stroke="#FCC015" stroke-width="3"/>
+
+  <!-- Orbital Golden Circular Economy Arrow -->
+  <path d="M 52 28 A 21 21 0 1 0 32 53" fill="none" stroke="#FCC015" stroke-width="4.5" stroke-linecap="round"/>
+  <polygon points="53,20 58,30 46,29" fill="#FCC015"/>
+
+  <!-- Centered Bold White Sailboat (High Contrast at 16x16 and 32x32) -->
+  <!-- Main Mainsail -->
+  <path d="M 33 14 L 33 38 L 47 38 Z" fill="#FFFFFF"/>
+  <!-- Front Jib Sail -->
+  <path d="M 29 18 L 29 38 L 19 38 Z" fill="#FFFFFF" fill-opacity="0.95"/>
+  <!-- Golden Boat Hull -->
+  <path d="M 16 41 C 20 46, 44 46, 48 41 Z" fill="#FCC015"/>
 </svg>

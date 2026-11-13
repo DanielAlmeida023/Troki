@@ -37,11 +37,17 @@ async function apiFetch<T>(
   const method = (options.method || 'GET').toUpperCase();
   const headers = new Headers(options.headers || {});
 
-  if (options.body instanceof FormData) {
+  const isFormData =
+    options.body instanceof FormData ||
+    (options.body &&
+      typeof options.body === 'object' &&
+      typeof (options.body as any).append === 'function');
+
+  if (isFormData) {
     // Crucial: Delete any Content-Type header so the browser sets multipart/form-data with boundary
     headers.delete('content-type');
     headers.delete('Content-Type');
-  } else if (options.body && !headers.has('Content-Type')) {
+  } else if (options.body && typeof options.body === 'string' && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json');
   }
 

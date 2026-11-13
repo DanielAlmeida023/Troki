@@ -23,18 +23,18 @@ export const WalletScreen: React.FC = () => {
   const handleClaimBonus = async () => {
     const ok = await claimSeedBonus();
     if (ok) {
-      showToast('¡Bono de bienvenida de 50 TL acreditado en tu billetera!', 'success');
+      showToast('¡Bono de bienvenida de 50 TL acreditado!', 'success');
     } else {
-      showToast('El Bono de bienvenida ya fue acreditado en tu billetera', 'info');
+      showToast('El Bono de bienvenida ya fue acreditado en tus Trokilines', 'info');
     }
   };
 
   const handleCancelEscrow = async (escrowId: string) => {
     setCancellingId(escrowId);
     try {
-      await api.cancelEscrow(escrowId, 'Cancelado desde Billetera por el usuario');
+      await api.cancelEscrow(escrowId, 'Cancelado por el usuario');
       await Promise.all([refreshWallet(), refreshEscrows()]);
-      showToast('Custodia cancelada y Trokilines reembolsados', 'info');
+      showToast('Custodia cancelada y Trokilines devueltos', 'info');
     } catch (err: any) {
       showToast(err?.message || 'No se pudo cancelar la custodia', 'error');
     } finally {
@@ -69,7 +69,7 @@ export const WalletScreen: React.FC = () => {
           </button>
           <div>
             <h1 className="text-[22px] font-bold text-[#111111] tracking-tight">
-              Billetera Trokilines
+              Mis Trokilines
             </h1>
             <p className="text-xs text-[#666666]">
               {user?.email || 'Estudiante PUCP'}
@@ -91,7 +91,7 @@ export const WalletScreen: React.FC = () => {
       {/* Main Balance Hero Card matching Troki Royal Blue / Cornflower Style */}
       <div className="rounded-[24px] bg-[#0047FF] p-6 text-white shadow-md relative overflow-hidden">
         <p className="text-xs font-semibold uppercase tracking-wider text-white/80">
-          Saldo Disponible
+          Trokilines Disponibles
         </p>
         <div className="flex items-center gap-3 mt-2">
           <div className="w-11 h-11 rounded-full bg-white flex items-center justify-center shadow-xs">
@@ -105,11 +105,11 @@ export const WalletScreen: React.FC = () => {
 
         <div className="grid grid-cols-2 gap-3 mt-5 pt-4 border-t border-white/20">
           <div>
-            <p className="text-[11px] text-white/75">Retenido en Custodia (72h)</p>
+            <p className="text-[11px] text-white/75">En Intercambio / Custodia (72h)</p>
             <p className="text-base font-bold text-[#FCC015]">{lockedTL.toFixed(2)} TL</p>
           </div>
           <div>
-            <p className="text-[11px] text-white/75">Patrimonio Total</p>
+            <p className="text-[11px] text-white/75">Total Acumulado</p>
             <p className="text-base font-bold text-white">{totalTL.toFixed(2)} TL</p>
           </div>
         </div>
@@ -232,7 +232,7 @@ export const WalletScreen: React.FC = () => {
                       {isPositive ? '+' : '-'}
                       {Math.abs(tx.amountTL).toFixed(2)} TL
                     </span>
-                    <p className="text-[10px] text-gray-500">Saldo: {tx.balanceAfter} TL</p>
+                    <p className="text-[10px] text-gray-500">Balance: {tx.balanceAfter} TL</p>
                   </div>
                 </div>
               );
