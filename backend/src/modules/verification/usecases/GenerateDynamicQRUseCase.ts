@@ -33,7 +33,7 @@ export class GenerateDynamicQRUseCase {
 
   public async execute(
     dto: GenerateDynamicQRDTO
-  ): Promise<SignedQRToken & { escrowId: string; qrToken: string; remainingSeconds: number }> {
+  ): Promise<SignedQRToken & { escrowId: string; qrToken: string; remainingSeconds: number; alphanumericFallback: string }> {
     const escrow = await this.escrowRepo.findById(dto.escrowId);
     if (!escrow) {
       throw new EntityNotFoundException("Contrato de custodia", dto.escrowId);
@@ -74,6 +74,7 @@ export class GenerateDynamicQRUseCase {
           token: existing.token,
           qrToken: existing.token,
           fallbackCode: existing.fallbackCode,
+          alphanumericFallback: existing.fallbackCode,
           expiresInSeconds: remainingSeconds,
           remainingSeconds,
           expiresAt: new Date(existing.expiresAt).toISOString(),
@@ -107,6 +108,8 @@ export class GenerateDynamicQRUseCase {
       ...signedQR,
       escrowId: escrow.id,
       qrToken: signedQR.token,
+      fallbackCode: signedQR.fallbackCode,
+      alphanumericFallback: signedQR.fallbackCode,
       remainingSeconds: signedQR.expiresInSeconds,
     };
   }

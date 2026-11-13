@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { useAuth } from '../context/AuthContext';
+import { api } from '../services/api';
 import { TrokiCoin } from '../components/BrandAssets';
 import { ScreenHeader } from '../components/common/ScreenHeader';
 import { ItemImage } from '../components/common/ItemImage';
@@ -16,9 +17,40 @@ const LCA_FACTORS: Record<string, { weightGrams: number; co2eKg: number; waterLi
 };
 
 export const ProductDetailScreen: React.FC = () => {
-  const { selectedItem, items, navigate, goBack, toggleSaveItem, savedItemIds } = useApp();
+  const {
+    selectedItem,
+    items,
+    navigate,
+    goBack,
+    toggleSaveItem,
+    savedItemIds,
+    refreshCatalog,
+    showToast,
+  } = useApp();
   const [showConfirmModal, setShowConfirmModal] = useState<boolean>(false);
   const item = selectedItem || items[0];
+
+  const { user } = useAuth();
+  const isOwner = Boolean(user?.id && item?.sellerId && user.id === item.sellerId);
+  const [itemStatus, setItemStatus] = useState<string>(item?.status || 'ACTIVE');
+
+  const handleTogglePauseOwner = async () => {
+    if (!item) return;
+    try {
+      if (itemStatus === 'PAUSED') {
+        await api.resumeItem(item.id);
+        setItemStatus('ACTIVE');
+        showToast('Publicación reanudada exitosamente', 'success');
+      } else {
+        await api.pauseItem(item.id);
+        setItemStatus('PAUSED');
+        showToast('Publicación pausada exitosamente', 'info');
+      }
+      await refreshCatalog();
+    } catch (err: any) {
+      showToast(err?.message || 'Error al cambiar estado', 'error');
+    }
+  };
 
   if (!item) {
     return (
@@ -42,8 +74,6 @@ export const ProductDetailScreen: React.FC = () => {
     );
   }
 
-  const { user } = useAuth();
-  const isOwner = Boolean(user?.id && item.sellerId && user.id === item.sellerId);
   const isSaved = savedItemIds.includes(item.id);
 
   return (
@@ -110,11 +140,24 @@ export const ProductDetailScreen: React.FC = () => {
       <div className="mt-auto space-y-3.5 pb-2">
         {/* Button 1: "Lo necesito" or "Tu publicación" if owner */}
         {isOwner ? (
-          <div className="w-full py-3.5 px-4 rounded-[18px] bg-slate-100 border border-slate-200 text-center">
+          <div className="w-full py-3.5 px-4 rounded-[18px] bg-slate-100 border border-slate-200 text-center space-y-2">
             <p className="text-xs font-bold text-slate-700">Artículo publicado por ti</p>
-            <p className="text-[11px] text-slate-500 mt-0.5">
-              Disponible en el catálogo para que otros estudiantes lo soliciten
+            <p className="text-[11px] text-slate-500">
+              {itemStatus === 'PAUSED'
+                ? 'Esta publicación está actualmente pausada y oculta en el catálogo.'
+                : 'Disponible en el catálogo para que otros estudiantes lo soliciten.'}
             </p>
+            <button
+              type="button"
+              onClick={handleTogglePauseOwner}
+              className={`px-4 py-2 rounded-xl text-xs font-bold transition shadow-xs active:scale-95 ${
+                itemStatus === 'PAUSED'
+                  ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
+                  : 'bg-slate-700 hover:bg-slate-800 text-white'
+              }`}
+            >
+              {itemStatus === 'PAUSED' ? '▶ Reanudar publicación' : '⏸ Pausar publicación'}
+            </button>
           </div>
         ) : (
           <button

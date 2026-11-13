@@ -59,8 +59,32 @@ export const WalletScreen: React.FC = () => {
   const buyerEscrows = Array.isArray(myEscrows?.asBuyer) ? myEscrows.asBuyer : [];
   const sellerEscrows = Array.isArray(myEscrows?.asSeller) ? myEscrows.asSeller : [];
   const activeEscrows = [...buyerEscrows, ...sellerEscrows].filter(
-    (e) => e && (e.status === 'LOCKED_72H' || e.status === 'MEETING_SCHEDULED' || e.status === 'CHECKED_IN_ONE' || e.status === 'CHECKED_IN_BOTH' || e.status === 'CHECKED_IN'),
+    (e) =>
+      e &&
+      (e.status === 'LOCKED_72H' ||
+        e.status === 'MEETING_SCHEDULED' ||
+        e.status === 'CHECKED_IN_ONE' ||
+        e.status === 'CHECKED_IN_BOTH' ||
+        e.status === 'CHECKED_IN' ||
+        e.status === 'IN_DELIVERY'),
   );
+
+  const formatEscrowStatus = (status: string) => {
+    switch (status) {
+      case 'MEETING_SCHEDULED':
+        return 'Cita en Punto Seguro';
+      case 'CHECKED_IN_ONE':
+        return '1 de 2 en Punto Seguro';
+      case 'CHECKED_IN_BOTH':
+        return 'Ambos en Punto Seguro (Listo para QR)';
+      case 'CHECKED_IN':
+        return 'Validado en Punto Seguro';
+      case 'LOCKED_72H':
+        return 'En custodia (72h)';
+      default:
+        return status;
+    }
+  };
 
   return (
     <div className="flex-1 bg-white px-4 sm:px-6 pt-3 pb-12 flex flex-col select-none">
@@ -140,7 +164,7 @@ export const WalletScreen: React.FC = () => {
                 >
                   <div className="flex items-center justify-between">
                     <span className="px-2.5 py-1 rounded-full bg-[#0047FF] text-white text-[10px] font-bold">
-                      {isBuyer ? 'RECEPTOR (SOLICITANTE)' : 'EMISOR (DONANTE)'} · {esc.status}
+                      {isBuyer ? 'RECEPTOR' : 'DONANTE'} · {formatEscrowStatus(esc.status)}
                     </span>
                     <div className="flex items-center gap-1.5">
                       <TrokiCoin size={18} />

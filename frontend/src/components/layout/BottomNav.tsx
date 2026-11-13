@@ -29,14 +29,15 @@ export const BottomNav: React.FC = () => {
     currentView === 'saved_items';
 
   return (
-    <div className="absolute bottom-0 left-0 right-0 z-40 select-none pointer-events-none pb-[env(safe-area-inset-bottom)]">
-      {/* Soft Golden Wave Base matching Screens with responsive max width */}
-      <div className="w-full bg-[#F9DA67] rounded-t-[32px] pt-1.5 pb-2 px-3 pointer-events-auto shadow-[0_-6px_20px_rgba(247,197,43,0.25)]">
-        {/* Inner Golden Pill Bar with max width on tablet/desktop */}
-        <nav
-          aria-label="Navegación principal"
-          className="relative w-full max-w-xl mx-auto bg-gradient-to-b from-[#F7CE46] to-[#F5BE1E] rounded-[24px] h-[64px] px-2 flex items-center justify-between shadow-inner"
-        >
+    <div className="fixed bottom-0 left-0 right-0 z-40 select-none pointer-events-none pb-[env(safe-area-inset-bottom)]">
+      <div className="w-full max-w-4xl mx-auto pointer-events-none">
+        {/* Soft Golden Wave Base matching Screens with responsive max width */}
+        <div className="w-full bg-[#F9DA67] rounded-t-[32px] pt-1.5 pb-2 px-3 pointer-events-auto shadow-[0_-6px_20px_rgba(247,197,43,0.25)]">
+          {/* Inner Golden Pill Bar with max width on tablet/desktop */}
+          <nav
+            aria-label="Navegación principal"
+            className="relative w-full max-w-xl mx-auto bg-gradient-to-b from-[#F7CE46] to-[#F5BE1E] rounded-[24px] h-[64px] px-2 flex items-center justify-between shadow-inner"
+          >
           {/* 1. Inicio */}
           <button
             type="button"
@@ -139,5 +140,6 @@ export const BottomNav: React.FC = () => {
         </nav>
       </div>
     </div>
-  );
+  </div>
+);
 };

@@ -141,17 +141,25 @@ export const ProfileScreen: React.FC = () => {
   const sellerEscrows = Array.isArray(myEscrows?.asSeller) ? myEscrows.asSeller : [];
   const allMyEscrows = [...buyerEscrows, ...sellerEscrows];
 
-  const handlePauseItem = async (e: React.MouseEvent, itemId: string) => {
+  const handleTogglePauseItem = async (e: React.MouseEvent, item: Item) => {
     e.stopPropagation();
     try {
-      await api.pauseItem(itemId);
-      showToast('Publicación pausada exitosamente', 'info');
-      setMyItems((prev) =>
-        prev.map((i) => (i.id === itemId ? { ...i, status: 'PAUSED' } : i)),
-      );
+      if (item.status === 'PAUSED') {
+        await api.resumeItem(item.id);
+        showToast('Publicación reanudada exitosamente', 'success');
+        setMyItems((prev) =>
+          prev.map((i) => (i.id === item.id ? { ...i, status: 'ACTIVE' } : i)),
+        );
+      } else {
+        await api.pauseItem(item.id);
+        showToast('Publicación pausada exitosamente', 'info');
+        setMyItems((prev) =>
+          prev.map((i) => (i.id === item.id ? { ...i, status: 'PAUSED' } : i)),
+        );
+      }
       await refreshCatalog();
     } catch (err: any) {
-      showToast(err?.message || 'No se pudo pausar el artículo', 'error');
+      showToast(err?.message || 'No se pudo actualizar el estado de la publicación', 'error');
     }
   };
 
@@ -457,15 +465,15 @@ export const ProfileScreen: React.FC = () => {
                       </div>
                       <button
                         type="button"
-                        onClick={(e) => handlePauseItem(e, item.id)}
-                        className={`absolute top-1 right-1 px-2 py-1 rounded min-h-[28px] text-[9px] font-bold backdrop-blur-sm transition ${
+                        onClick={(e) => handleTogglePauseItem(e, item)}
+                        className={`absolute top-1 right-1 px-2.5 py-1 rounded-lg min-h-[30px] text-[10px] font-bold backdrop-blur-sm transition shadow-xs ${
                           item.status === 'PAUSED'
-                            ? 'bg-amber-600/90 text-white'
+                            ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
                             : 'bg-black/60 text-white hover:bg-black/80'
                         }`}
-                        title={item.status === 'PAUSED' ? 'Publicación pausada' : 'Pausar publicación'}
+                        title={item.status === 'PAUSED' ? 'Reanudar publicación' : 'Pausar publicación'}
                       >
-                        {item.status === 'PAUSED' ? 'Pausada' : 'Pausar'}
+                        {item.status === 'PAUSED' ? '▶ Reanudar' : '⏸ Pausar'}
                       </button>
                     </div>
                   ))}
