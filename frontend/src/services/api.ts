@@ -610,19 +610,21 @@ export const api = {
   }): Promise<any> {
     return apiFetch('/api/v1/coordination/accept', {
       method: 'POST',
-      body: JSON.stringify(params),
+      body: JSON.stringify({ escrowId: params.escrowId, attire: { upper: params.attireUpper, color: params.attireColor } }),
     });
   },
 
   async updateMeetingStatus(
-    escrowId: string,
+    meetingId: string,
     newStatus: 'ON_MY_WAY' | 'ARRIVED' | 'DELAYED_5M',
   ): Promise<any> {
     return apiFetch('/api/v1/coordination/status', {
       method: 'PATCH',
-      body: JSON.stringify({ escrowId, newStatus }),
+      body: JSON.stringify({ meetingId, status: { ON_MY_WAY: 'STATUS_ON_WAY', ARRIVED: 'STATUS_AT_TOTEM', DELAYED_5M: 'STATUS_DELAY_5M' }[newStatus] }),
     });
   },
+
+  resolveOwnerNames,
 
   async getMeetingDetails(escrowId: string): Promise<any> {
     return apiFetch(`/api/v1/coordination/${escrowId}`);

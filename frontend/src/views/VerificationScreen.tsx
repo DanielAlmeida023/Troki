@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import QRCode from 'qrcode';
 import { useApp } from '../context/AppContext';
+import { useAuth } from '../context/AuthContext';
 import { useWallet } from '../context/WalletContext';
 import { api } from '../services/api';
 import { TrokiCoin } from '../components/BrandAssets';
@@ -42,6 +43,10 @@ export const VerificationScreen: React.FC = () => {
     showToast,
   } = useApp();
   const { refreshWallet } = useWallet();
+  const { user } = useAuth();
+  const [details, setDetails] = useState<any>(null);
+  const [name, setName] = useState('');
+  const [meetingError, setMeetingError] = useState('');
 
   const [qrDataUrl, setQrDataUrl] = useState<string>('');
   const [qrToken, setQrToken] = useState<string>(activeMeeting?.qrToken || '');
@@ -60,10 +65,28 @@ export const VerificationScreen: React.FC = () => {
 
   const fallbackEscrow = myEscrows?.asBuyer?.[0] || myEscrows?.asSeller?.[0];
   const escrowId = activeMeeting?.escrowId || fallbackEscrow?.id || '';
-  const safePointCode = activeMeeting?.safePointId || 'CIA';
+  const isBuyer = user?.id === activeMeeting?.buyerId;
+  const confirmed = details?.isConfirmed === true;
+  const loadMeeting = async () => {
+    try {
+      const result = await api.getMeetingDetails(escrowId);
+      setDetails(result.meeting);
+      setMeetingError('');
+    } catch (err: any) { setMeetingError(err?.message || 'No se pudo cargar el encuentro'); }
+  };
+  useEffect(() => {
+    setDetails(null);
+    setName('');
+    if (escrowId) void loadMeeting();
+    const id = isBuyer ? activeMeeting?.sellerId : activeMeeting?.buyerId;
+    let cancelled = false;
+    if (id) void api.resolveOwnerNames([id]).then(names => { if (!cancelled) setName(names[id]); });
+    return () => { cancelled = true; };
+  }, [escrowId, user?.id]);
+  const safePointCode = details?.safePointId || activeMeeting?.safePointId || 'CIA';
 
   const matchedSafePoint =
-    safePoints.find((sp) => sp.code === safePointCode) ||
+    safePoints.find((sp) => sp.code === safePointCode || sp.id === safePointCode) ||
     safePoints[0] || {
       id: 'CIA',
       code: 'CIA',
@@ -147,7 +170,8 @@ export const VerificationScreen: React.FC = () => {
     if (!escrowId) return;
     setStatusLoading(true);
     try {
-      await api.updateMeetingStatus(escrowId, newStatus);
+      if (!confirmed || !details?.id) return;
+      await api.updateMeetingStatus(details.id, newStatus);
       showToast(`Estado actualizado en el Punto Seguro: ${newStatus === 'ON_MY_WAY' ? 'En camino' : newStatus === 'ARRIVED' ? 'Ya llegué' : 'Tardo 5 minutos'}`, 'info');
     } catch (err: any) {
       showToast(err?.message || 'Error al actualizar estado de llegada', 'error');
@@ -166,6 +190,7 @@ export const VerificationScreen: React.FC = () => {
         attireColor: 'NEGRO',
         attireAccessory: 'MOCHILA',
       });
+      await Promise.all([loadMeeting(), refreshEscrows()]);
       showToast('Punto de encuentro confirmado por ambas partes', 'success');
     } catch (err: any) {
       showToast(err?.message || 'El encuentro ya fue confirmado o requiere contraparte', 'info');
@@ -330,11 +355,13 @@ export const VerificationScreen: React.FC = () => {
               <h2 className="text-sm font-bold text-slate-900 truncate mt-0.5">
                 {activeMeeting?.itemTitle || 'Material Académico PUCP'}
               </h2>
-              {activeMeeting?.buyerAttire && (
-                <p className="text-[11px] text-slate-500 mt-0.5">
-                  Vestimenta pactada: {activeMeeting.buyerAttire.upper} {activeMeeting.buyerAttire.color}
-                </p>
-              )}
+              <div className="text-[11px] text-slate-600 mt-2 space-y-1">
+                <p>{isBuyer ? 'Publicador' : 'Solicitante'}: {name || 'Cargando nombre…'}</p>
+                <p>Punto Seguro: {matchedSafePoint.name}</p>
+                <p>Fecha y hora: {details?.scheduledAt ? new Date(details.scheduledAt).toLocaleString('es-PE', { dateStyle: 'medium', timeStyle: 'short' }) : 'Cargando…'}</p>
+                <p>Vestimenta del solicitante: {details?.buyerAttire ? details.buyerAttire.upper + ' ' + details.buyerAttire.color : 'Cargando…'}</p>
+                <p className="font-bold text-[#0047FF]">{confirmed ? 'Encuentro confirmado' : 'Pendiente de confirmación del publicador'}</p>
+              </div>
             </div>
             <div className="flex items-center gap-1.5 shrink-0">
               <TrokiCoin size={24} />
@@ -344,6 +371,13 @@ export const VerificationScreen: React.FC = () => {
             </div>
           </div>
 
+          {!confirmed && <div className="rounded-2xl bg-blue-50/70 border border-blue-200/80 p-4 space-y-3">
+            <p className="text-xs font-semibold text-[#001E5A]">{meetingError || (!details ? 'Cargando encuentro…' : isBuyer ? 'Esperando confirmación del publicador.' : 'Revisa los datos y confirma el encuentro.')}</p>
+            {details && !isBuyer && details.proposerId !== user?.id && <button type="button" disabled={statusLoading} onClick={handleAcceptMeeting} className="min-h-[44px] w-full rounded-xl bg-[#0047FF] text-white text-xs font-bold disabled:opacity-50">Confirmar encuentro</button>}
+            <button type="button" onClick={loadMeeting} className="min-h-[44px] text-xs font-bold text-[#0047FF]">Actualizar estado</button>
+            <button type="button" onClick={() => navigate('wallet')} className="min-h-[44px] block text-xs font-bold text-slate-600">Ver compromiso / Cancelar</button>
+          </div>}
+          {confirmed && <>
           {/* Step 1: Real-Time Arrival Status & Confirmation */}
           <div className="rounded-2xl bg-blue-50/70 border border-blue-200/80 p-4 space-y-2.5">
             <div className="flex items-center justify-between">
@@ -351,13 +385,7 @@ export const VerificationScreen: React.FC = () => {
                 <Navigation className="w-4 h-4 text-[#0047FF]" />
                 <span>1. Estado de Llegada al Campus</span>
               </span>
-              <button
-                type="button"
-                onClick={handleAcceptMeeting}
-                className="text-[11px] font-bold text-[#0047FF] hover:underline min-h-[44px] flex items-center"
-              >
-                Confirmar Asistencia
-              </button>
+
             </div>
 
             <div className="grid grid-cols-3 gap-2">
@@ -486,6 +514,7 @@ export const VerificationScreen: React.FC = () => {
               <span>Rechazar artículo presencialmente (Devolución íntegra sin penalidad)</span>
             </button>
           </form>
+          </>}
         </div>
       )}
 

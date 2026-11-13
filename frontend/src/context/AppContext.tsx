@@ -245,7 +245,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     try {
       const details = await api.getMeetingDetails(escrow.id);
       const m = details.meeting;
-      const sp = details.safePoint;
+      const sp = details.safePointDetails;
       const meetingObj: MeetingCoordination = {
         id: m.id,
         escrowId: escrow.id,
@@ -255,12 +255,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         itemImageUrl,
         safePointId: m.safePointId,
         safePointName: sp?.name || m.safePointId,
-        scheduledAt: m.proposedDatetime,
+        scheduledAt: m.scheduledAt,
         buyerAttire: m.buyerAttire,
         sellerAttire: m.sellerAttire,
         buyerStatus: m.buyerStatus || 'SCHEDULED',
         sellerStatus: m.sellerStatus || 'SCHEDULED',
-        isConfirmed: m.status === 'CONFIRMED',
+        isConfirmed: m.isConfirmed === true,
         expiresAt: escrow.expiresAt,
         buyerCheckinAt: escrow.buyerCheckinAt,
         sellerCheckinAt: escrow.sellerCheckinAt,
@@ -355,7 +355,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     await Promise.all([refreshWallet(), refreshCatalog(), refreshEscrows()]);
 
     const meeting: MeetingCoordination = {
-      id: meetingRes.id || `meet-${escrow.id}`,
+      id: meetingRes.meetingId || meetingRes.id,
       escrowId: escrow.id,
       itemId: params.item.id,
       itemTitle: params.item.title,
