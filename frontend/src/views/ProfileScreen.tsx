@@ -5,6 +5,7 @@ import { useWallet } from '../context/WalletContext';
 import { api, getCsrfToken } from '../services/api';
 import { TrokiCoin } from '../components/BrandAssets';
 import { ScreenHeader } from '../components/common/ScreenHeader';
+import { ItemImage } from '../components/common/ItemImage';
 import type { Item } from '../types';
 import {
   ShieldCheck,
@@ -136,7 +137,9 @@ export const ProfileScreen: React.FC = () => {
     fetchMyPublishedItems();
   }, [fetchMyPublishedItems]);
 
-  const allMyEscrows = [...myEscrows.asBuyer, ...myEscrows.asSeller];
+  const buyerEscrows = Array.isArray(myEscrows?.asBuyer) ? myEscrows.asBuyer : [];
+  const sellerEscrows = Array.isArray(myEscrows?.asSeller) ? myEscrows.asSeller : [];
+  const allMyEscrows = [...buyerEscrows, ...sellerEscrows];
 
   const handlePauseItem = async (e: React.MouseEvent, itemId: string) => {
     e.stopPropagation();
@@ -301,9 +304,9 @@ export const ProfileScreen: React.FC = () => {
                   Mis Trokilines
                 </p>
                 <p className="text-sm font-black text-[#001E5A]">
-                  {availableTL.toFixed(2)} TL
+                  {Number(availableTL ?? 0).toFixed(2)} TL
                   <span className="text-[10.5px] font-medium text-gray-400 ml-1.5">
-                    ({lockedTL.toFixed(2)} TL en custodia)
+                    ({Number(lockedTL ?? 0).toFixed(2)} TL en custodia)
                   </span>
                 </p>
               </div>
@@ -368,7 +371,7 @@ export const ProfileScreen: React.FC = () => {
                 <div>
                   <p className="text-xs font-bold text-gray-900">Mis Puntos Trokilines</p>
                   <p className="text-[11px] text-gray-500">
-                    {totalTL.toFixed(2)} TL en el sistema de economía circular PUCP
+                    {Number(totalTL ?? 0).toFixed(2)} TL en el sistema de economía circular PUCP
                   </p>
                 </div>
               </div>
@@ -441,9 +444,11 @@ export const ProfileScreen: React.FC = () => {
                       }}
                       className="group relative aspect-[3/4] rounded-xl overflow-hidden bg-slate-100 border border-gray-200 cursor-pointer shadow-sm hover:shadow-md transition"
                     >
-                      <img
+                      <ItemImage
                         src={item.imageUrl}
                         alt={item.title}
+                        category={item.category}
+                        iconSize={24}
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform"
                       />
                       <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent p-1.5">

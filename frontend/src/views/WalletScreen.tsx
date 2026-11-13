@@ -56,8 +56,10 @@ export const WalletScreen: React.FC = () => {
     }
   };
 
-  const activeEscrows = [...myEscrows.asBuyer, ...myEscrows.asSeller].filter(
-    (e) => e.status === 'LOCKED_72H' || e.status === 'CHECKED_IN',
+  const buyerEscrows = Array.isArray(myEscrows?.asBuyer) ? myEscrows.asBuyer : [];
+  const sellerEscrows = Array.isArray(myEscrows?.asSeller) ? myEscrows.asSeller : [];
+  const activeEscrows = [...buyerEscrows, ...sellerEscrows].filter(
+    (e) => e && (e.status === 'LOCKED_72H' || e.status === 'CHECKED_IN'),
   );
 
   return (
@@ -93,7 +95,7 @@ export const WalletScreen: React.FC = () => {
             <TrokiCoin size={36} />
           </div>
           <span className="font-display font-extrabold text-[42px] leading-none">
-            {availableTL.toFixed(2)}
+            {Number(availableTL ?? 0).toFixed(2)}
           </span>
           <span className="text-sm font-bold text-[#FCC015] self-end mb-1.5">TL</span>
         </div>
@@ -101,11 +103,11 @@ export const WalletScreen: React.FC = () => {
         <div className="grid grid-cols-2 gap-3 mt-5 pt-4 border-t border-white/20">
           <div>
             <p className="text-[11px] text-white/75">En Intercambio / Garantía</p>
-            <p className="text-base font-bold text-[#FCC015]">{lockedTL.toFixed(2)} TL</p>
+            <p className="text-base font-bold text-[#FCC015]">{Number(lockedTL ?? 0).toFixed(2)} TL</p>
           </div>
           <div>
             <p className="text-[11px] text-white/75">Total Acumulado</p>
-            <p className="text-base font-bold text-white">{totalTL.toFixed(2)} TL</p>
+            <p className="text-base font-bold text-white">{Number(totalTL ?? 0).toFixed(2)} TL</p>
           </div>
         </div>
 

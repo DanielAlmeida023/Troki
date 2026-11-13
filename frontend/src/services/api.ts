@@ -531,7 +531,44 @@ export const api = {
   },
 
   async getMyEscrows(): Promise<{ asBuyer: EscrowRecord[]; asSeller: EscrowRecord[] }> {
-    return apiFetch('/api/v1/escrows/my');
+    try {
+      const res = await apiFetch<any>('/api/v1/escrows/my');
+      const user = await this.getSessionUser().catch(() => null);
+      const userId = user?.id || '';
+
+      let rawBuyer: any[] = [];
+      let rawSeller: any[] = [];
+
+      if (Array.isArray(res)) {
+        rawBuyer = res.filter((e: any) => (e.buyerId || e.buyer_id) === userId);
+        rawSeller = res.filter((e: any) => (e.sellerId || e.seller_id) === userId);
+      } else if (res && typeof res === 'object') {
+        rawBuyer = Array.isArray(res.asBuyer) ? res.asBuyer : [];
+        rawSeller = Array.isArray(res.asSeller) ? res.asSeller : [];
+      }
+
+      const mapEscrow = (e: any): EscrowRecord => ({
+        id: e.id,
+        itemId: e.itemId || e.item_id,
+        needId: e.needId || e.need_id,
+        offerId: e.offerId || e.offer_id,
+        buyerId: e.buyerId || e.buyer_id || '',
+        sellerId: e.sellerId || e.seller_id || '',
+        amountTL: Number(e.amountTL ?? e.totalAmountTL ?? e.total_amount_tl ?? e.unitPriceTL ?? 0),
+        status: e.status || 'LOCKED_72H',
+        expiresAt: e.expiresAt || e.expires_at || new Date().toISOString(),
+        buyerCheckinAt: e.buyerCheckinAt || e.checkedInBuyerAt || e.checked_in_buyer_at || null,
+        sellerCheckinAt: e.sellerCheckinAt || e.checkedInSellerAt || e.checked_in_seller_at || null,
+        createdAt: e.createdAt || e.created_at || new Date().toISOString(),
+      });
+
+      return {
+        asBuyer: rawBuyer.map(mapEscrow),
+        asSeller: rawSeller.map(mapEscrow),
+      };
+    } catch {
+      return { asBuyer: [], asSeller: [] };
+    }
   },
 
   async cancelEscrow(escrowId: string, reason = 'Cancelado por el estudiante'): Promise<any> {

@@ -141,9 +141,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
     try {
       const escrows = await api.getMyEscrows();
-      setMyEscrows(escrows);
+      setMyEscrows({
+        asBuyer: Array.isArray(escrows?.asBuyer) ? escrows.asBuyer : [],
+        asSeller: Array.isArray(escrows?.asSeller) ? escrows.asSeller : [],
+      });
     } catch {
-      // Ignore error
+      setMyEscrows({ asBuyer: [], asSeller: [] });
     }
   }, [user]);
 

@@ -58,7 +58,7 @@ export const VerificationScreen: React.FC = () => {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const mediaStreamRef = useRef<MediaStream | null>(null);
 
-  const fallbackEscrow = myEscrows.asBuyer[0] || myEscrows.asSeller[0];
+  const fallbackEscrow = myEscrows?.asBuyer?.[0] || myEscrows?.asSeller?.[0];
   const escrowId = activeMeeting?.escrowId || fallbackEscrow?.id || '';
   const safePointCode = activeMeeting?.safePointId || 'CIA';
 

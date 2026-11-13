@@ -3,6 +3,7 @@ import { useApp } from '../context/AppContext';
 import { useAuth } from '../context/AuthContext';
 import { TrokiCoin } from '../components/BrandAssets';
 import { ScreenHeader } from '../components/common/ScreenHeader';
+import { ItemImage } from '../components/common/ItemImage';
 import { X, Clock, MapPin, UserCheck, ShieldCheck, CheckCircle2 } from 'lucide-react';
 
 const ATTIRE_UPPERS = ['POLO', 'CASACA', 'POLERA', 'CAMISA', 'CHOMPA'] as const;
@@ -170,12 +171,12 @@ export const CoordinationScreen: React.FC = () => {
       <ScreenHeader title="Punto de Encuentro" onBack={goBack} />
 
       {/* Top Rounded Product Photo matching Screen 6 */}
-      <div className="w-full aspect-[1.08/1] rounded-[18px] overflow-hidden bg-[#0088CC] shadow-sm mb-5 relative">
-        <img
+      <div className="w-full aspect-[1.08/1] rounded-[18px] overflow-hidden bg-slate-100 shadow-sm mb-5 relative">
+        <ItemImage
           src={item.imageUrl}
           alt={item.title}
-          className="w-full h-full object-cover"
-          draggable={false}
+          category={item.category}
+          iconSize={48}
         />
       </div>
 
@@ -331,11 +332,14 @@ export const CoordinationScreen: React.FC = () => {
 
             {/* Product Summary Header Card: Prevents information occlusion (P1-05) */}
             <div className="flex items-center gap-3 p-3 bg-slate-50 rounded-2xl border border-slate-200/80 shrink-0">
-              <img
-                src={item.imageUrl}
-                alt={item.title}
-                className="w-12 h-12 rounded-xl object-cover shrink-0 border border-slate-200"
-              />
+              <div className="w-12 h-12 rounded-xl overflow-hidden shrink-0 border border-slate-200">
+                <ItemImage
+                  src={item.imageUrl}
+                  alt={item.title}
+                  category={item.category}
+                  iconSize={20}
+                />
+              </div>
               <div className="flex-1 min-w-0">
                 <h4 className="text-xs font-bold text-slate-900 truncate">{item.title}</h4>
                 <p className="text-[11px] text-slate-500">De {item.sellerName}</p>

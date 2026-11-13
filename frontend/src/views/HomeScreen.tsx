@@ -8,6 +8,7 @@ import {
   CategoryCircleIcon,
 } from '../components/BrandAssets';
 import { Search, SlidersHorizontal, Heart, Plus, Gift, Sparkles } from 'lucide-react';
+import { ItemImage } from '../components/common/ItemImage';
 import type { CategoryCode } from '../types';
 
 const HOME_CATEGORIES: Array<{ code: CategoryCode; label: string }> = [
@@ -278,11 +279,11 @@ export const HomeScreen: React.FC = () => {
                   </button>
 
                   <div className="w-full aspect-square rounded-[14px] overflow-hidden bg-white my-1 shadow-sm">
-                    <img
+                    <ItemImage
                       src={item.imageUrl}
                       alt={item.title}
-                      className="w-full h-full object-cover"
-                      draggable={false}
+                      category={item.category}
+                      iconSize={36}
                     />
                   </div>
 

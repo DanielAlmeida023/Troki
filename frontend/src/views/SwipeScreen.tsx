@@ -4,6 +4,7 @@ import { useApp } from '../context/AppContext';
 import { useAuth } from '../context/AuthContext';
 import { useWallet } from '../context/WalletContext';
 import { TrokiCoin } from '../components/BrandAssets';
+import { ItemImage } from '../components/common/ItemImage';
 
 export const SwipeScreen: React.FC = () => {
   const { items, setSelectedItem, navigate, showToast } = useApp();
@@ -236,11 +237,11 @@ export const SwipeScreen: React.FC = () => {
                   className="w-full bg-white rounded-[20px] p-2.5 mb-2 shadow-sm flex items-center justify-center cursor-pointer hover:opacity-95 transition"
                 >
                   <div className="w-full aspect-[1.4/1] max-h-[175px] rounded-[14px] overflow-hidden bg-slate-100 flex items-center justify-center">
-                    <img
+                    <ItemImage
                       src={currentItem.imageUrl}
                       alt={currentItem.title}
-                      className="w-full h-full object-cover select-none pointer-events-none"
-                      draggable={false}
+                      category={currentItem.category}
+                      iconSize={40}
                     />
                   </div>
                 </div>

@@ -376,73 +376,105 @@ export const DonateScreen: React.FC = () => {
           />
         </div>
 
-        {/* Solidarity Donation & Live Valuation Card with Interactive Price Adjustment (RF-VAL-001..008, 011) */}
+        {/* Solidarity Donation & Live Valuation Card with Minimalist UX */}
         {(() => {
           const currentPrice = isSolidarityDonation
             ? 0
             : (customPriceTL ?? valuation?.suggestedPriceTL ?? 45);
           const lca = LCA_FACTORS[category] ?? { weightGrams: 300, co2eKg: 3.2, waterLiters: 500 };
+          const isSuggested = valuation && currentPrice === valuation.suggestedPriceTL;
 
           return (
-            <div className="rounded-[20px] bg-[#EEF4FF] border border-[#CCE0FF] p-4 space-y-3.5">
+            <div className="rounded-[20px] bg-[#EEF4FF] border border-[#CCE0FF] p-4 space-y-3">
+              {/* Header: Valuation and Current Price */}
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-xs font-bold text-[#001E5A] tracking-tight">Tasación Algorítmica Trokilines</p>
-                  <p className="text-[11px] text-gray-600">Calculada por categoría y estado de conservación</p>
+                  <p className="text-xs font-bold text-[#001E5A]">Tasación Estimada</p>
+                  <p className="text-[11px] text-gray-500">Según categoría y estado</p>
                 </div>
-                <div className="flex items-center gap-1.5">
-                  <TrokiCoin size={30} />
-                  <span className="text-[24px] font-extrabold text-[#0047FF]">
+                <div className="flex items-center gap-1.5 px-3 py-1 bg-white rounded-full border border-blue-200 shadow-xs">
+                  <TrokiCoin size={22} />
+                  <span className="text-[19px] font-black text-[#0047FF]">
                     {currentPrice} TL
                   </span>
                 </div>
               </div>
 
-              {/* Solidarity Mode Toggle */}
-              <label className="flex items-start gap-2.5 p-3 rounded-xl bg-white border border-[#D5E4FF] cursor-pointer hover:bg-blue-50/50 transition">
-                <input
-                  type="checkbox"
-                  checked={isSolidarityDonation}
-                  onChange={(e) => {
-                    const checked = e.target.checked;
-                    setIsSolidarityDonation(checked);
-                    if (checked) {
-                      setCustomPriceTL(0);
-                    } else if (valuation) {
-                      setCustomPriceTL(valuation.suggestedPriceTL);
-                    }
-                  }}
-                  className="mt-0.5 w-4 h-4 rounded text-[#0047FF] focus:ring-[#0047FF]"
-                />
-                <div className="flex-1">
-                  <p className="text-xs font-bold text-[#001E5A]">Donación Solidaria para Cachimbos (0 TL)</p>
-                  <p className="text-[11px] text-gray-500 leading-tight mt-0.5">
-                    Prioridad exclusiva de 48h para ingresantes de primer ciclo. Suma puntos para la Insignia 'Mentor Cachimbo'.
-                  </p>
+              {/* Solidarity Mode Toggle - Clean & Compact */}
+              <label className="flex items-center justify-between p-3 rounded-xl bg-white border border-[#D5E4FF] cursor-pointer hover:border-[#0047FF]/40 transition">
+                <div className="flex items-center gap-2.5">
+                  <input
+                    type="checkbox"
+                    checked={isSolidarityDonation}
+                    onChange={(e) => {
+                      const checked = e.target.checked;
+                      setIsSolidarityDonation(checked);
+                      if (checked) {
+                        setCustomPriceTL(0);
+                      } else if (valuation) {
+                        setCustomPriceTL(valuation.suggestedPriceTL);
+                      }
+                    }}
+                    className="w-4 h-4 rounded text-[#0047FF] focus:ring-[#0047FF]"
+                  />
+                  <div>
+                    <p className="text-xs font-bold text-gray-900">Donación Solidaria (0 TL)</p>
+                    <p className="text-[10.5px] text-gray-500">Prioridad 48h para cachimbos</p>
+                  </div>
                 </div>
+                <span className="px-2 py-0.5 rounded-full text-[9.5px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
+                  Mentor
+                </span>
               </label>
 
-              {/* Author Price Adjustment within ±15% Band (RF-VAL-003) */}
+              {/* Clean Price Adjustment within ±15% Band (RF-VAL-003) */}
               {!isSolidarityDonation && valuation && (
-                <div className="space-y-2.5 pt-1 border-t border-[#D5E4FF]">
+                <div className="p-3 bg-white rounded-xl border border-[#D5E4FF] space-y-2.5">
                   <div className="flex items-center justify-between">
-                    <div>
-                      <span className="text-xs font-bold text-gray-800">Ajuste de precio del autor</span>
-                      <span className="text-[10.5px] text-gray-500 block">
-                        Banda anti-inflación permitida (±15%): {valuation.minTL} a {valuation.maxTL} TL
-                      </span>
+                    <span className="text-xs font-bold text-gray-800">Ajustar Precio</span>
+                    {!isSuggested && (
+                      <button
+                        type="button"
+                        onClick={() => setCustomPriceTL(valuation.suggestedPriceTL)}
+                        className="text-[10.5px] font-semibold text-[#0047FF] hover:underline"
+                      >
+                        Restablecer ({valuation.suggestedPriceTL} TL)
+                      </button>
+                    )}
+                  </div>
+
+                  {/* Ergonomic Stepper */}
+                  <div className="flex items-center justify-between gap-3">
+                    <button
+                      type="button"
+                      disabled={currentPrice <= valuation.minTL}
+                      onClick={() => setCustomPriceTL((p) => Math.max(valuation.minTL, (p ?? valuation.suggestedPriceTL) - 1))}
+                      className="min-h-[40px] min-w-[40px] px-3 rounded-lg bg-gray-50 hover:bg-gray-100 border border-gray-200 font-bold text-xs text-gray-700 active:scale-95 disabled:opacity-30 transition"
+                      aria-label="Disminuir precio en 1 TL"
+                    >
+                      − 1
+                    </button>
+                    <div className="flex items-center gap-1.5 px-3 py-1 bg-blue-50/60 rounded-lg">
+                      <span className="text-sm font-extrabold text-[#0047FF]">{currentPrice} TL</span>
+                      {isSuggested && (
+                        <span className="text-[9.5px] font-semibold text-blue-600 bg-white px-1.5 py-0.2 rounded border border-blue-200">
+                          Sugerido
+                        </span>
+                      )}
                     </div>
                     <button
                       type="button"
-                      onClick={() => setCustomPriceTL(valuation.suggestedPriceTL)}
-                      className="text-[11px] font-semibold text-[#0047FF] hover:underline"
+                      disabled={currentPrice >= valuation.maxTL}
+                      onClick={() => setCustomPriceTL((p) => Math.min(valuation.maxTL, (p ?? valuation.suggestedPriceTL) + 1))}
+                      className="min-h-[40px] min-w-[40px] px-3 rounded-lg bg-gray-50 hover:bg-gray-100 border border-gray-200 font-bold text-xs text-gray-700 active:scale-95 disabled:opacity-30 transition"
+                      aria-label="Aumentar precio en 1 TL"
                     >
-                      Sugerido ({valuation.suggestedPriceTL} TL)
+                      + 1
                     </button>
                   </div>
 
-                  {/* Range Slider */}
-                  <div className="space-y-1.5">
+                  {/* Clean Slider with min / max */}
+                  <div className="space-y-1">
                     <input
                       type="range"
                       min={valuation.minTL}
@@ -450,58 +482,37 @@ export const DonateScreen: React.FC = () => {
                       step={1}
                       value={currentPrice}
                       onChange={(e) => setCustomPriceTL(Number(e.target.value))}
-                      className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-[#0047FF]"
+                      className="w-full h-1.5 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-[#0047FF]"
                     />
-                    <div className="flex items-center justify-between text-[11px] text-gray-500 font-semibold px-0.5">
-                      <span>Mín: {valuation.minTL} TL (-15%)</span>
-                      <span className="text-[#0047FF] font-bold">Fijado: {currentPrice} TL</span>
-                      <span>Máx: {valuation.maxTL} TL (+15%)</span>
+                    <div className="flex items-center justify-between text-[10px] text-gray-400 font-medium px-0.5">
+                      <span>Mín {valuation.minTL} TL</span>
+                      <span>Máx {valuation.maxTL} TL</span>
                     </div>
-                  </div>
-
-                  {/* Stepper Buttons with >= 44px ergonomics & valid shadow-sm */}
-                  <div className="flex items-center justify-center gap-3 pt-0.5">
-                    <button
-                      type="button"
-                      disabled={currentPrice <= valuation.minTL}
-                      onClick={() => setCustomPriceTL((p) => Math.max(valuation.minTL, (p ?? valuation.suggestedPriceTL) - 1))}
-                      className="min-h-[44px] min-w-[44px] px-3.5 rounded-xl bg-white border border-gray-200 font-bold text-xs text-gray-700 active:scale-95 disabled:opacity-40 shadow-sm"
-                    >
-                      − 1 TL
-                    </button>
-                    <span className="text-xs font-extrabold text-gray-800 min-w-[50px] text-center">
-                      {currentPrice} TL
-                    </span>
-                    <button
-                      type="button"
-                      disabled={currentPrice >= valuation.maxTL}
-                      onClick={() => setCustomPriceTL((p) => Math.min(valuation.maxTL, (p ?? valuation.suggestedPriceTL) + 1))}
-                      className="min-h-[44px] min-w-[44px] px-3.5 rounded-xl bg-white border border-gray-200 font-bold text-xs text-gray-700 active:scale-95 disabled:opacity-40 shadow-sm"
-                    >
-                      + 1 TL
-                    </button>
                   </div>
                 </div>
               )}
 
-              {/* Environmental Equivalency (RF-VAL-008 & RF-VAL-011) */}
-              <div className="rounded-xl bg-white/90 p-2.5 border border-[#E0EBF8] space-y-1">
-                <p className="text-[11px] font-bold text-emerald-800 flex items-center gap-1.5">
-                  <Leaf className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                  <span>Impacto Ecológico Estimado al Reutilizar (ACV PUCP)</span>
-                </p>
-                <div className="grid grid-cols-3 gap-2 text-center pt-0.5">
-                  <div className="bg-emerald-50/70 rounded-lg p-1.5">
-                    <p className="text-[10px] text-gray-500 font-medium">CO₂ Evitado</p>
-                    <p className="text-[11px] font-extrabold text-emerald-700">{lca.co2eKg} kg</p>
+              {/* Environmental Impact - Clean & Compact */}
+              <div className="rounded-xl bg-white/90 p-2.5 border border-[#E0EBF8]">
+                <div className="flex items-center justify-between mb-1.5">
+                  <span className="text-[11px] font-bold text-emerald-800 flex items-center gap-1">
+                    <Leaf className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                    Impacto ecológico evitado
+                  </span>
+                  <span className="text-[9.5px] text-gray-400 font-medium">ACV PUCP</span>
+                </div>
+                <div className="grid grid-cols-3 gap-2 text-center">
+                  <div className="bg-emerald-50/70 rounded-lg py-1 px-1.5">
+                    <p className="text-[9.5px] text-gray-500 font-medium">CO₂</p>
+                    <p className="text-[11px] font-black text-emerald-700">{lca.co2eKg} kg</p>
                   </div>
-                  <div className="bg-blue-50/70 rounded-lg p-1.5">
-                    <p className="text-[10px] text-gray-500 font-medium">Agua Ahorrada</p>
-                    <p className="text-[11px] font-extrabold text-blue-700">{lca.waterLiters.toLocaleString()} L</p>
+                  <div className="bg-blue-50/70 rounded-lg py-1 px-1.5">
+                    <p className="text-[9.5px] text-gray-500 font-medium">Agua</p>
+                    <p className="text-[11px] font-black text-blue-700">{lca.waterLiters.toLocaleString()} L</p>
                   </div>
-                  <div className="bg-amber-50/70 rounded-lg p-1.5">
-                    <p className="text-[10px] text-gray-500 font-medium">Residuos Evitados</p>
-                    <p className="text-[11px] font-extrabold text-amber-700">{lca.weightGrams} g</p>
+                  <div className="bg-amber-50/70 rounded-lg py-1 px-1.5">
+                    <p className="text-[9.5px] text-gray-500 font-medium">Residuos</p>
+                    <p className="text-[11px] font-black text-amber-700">{lca.weightGrams} g</p>
                   </div>
                 </div>
               </div>

@@ -3,6 +3,7 @@ import { AuthProvider } from './context/AuthContext';
 import { WalletProvider } from './context/WalletContext';
 import { AppProvider, useApp } from './context/AppContext';
 import { AppShell } from './components/layout/AppShell';
+import { ErrorBoundary } from './components/common/ErrorBoundary';
 
 // Views
 import { SplashScreen } from './views/SplashScreen';
@@ -60,7 +61,9 @@ export const App: React.FC = () => {
       <WalletProvider>
         <AppProvider>
           <AppShell>
-            <ScreenRouter />
+            <ErrorBoundary>
+              <ScreenRouter />
+            </ErrorBoundary>
           </AppShell>
         </AppProvider>
       </WalletProvider>

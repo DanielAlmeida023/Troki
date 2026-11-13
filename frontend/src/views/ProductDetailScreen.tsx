@@ -3,6 +3,7 @@ import { useApp } from '../context/AppContext';
 import { useAuth } from '../context/AuthContext';
 import { TrokiCoin } from '../components/BrandAssets';
 import { ScreenHeader } from '../components/common/ScreenHeader';
+import { ItemImage } from '../components/common/ItemImage';
 import { Leaf, Send, Bookmark, Heart, ShieldCheck, X } from 'lucide-react';
 
 const LCA_FACTORS: Record<string, { weightGrams: number; co2eKg: number; waterLiters: number }> = {
@@ -51,12 +52,12 @@ export const ProductDetailScreen: React.FC = () => {
       <ScreenHeader title="Detalle del Artículo" onBack={goBack} />
 
       {/* Top Rounded Product Photo with no duplicate back button */}
-      <div className="w-full aspect-[1.08/1] rounded-[18px] overflow-hidden bg-[#0088CC] shadow-sm mb-5 relative group">
-        <img
+      <div className="w-full aspect-[1.08/1] rounded-[18px] overflow-hidden bg-slate-100 shadow-sm mb-5 relative group">
+        <ItemImage
           src={item.imageUrl}
           alt={item.title}
-          className="w-full h-full object-cover"
-          draggable={false}
+          category={item.category}
+          iconSize={48}
         />
       </div>
 

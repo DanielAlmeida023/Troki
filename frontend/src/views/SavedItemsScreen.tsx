@@ -3,6 +3,7 @@ import { useApp } from '../context/AppContext';
 import { useAuth } from '../context/AuthContext';
 import { TrokiCoin } from '../components/BrandAssets';
 import { ScreenHeader } from '../components/common/ScreenHeader';
+import { ItemImage } from '../components/common/ItemImage';
 import { Plus, X, Bookmark, Sparkles } from 'lucide-react';
 import { getCsrfToken } from '../services/api';
 
@@ -112,12 +113,12 @@ export const SavedItemsScreen: React.FC = () => {
                 }`}
               >
                 {/* Left Square Photo inside White Rounded Box */}
-                <div className="w-[84px] h-[84px] rounded-[16px] bg-white p-1.5 shrink-0 shadow-sm overflow-hidden">
-                  <img
+                <div className="w-[84px] h-[84px] rounded-[16px] bg-white p-1 shrink-0 shadow-sm overflow-hidden">
+                  <ItemImage
                     src={item.imageUrl}
                     alt={item.title}
-                    className="w-full h-full object-cover rounded-[12px]"
-                    draggable={false}
+                    category={item.category}
+                    iconSize={28}
                   />
                 </div>
 
