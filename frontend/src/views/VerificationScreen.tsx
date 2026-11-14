@@ -69,6 +69,7 @@ export const VerificationScreen: React.FC = () => {
   const [showCameraScanner, setShowCameraScanner] = useState<boolean>(false);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const mediaStreamRef = useRef<MediaStream | null>(null);
+  const qrValidationInFlight = useRef(false);
 
   const fallbackEscrow = myEscrows?.asBuyer?.[0] || myEscrows?.asSeller?.[0];
   const escrowId = String(activeMeeting?.escrowId || fallbackEscrow?.id || '');
@@ -163,47 +164,57 @@ export const VerificationScreen: React.FC = () => {
   };
 
   useEffect(() => {
-    return () => {
-      stopCameraStream();
-    };
-  }, []);
-
-  const handleStartCameraScan = async () => {
-    setShowCameraScanner(true);
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: 'environment' },
-      });
-      mediaStreamRef.current = stream;
-      if (videoRef.current) {
-        videoRef.current.srcObject = stream;
-        await videoRef.current.play();
-      }
-
-      // If BarcodeDetector is available in Chromium / Android
-      if ('BarcodeDetector' in window) {
+    if (!showCameraScanner) return;
+    let cancelled = false;
+    let timer: ReturnType<typeof setTimeout>;
+    const start = async () => {
+      try {
+        if (!('BarcodeDetector' in window)) throw new Error('QR_READER_UNAVAILABLE');
         const detector = new (window as any).BarcodeDetector({ formats: ['qr_code'] });
-        const interval = setInterval(async () => {
-          if (!videoRef.current || !showCameraScanner) {
-            clearInterval(interval);
+        const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+        if (cancelled) { stream.getTracks().forEach(track => track.stop()); return; }
+        mediaStreamRef.current = stream;
+        const video = videoRef.current;
+        if (!video) { stopCameraStream(); return; }
+        video.srcObject = stream;
+        await video.play();
+        const scan = async () => {
+          if (cancelled) return;
+          let rawValue = '';
+          try {
+            const codes = await detector.detect(video);
+            rawValue = codes[0]?.rawValue?.trim() || '';
+          } catch { /* A frame may not be ready yet. Try the next one. */ }
+          if (cancelled) return;
+          if (rawValue) {
+            stopCameraStream();
+            setShowCameraScanner(false);
+            await redeemQr(rawValue);
             return;
           }
-          try {
-            const barcodes = await detector.detect(videoRef.current);
-            if (barcodes.length > 0) {
-              const rawVal = barcodes[0].rawValue || '';
-              clearInterval(interval);
-              stopCameraStream();
-              setShowCameraScanner(false);
-              setRedeemInput(rawVal);
-              showToast('Código QR detectado por la cámara', 'success');
-            }
-          } catch {}
-        }, 500);
+          timer = setTimeout(scan, 400);
+        };
+        if (!cancelled) void scan();
+      } catch (err: any) {
+        if (cancelled) return;
+        stopCameraStream();
+        setShowCameraScanner(false);
+        setShowManualCode(true);
+        showToast(err?.message === 'QR_READER_UNAVAILABLE'
+          ? 'Este navegador no tiene lector QR. Puedes ingresar el código de entrega.'
+          : 'No se pudo abrir la cámara. Puedes ingresar el código de entrega.', 'info');
       }
-    } catch {
-      showToast('No se pudo acceder a la cámara. Puedes ingresar el código numérico de 6 dígitos.', 'info');
-    }
+    };
+    void start();
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+      stopCameraStream();
+    };
+  }, [showCameraScanner, escrowId]);
+
+  const handleStartCameraScan = () => {
+    if (!qrValidationInFlight.current) setShowCameraScanner(true);
   };
 
   const handleCloseCamera = () => {
@@ -353,17 +364,17 @@ export const VerificationScreen: React.FC = () => {
     }
   };
 
-  const handleRedeemQr = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!escrowId) return;
+  const redeemQr = async (value: string) => {
+    const trimmed = value.trim();
+    if (!escrowId || !trimmed || qrValidationInFlight.current) return;
+    qrValidationInFlight.current = true;
     setStatusLoading(true);
     try {
-      const trimmed = (redeemInput || '').trim();
       await api.redeemQrCode({
         escrowId,
         ...(trimmed.startsWith('TRK-')
           ? { alphanumericFallback: trimmed }
-          : { qrToken: trimmed || qrToken }),
+          : { qrToken: trimmed }),
       });
       await Promise.all([refreshWallet(), refreshEscrows(), refreshCatalog()]);
       showToast('¡Entrega verificada exitosamente! Trokilines liquidados e Impacto registrado.', 'success');
@@ -371,8 +382,14 @@ export const VerificationScreen: React.FC = () => {
     } catch (err: any) {
       showToast(err?.message || 'No se pudo validar el código de entrega', 'error');
     } finally {
+      qrValidationInFlight.current = false;
       setStatusLoading(false);
     }
+  };
+
+  const handleRedeemQr = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await redeemQr(redeemInput);
   };
 
   const handleRejectDelivery = async () => {
