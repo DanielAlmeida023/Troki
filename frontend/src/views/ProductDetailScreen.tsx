@@ -6,6 +6,7 @@ import { TrokiCoin } from '../components/BrandAssets';
 import { ScreenHeader } from '../components/common/ScreenHeader';
 import { ItemImage } from '../components/common/ItemImage';
 import { Leaf, Send, Bookmark, Heart, ShieldCheck, X } from 'lucide-react';
+import { formatCategory, formatCondition, formatSafePoint } from '../utils/formatters';
 
 const LCA_FACTORS: Record<string, { weightGrams: number; co2eKg: number; waterLiters: number }> = {
   BATAS: { weightGrams: 500, co2eKg: 15.5, waterLiters: 2700 },
@@ -94,8 +95,8 @@ export const ProductDetailScreen: React.FC = () => {
       {/* Product Title & Seller Metadata matching Screen 5 */}
       <h1 className="text-[26px] font-normal text-[#1E242B] leading-tight">{item.title}</h1>
       <p className="text-[15px] text-[#555555] mt-0.5">ofrecido por {item.sellerName}</p>
-      <p className="text-[11.5px] text-[#777777] mt-0.5">
-        Con lista de espera, {item.category.toLowerCase()}, {item.condition.toLowerCase()}
+      <p className="text-[12px] text-[#666666] mt-0.5 font-medium">
+        {formatCategory(item.category)} · {formatCondition(item.condition)} · Punto: {formatSafePoint(item.preferredSafePoint)}
       </p>
 
       {/* Official Troki Coin Emblem + Price matching Screen 5 */}

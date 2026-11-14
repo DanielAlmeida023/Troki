@@ -7,6 +7,7 @@ import { TrokiCoin } from '../components/BrandAssets';
 import { ScreenHeader } from '../components/common/ScreenHeader';
 import { ItemImage } from '../components/common/ItemImage';
 import type { Item } from '../types';
+import { formatEscrowStatus } from '../utils/formatters';
 import {
   ShieldCheck,
   MapPin,
@@ -507,10 +508,15 @@ export const ProfileScreen: React.FC = () => {
                         className="rounded-xl border border-gray-200 p-2.5 flex items-center justify-between hover:bg-slate-50 cursor-pointer transition"
                       >
                         <div className="min-w-0 flex-1">
-                          <div className="flex items-center gap-1.5">
-                            <span className="px-2 py-0.5 rounded-full bg-[#0047FF] text-white text-[9px] font-bold">
-                              {escrow.status}
-                            </span>
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            {(() => {
+                              const statusInfo = formatEscrowStatus(escrow.status);
+                              return (
+                                <span className={`px-2 py-0.5 rounded-full text-[9px] font-bold ${statusInfo.badgeClass}`}>
+                                  {statusInfo.label}
+                                </span>
+                              );
+                            })()}
                             <span className="text-xs font-bold text-gray-900 truncate">
                               {matchedItem?.title || 'Intercambio Troki PUCP'}
                             </span>

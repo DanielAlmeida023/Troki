@@ -16,7 +16,7 @@ export function ArrivalStatusPanel({ ownStatus, counterpartStatus, counterpartNa
   onRefresh: () => void;
   onSelect: (value: typeof options[number]['value']) => void;
 }) {
-  const counterpartLabel = options.find(option => option.status === counterpartStatus)?.label
+  const counterpartLabel = options.find(option => option.status === counterpartStatus || option.value === counterpartStatus)?.label
     || (counterpartStatus === 'STATUS_WAITING_INSPECTION' ? 'Esperando revisión del artículo' : 'Aún no indicó su llegada');
 
   return (
@@ -29,7 +29,7 @@ export function ArrivalStatusPanel({ ownStatus, counterpartStatus, counterpartNa
         <p className="text-[11px] font-semibold text-slate-600">Tu estado</p>
         <div className="grid grid-cols-3 gap-2">
           {options.map(option => {
-            const selected = ownStatus === option.status;
+            const selected = ownStatus === option.status || ownStatus === option.value;
             return (
               <button key={option.value} type="button" disabled={loading} aria-pressed={selected}
                 onClick={() => onSelect(option.value)}

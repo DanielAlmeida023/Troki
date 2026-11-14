@@ -6,6 +6,7 @@ import { TrokiCoin } from '../components/BrandAssets';
 import { ScreenHeader } from '../components/common/ScreenHeader';
 import { Plus, CheckCircle2, Gift, Sparkles, X } from 'lucide-react';
 import type { CategoryCode, ItemCondition, NeedOfferRecord, NeedPost } from '../types';
+import { formatCategory, formatCondition, formatSafePoint } from '../utils/formatters';
 
 export const NeedsBoardScreen: React.FC = () => {
   const { needs, refreshNeeds, refreshEscrows, navigate, goBack, showToast } = useApp();
@@ -159,7 +160,7 @@ export const NeedsBoardScreen: React.FC = () => {
             >
               <div className="flex items-center justify-between">
                 <span className="px-2.5 py-0.5 rounded-full bg-[#4D8AF0] text-white text-[10px] font-bold">
-                  {need.category} · {need.preferredSafePoint}
+                  {formatCategory(need.category)} · {formatSafePoint(need.preferredSafePoint)}
                 </span>
                 <span className="text-[11px] font-semibold text-[#555555]">
                   Por {need.creatorName}
@@ -171,7 +172,9 @@ export const NeedsBoardScreen: React.FC = () => {
 
               <div className="flex items-center justify-between pt-2">
                 <span className="text-[11px] text-[#4E6E3A] font-semibold">
-                  Especificación: {JSON.stringify(need.specs)}
+                  {need.specs && Object.keys(need.specs).length > 0
+                    ? `Detalles: ${Object.entries(need.specs).map(([k, v]) => `${k}: ${v}`).join(', ')}`
+                    : 'Uso Académico PUCP'}
                 </span>
 
                 {isMine ? (
@@ -373,7 +376,7 @@ export const NeedsBoardScreen: React.FC = () => {
                     <div>
                       <p className="text-xs font-bold text-gray-900">{off.sellerName}</p>
                       <p className="text-[11px] text-gray-600">
-                        Estado: {off.condition} · {off.unit_price_tl} TL
+                        Estado: {formatCondition(off.condition)} · {off.unit_price_tl} TL
                       </p>
                     </div>
                     {off.status === 'PENDING' && (

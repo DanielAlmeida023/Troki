@@ -10,6 +10,7 @@ import {
 import { Search, SlidersHorizontal, Heart, Plus, Gift, Sparkles } from 'lucide-react';
 import { ItemImage } from '../components/common/ItemImage';
 import type { CategoryCode } from '../types';
+import { formatCategory } from '../utils/formatters';
 
 const HOME_CATEGORIES: Array<{ code: CategoryCode; label: string }> = [
   { code: 'CALCULADORAS', label: 'Calculadoras' },
@@ -292,7 +293,7 @@ export const HomeScreen: React.FC = () => {
                       {item.title}
                     </h3>
                     <p className="text-[11px] text-[#4E6E3A] font-medium">
-                      {item.category.charAt(0) + item.category.slice(1).toLowerCase()}
+                      {formatCategory(item.category)}
                     </p>
                   </div>
 

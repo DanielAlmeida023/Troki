@@ -5,6 +5,7 @@ import { useAuth } from '../context/AuthContext';
 import { api } from '../services/api';
 import { TrokiCoin } from '../components/BrandAssets';
 import { ScreenHeader } from '../components/common/ScreenHeader';
+import { formatTransaction, formatEscrowStatus } from '../utils/formatters';
 import {
   RotateCcw,
   Sparkles,
@@ -86,23 +87,6 @@ export const WalletScreen: React.FC = () => {
         e.status === 'IN_DELIVERY'),
   );
 
-  const formatEscrowStatus = (status: string) => {
-    switch (status) {
-      case 'MEETING_SCHEDULED':
-        return 'Cita en Punto Seguro';
-      case 'CHECKED_IN_ONE':
-        return '1 de 2 en Punto Seguro';
-      case 'CHECKED_IN_BOTH':
-        return 'Ambos en Punto Seguro (Listo para QR)';
-      case 'CHECKED_IN':
-        return 'Validado en Punto Seguro';
-      case 'LOCKED_72H':
-        return 'En custodia (72h)';
-      default:
-        return status;
-    }
-  };
-
   return (
     <div className="flex-1 bg-white px-4 sm:px-6 pt-3 pb-12 flex flex-col select-none">
       <ScreenHeader
@@ -174,14 +158,15 @@ export const WalletScreen: React.FC = () => {
           <div className="space-y-3">
             {activeEscrows.map((esc) => {
               const isBuyer = user?.id === esc.buyerId;
+              const statusInfo = formatEscrowStatus(esc.status);
               return (
                 <div
                   key={esc.id}
                   className="rounded-[18px] bg-slate-50 border border-slate-200 p-4 flex flex-col gap-2.5 shadow-xs"
                 >
                   <div className="flex items-center justify-between">
-                    <span className="px-2.5 py-1 rounded-full bg-[#0047FF] text-white text-[10px] font-bold">
-                      {isBuyer ? 'RECEPTOR' : 'DONANTE'} · {formatEscrowStatus(esc.status)}
+                    <span className={`px-2.5 py-1 rounded-full text-[10px] font-bold ${statusInfo.badgeClass}`}>
+                      {isBuyer ? 'Receptor' : 'Donante'} · {statusInfo.label}
                     </span>
                     <div className="flex items-center gap-1.5">
                       <TrokiCoin size={18} />
@@ -253,7 +238,7 @@ export const WalletScreen: React.FC = () => {
         ) : (
           <div className="space-y-3">
             {transactions.map((tx) => {
-              const isPositive = tx.amountTL > 0;
+              const formatted = formatTransaction(tx.type, tx.amountTL, tx.description);
               const fromCustody = tx.type === 'ESCROW_SETTLEMENT' && tx.amountTL < 0;
               const escrow = [...buyerEscrows, ...sellerEscrows].find(entry => entry.id === tx.referenceId);
               const itemTitle = escrow?.itemId
@@ -267,14 +252,14 @@ export const WalletScreen: React.FC = () => {
                 >
                   <div className="flex items-start gap-3 min-w-0 flex-1">
                     <div className="w-10 h-10 rounded-xl bg-white border border-slate-200 flex items-center justify-center shrink-0">
-                      {isPositive ? (
+                      {formatted.isPositive ? (
                         <ArrowDownLeft className="w-5 h-5 text-emerald-600" />
                       ) : (
                         <ArrowUpRight className="w-5 h-5 text-blue-600" />
                       )}
                     </div>
                     <div className="min-w-0">
-                      <p className="text-xs font-bold text-slate-900 break-words">{tx.description}</p>
+                      <p className="text-xs font-bold text-slate-900 break-words">{formatted.description}</p>
                       {itemTitle && <p className="text-xs font-semibold text-slate-600 mt-1 break-words">{itemTitle}</p>}
                       {fromCustody && <p className="text-[10px] text-slate-500 mt-1">Usa los TL ya retenidos; no vuelve a descontarlos del disponible.</p>}
                       <p className="text-[10px] text-slate-500">
@@ -287,12 +272,9 @@ export const WalletScreen: React.FC = () => {
                   </div>
                   <div className="text-right shrink-0">
                     <span
-                      className={`text-sm font-bold ${
-                        isPositive ? 'text-emerald-700' : 'text-[#006699]'
-                      }`}
+                      className={`text-sm font-bold ${formatted.colorClass}`}
                     >
-                      {isPositive ? '+' : tx.amountTL < 0 ? '-' : ''}
-                      {Math.abs(Number(tx.amountTL ?? 0)).toFixed(2)} TL
+                      {formatted.formattedAmount}
                     </span>
                     <p className="text-[10px] text-slate-500">Disponible: {Number(tx.balanceAfter ?? 0).toFixed(2)} TL</p>
                   </div>

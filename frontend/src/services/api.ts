@@ -462,10 +462,11 @@ export const api = {
     const res = await apiFetch<any>('/api/v1/wallets/me');
     const history: WalletTransaction[] = (res.recentTransactions || []).map((tx: any) => {
       const txType = tx.type || tx.transactionType || 'MOVIMIENTO';
+      const amount = Number(tx.amount ?? 0);
       return {
         id: tx.id,
         type: txType,
-        amountTL: Number(tx.amount ?? 0),
+        amountTL: amount,
         balanceAfter: Number(tx.balanceAfter ?? 0),
         description: txType === 'ESCROW_SETTLEMENT'
           ? (Number(tx.amount) > 0 ? 'Cobro por entrega' : 'Pago de entrega desde custodia')

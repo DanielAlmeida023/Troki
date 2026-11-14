@@ -5,6 +5,7 @@ import { useAuth } from '../context/AuthContext';
 import { useWallet } from '../context/WalletContext';
 import { TrokiCoin } from '../components/BrandAssets';
 import { ItemImage } from '../components/common/ItemImage';
+import { formatCategory, formatCondition, formatSafePoint } from '../utils/formatters';
 
 export const SwipeScreen: React.FC = () => {
   const { items, setSelectedItem, navigate, showToast } = useApp();
@@ -251,7 +252,7 @@ export const SwipeScreen: React.FC = () => {
                   {currentItem.title}
                 </h2>
                 <p className="text-[11px] text-[#555555] mt-0.5">
-                  Punto: {currentItem.preferredSafePoint} · {currentItem.condition.toLowerCase()} · {currentItem.category.toLowerCase()}
+                  Punto: {formatSafePoint(currentItem.preferredSafePoint)} · {formatCondition(currentItem.condition)} · {formatCategory(currentItem.category)}
                 </p>
 
                 {/* Price in Trokilines */}

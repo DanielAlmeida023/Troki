@@ -6,6 +6,7 @@ import { ScreenHeader } from '../components/common/ScreenHeader';
 import { ItemImage } from '../components/common/ItemImage';
 import { Plus, X, Bookmark, Sparkles } from 'lucide-react';
 import { getCsrfToken } from '../services/api';
+import { formatCategory } from '../utils/formatters';
 
 export const SavedItemsScreen: React.FC = () => {
   const { savedItems, isLoadingItems, setSelectedItem, navigate, goBack, toggleSaveItem } = useApp();
@@ -139,7 +140,7 @@ export const SavedItemsScreen: React.FC = () => {
                     </button>
                   </div>
                   <p className="text-[12px] text-[#4E6E3A] font-medium">
-                    {item.category.charAt(0) + item.category.slice(1).toLowerCase()}
+                    {formatCategory(item.category)}
                   </p>
 
                   <div className="flex items-center gap-2 mt-2.5">
