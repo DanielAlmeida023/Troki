@@ -54,9 +54,9 @@ export const HomeScreen: React.FC = () => {
   });
 
   return (
-    <div className="flex-1 bg-white px-5 pt-5 pb-12 flex flex-col select-none">
+    <div className="flex-1 bg-white px-4 sm:px-6 pt-3.5 pb-3 flex flex-col select-none">
       {/* Top Branded App Header with Official Logo, Title & Campus / Balance */}
-      <div className="flex items-center justify-between mb-4">
+      <div className="flex items-center justify-between mb-3">
         <div className="flex items-center gap-2.5">
           <img src="/logo.png" alt="Troki PUCP" className="h-8 w-auto object-contain shrink-0" />
           <div>
@@ -301,7 +301,7 @@ export const HomeScreen: React.FC = () => {
                     <div className="flex items-center gap-1.5">
                       <TrokiCoin size={20} />
                       <span className="text-[13px] font-semibold text-[#111111]">
-                        {item.priceTL === 0 ? '0.00 TL (Donación)' : item.priceTL.toFixed(2)}
+                        {item.priceTL === 0 ? '0.00 TL (Donación)' : `${item.priceTL.toFixed(2)} TL`}
                       </span>
                     </div>
 

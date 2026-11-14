@@ -47,7 +47,7 @@ export const SavedItemsScreen: React.FC = () => {
   const totalTL = displayItems.reduce((acc, item) => acc + item.priceTL, 0);
 
   return (
-    <div className="flex-1 bg-white px-4 sm:px-6 pt-3 pb-12 flex flex-col">
+    <div className="flex-1 bg-white px-4 sm:px-6 pt-3 pb-3 flex flex-col">
       {/* Top Bar with ScreenHeader */}
       <ScreenHeader
         title="Objetos Guardados"

@@ -417,7 +417,7 @@ export const VerificationScreen: React.FC = () => {
     : 'Por definir en la cita';
 
   return (
-    <div className="flex-1 bg-white px-4 sm:px-6 pt-3 pb-8 flex flex-col select-none">
+    <div className="flex-1 bg-white px-4 sm:px-6 pt-3 pb-3 flex flex-col select-none">
       <ScreenHeader
         title="Verificación de Entrega"
         subtitle={`Punto Seguro: ${matchedSafePoint.name}`}

@@ -44,7 +44,7 @@ export const ImpactScreen: React.FC = () => {
   ];
 
   return (
-    <div className="flex-1 bg-white px-4 sm:px-6 pt-3 pb-8 flex flex-col select-none">
+    <div className="flex-1 bg-white px-4 sm:px-6 pt-3 pb-3 flex flex-col select-none">
       <ScreenHeader title="Impacto Ambiental" subtitle="Tu actividad de reutilización en Troki" onBack={goBack}
         rightAction={<button type="button" disabled={loading} onClick={() => setReload(value => value + 1)} className="min-h-[44px] px-3.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-[#0047FF] transition flex items-center gap-1.5 disabled:opacity-50"><RotateCcw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />Actualizar</button>}
         className="mb-4" />

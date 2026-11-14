@@ -14,6 +14,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
   const { toast, currentView } = useApp();
   const scrollRef = useRef<HTMLDivElement>(null);
   const hideBottomNav = currentView === 'splash' || currentView === 'login';
+  const isFixedView = currentView === 'swipe';
 
   // Reset scroll container position to top whenever route/view changes
   useEffect(() => {
@@ -51,21 +52,23 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
           </div>
         )}
 
-        {/* Scrollport Container with Guaranteed BottomNav Clearance */}
+        {/* Scrollport Container with Balanced BottomNav Clearance */}
         <main
           ref={scrollRef}
           tabIndex={-1}
-          className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden relative flex flex-col focus:outline-none"
+          className={`flex-1 min-h-0 relative flex flex-col focus:outline-none ${
+            isFixedView ? 'overflow-hidden' : 'overflow-y-auto overflow-x-hidden'
+          }`}
         >
-          <div className="flex-none flex flex-col min-h-full">
+          <div className="flex-1 flex flex-col">
             {children}
           </div>
 
-          {/* Explicit BottomNav Spacer: Guarantees full scroll visibility on mobile & desktop (clears ~140px nav bar + safe areas + center button) */}
-          {!hideBottomNav && (
+          {/* Balanced BottomNav Spacer: exact clearance for bottom bar without excess void */}
+          {!hideBottomNav && !isFixedView && (
             <div
-              className="h-44 sm:h-48 shrink-0 pointer-events-none"
-              style={{ height: 'calc(11.5rem + env(safe-area-inset-bottom, 0px))' }}
+              className="shrink-0 pointer-events-none"
+              style={{ height: 'calc(5.25rem + env(safe-area-inset-bottom, 0px))' }}
               aria-hidden="true"
             />
           )}

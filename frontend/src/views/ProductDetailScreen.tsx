@@ -78,12 +78,12 @@ export const ProductDetailScreen: React.FC = () => {
   const isSaved = savedItemIds.includes(item.id);
 
   return (
-    <div className="flex-1 bg-white px-4 sm:px-6 pt-3 pb-6 flex flex-col">
+    <div className="flex-1 bg-white px-4 sm:px-6 pt-3 pb-3 flex flex-col">
       {/* Unified Standard ScreenHeader with single accessible back button */}
       <ScreenHeader title="Detalle del Artículo" onBack={goBack} />
 
       {/* Top Rounded Product Photo with no duplicate back button */}
-      <div className="w-full aspect-[1.08/1] rounded-[18px] overflow-hidden bg-slate-100 shadow-sm mb-5 relative group">
+      <div className="w-full aspect-[1.3/1] max-h-[260px] rounded-[18px] overflow-hidden bg-slate-100 shadow-sm mb-4 relative group">
         <ItemImage
           src={item.imageUrl}
           alt={item.title}

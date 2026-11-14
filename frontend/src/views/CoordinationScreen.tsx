@@ -11,6 +11,32 @@ const ATTIRE_UPPERS = ['POLO', 'CASACA', 'POLERA', 'CAMISA', 'CHOMPA'] as const;
 const ATTIRE_COLORS = ['AZUL', 'NEGRO', 'BLANCO', 'GRIS', 'ROJO', 'VERDE', 'AMARILLO'] as const;
 const ATTIRE_ACCESSORIES = ['MOCHILA', 'GORRA', 'LENTES', 'AUDIFONOS', 'NINGUNO'] as const;
 
+const ATTIRE_UPPERS_LABELS: Record<string, string> = {
+  POLO: 'Polo',
+  CASACA: 'Casaca',
+  POLERA: 'Polera',
+  CAMISA: 'Camisa',
+  CHOMPA: 'Chompa',
+};
+
+const ATTIRE_COLORS_LABELS: Record<string, string> = {
+  AZUL: 'Azul',
+  NEGRO: 'Negro',
+  BLANCO: 'Blanco',
+  GRIS: 'Gris',
+  ROJO: 'Rojo',
+  VERDE: 'Verde',
+  AMARILLO: 'Amarillo',
+};
+
+const ATTIRE_ACCESSORIES_LABELS: Record<string, string> = {
+  MOCHILA: 'Mochila',
+  GORRA: 'Gorra',
+  LENTES: 'Lentes',
+  AUDIFONOS: 'Audífonos',
+  NINGUNO: 'Ninguno',
+};
+
 interface ScheduleSlot {
   label: string;
   date: Date;
@@ -167,12 +193,12 @@ export const CoordinationScreen: React.FC = () => {
   };
 
   return (
-    <div className="flex-1 bg-white px-4 sm:px-6 pt-3 pb-6 flex flex-col relative">
+    <div className="flex-1 bg-white px-4 sm:px-6 pt-3 pb-3 flex flex-col relative">
       {/* Unified Standard ScreenHeader with single accessible back button */}
       <ScreenHeader title="Punto de Encuentro" onBack={goBack} />
 
       {/* Top Rounded Product Photo matching Screen 6 */}
-      <div className="w-full aspect-[1.08/1] rounded-[18px] overflow-hidden bg-slate-100 shadow-sm mb-5 relative">
+      <div className="w-full aspect-[1.35/1] max-h-[220px] rounded-[18px] overflow-hidden bg-slate-100 shadow-sm mb-4 relative">
         <ItemImage
           src={item.imageUrl}
           alt={item.title}
@@ -420,7 +446,7 @@ export const CoordinationScreen: React.FC = () => {
                     >
                       {ATTIRE_UPPERS.map((u) => (
                         <option key={u} value={u}>
-                          {u}
+                          {ATTIRE_UPPERS_LABELS[u] || u}
                         </option>
                       ))}
                     </select>
@@ -434,7 +460,7 @@ export const CoordinationScreen: React.FC = () => {
                     >
                       {ATTIRE_COLORS.map((c) => (
                         <option key={c} value={c}>
-                          {c}
+                          {ATTIRE_COLORS_LABELS[c] || c}
                         </option>
                       ))}
                     </select>
@@ -450,7 +476,7 @@ export const CoordinationScreen: React.FC = () => {
                     >
                       {ATTIRE_ACCESSORIES.map((a) => (
                         <option key={a} value={a}>
-                          {a}
+                          {ATTIRE_ACCESSORIES_LABELS[a] || a}
                         </option>
                       ))}
                     </select>

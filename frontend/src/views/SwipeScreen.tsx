@@ -118,11 +118,11 @@ export const SwipeScreen: React.FC = () => {
   };
 
   return (
-    <div className="flex-1 bg-white px-5 pt-5 pb-6 flex flex-col select-none overflow-hidden">
+    <div className="flex-1 bg-white px-4 pt-3 pb-[calc(5.25rem+env(safe-area-inset-bottom,0px))] flex flex-col select-none overflow-hidden h-full">
       {/* Top Search Input */}
       <div className="w-full">
-        <div className="w-full min-h-[46px] rounded-full border border-gray-300 bg-white px-4 flex items-center gap-3 shadow-sm focus-within:border-[#0047FF]">
-          <Search className="w-5 h-5 text-gray-400 shrink-0" />
+        <div className="w-full min-h-[44px] h-11 rounded-full border border-gray-300 bg-white px-3.5 flex items-center gap-2.5 shadow-sm focus-within:border-[#0047FF]">
+          <Search className="w-4 h-4 text-gray-400 shrink-0" />
           <input
             type="text"
             value={searchQuery}
@@ -131,21 +131,21 @@ export const SwipeScreen: React.FC = () => {
               setCurrentIndex(0);
             }}
             placeholder="Buscar por título, autor o especificaciones..."
-            className="w-full bg-transparent text-[14px] text-gray-800 placeholder-gray-400 focus:outline-none min-h-[44px]"
+            className="w-full bg-transparent text-[13px] text-gray-800 placeholder-gray-400 focus:outline-none min-h-[40px]"
           />
         </div>
       </div>
 
       {/* Multi-Criteria Filter Bar */}
-      <div className="flex items-center gap-2 mt-3 overflow-x-auto no-scrollbar pb-1">
+      <div className="flex items-center gap-2 mt-2.5 overflow-x-auto no-scrollbar pb-1">
         {/* Filter Sliders Dialog Button */}
         <button
           type="button"
           onClick={() => setShowFilterModal(true)}
-          className="min-w-[44px] min-h-[44px] w-11 h-11 rounded-xl bg-[#0047FF] text-white flex items-center justify-center shrink-0 shadow-sm active:scale-95 transition"
+          className="min-w-[42px] min-h-[42px] w-[42px] h-[42px] rounded-xl bg-[#0047FF] text-white flex items-center justify-center shrink-0 shadow-sm active:scale-95 transition"
           aria-label="Abrir filtros multicriterio"
         >
-          <SlidersHorizontal className="w-5 h-5" />
+          <SlidersHorizontal className="w-4 h-4" />
         </button>
 
         {/* Quick Filter: Me alcanza con mis Trokilines */}
@@ -155,7 +155,7 @@ export const SwipeScreen: React.FC = () => {
             setAffordableOnly(!affordableOnly);
             setCurrentIndex(0);
           }}
-          className={`min-h-[44px] px-3.5 rounded-xl flex items-center gap-1.5 shrink-0 text-xs font-bold transition border ${
+          className={`min-h-[42px] px-3 rounded-xl flex items-center gap-1.5 shrink-0 text-xs font-bold transition border ${
             affordableOnly
               ? 'bg-[#0047FF] text-white border-[#0047FF]'
               : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50'
@@ -171,7 +171,7 @@ export const SwipeScreen: React.FC = () => {
             setSolidarityOnly(!solidarityOnly);
             setCurrentIndex(0);
           }}
-          className={`min-h-[44px] px-3.5 rounded-xl flex items-center gap-1.5 shrink-0 text-xs font-bold transition border ${
+          className={`min-h-[42px] px-3 rounded-xl flex items-center gap-1.5 shrink-0 text-xs font-bold transition border ${
             solidarityOnly
               ? 'bg-[#FCC015] text-[#001E5A] border-[#FCC015]'
               : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50'
@@ -181,7 +181,7 @@ export const SwipeScreen: React.FC = () => {
           <span>Donación Solidaria (0 TL)</span>
         </button>
 
-        {/* Category Filter Chips */}
+        {/* Category Filter Chips (Sanitized) */}
         {['CALCULADORAS', 'BATAS', 'LIBROS', 'DIBUJO', 'MAQUETAS', 'ACCESORIOS'].map((cat) => {
           const isActive = selectedCategory === cat;
           return (
@@ -192,27 +192,27 @@ export const SwipeScreen: React.FC = () => {
                 setSelectedCategory(isActive ? 'ALL' : cat);
                 setCurrentIndex(0);
               }}
-              className={`min-h-[44px] px-3.5 rounded-xl shrink-0 text-xs font-bold transition border ${
+              className={`min-h-[42px] px-3.5 rounded-xl shrink-0 text-xs font-bold transition border ${
                 isActive
                   ? 'bg-[#0047FF] text-white border-[#0047FF]'
                   : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50'
               }`}
             >
-              <span>{cat}</span>
+              <span>{formatCategory(cat)}</span>
             </button>
           );
         })}
       </div>
 
       {/* Stacked Card Deck */}
-      <div className="relative flex-1 flex flex-col justify-center items-center mt-1 mb-1 px-3 min-h-0">
+      <div className="relative flex-1 flex flex-col justify-center items-center my-auto px-2 min-h-0 pt-2 pb-1">
         {currentItem ? (
-          <div className="relative w-full max-w-[340px] flex-1 max-h-[475px] flex flex-col">
+          <div className="relative w-full max-w-[370px] flex-1 max-h-[520px] flex flex-col">
             {/* Back Card 2 */}
-            <div className="absolute top-[-10px] right-[-10px] w-[94%] h-full rounded-[26px] bg-[#ECEEEF] pointer-events-none" />
+            <div className="absolute top-[-8px] right-[-8px] w-[95%] h-full rounded-[26px] bg-[#ECEEEF] pointer-events-none" />
 
             {/* Back Card 1 */}
-            <div className="absolute top-[-5px] right-[-5px] w-[97%] h-full rounded-[26px] bg-[#D5E8FF] pointer-events-none" />
+            <div className="absolute top-[-4px] right-[-4px] w-[97%] h-full rounded-[26px] bg-[#D5E8FF] pointer-events-none" />
 
             {/* Foreground Card with Robust Pointer Events & Pointer Capture */}
             <div

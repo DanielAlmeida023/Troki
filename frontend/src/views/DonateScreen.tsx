@@ -164,7 +164,7 @@ export const DonateScreen: React.FC = () => {
   };
 
   return (
-    <div className="flex-1 bg-white px-5 pt-3 pb-8 flex flex-col select-none">
+    <div className="flex-1 bg-white px-4 sm:px-6 pt-3 pb-3 flex flex-col select-none">
       <ScreenHeader
         title="Donar / Publicar Objeto"
         subtitle="Publica materiales que ya no uses y gana Trokilines"
@@ -552,7 +552,7 @@ export const DonateScreen: React.FC = () => {
         <button
           type="submit"
           disabled={isPublishing || isUploadingImage}
-          className="w-full h-[52px] rounded-[18px] bg-[#0047FF] hover:bg-[#0039CC] text-white font-bold text-base shadow-md transition disabled:opacity-50 mb-6"
+          className="w-full h-[52px] rounded-[18px] bg-[#0047FF] hover:bg-[#0039CC] text-white font-bold text-base shadow-md transition disabled:opacity-50 mb-2"
         >
           {isPublishing ? 'Publicando artículo...' : 'Publicar en Troki PUCP'}
         </button>
