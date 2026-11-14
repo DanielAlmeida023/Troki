@@ -4,7 +4,7 @@ import { useApp } from '../context/AppContext';
 import { api } from '../services/api';
 import { ScreenHeader } from '../components/common/ScreenHeader';
 import { Award, Leaf, Droplets, Package, Sparkles, TrendingUp, RotateCcw, Heart, ArrowUpRight, ArrowDownLeft, CheckCircle2, Users } from 'lucide-react';
-import type { ExchangeActivity } from '../types';
+import type { ExchangeActivity, ImpactMetrics } from '../types';
 
 export const ImpactScreen: React.FC = () => {
   const { user } = useAuth();
@@ -13,18 +13,25 @@ export const ImpactScreen: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
   const [reload, setReload] = useState(0);
+  const [impact, setImpact] = useState<ImpactMetrics | null>(null);
+  const [impactError, setImpactError] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
     setActivity(null);
     setLoading(true);
     setError(false);
+    setImpact(null);
+    setImpactError(false);
     if (!user) { setLoading(false); setError(true); return; }
-    api.fetchExchangeActivity().then(result => {
-      if (!cancelled) setActivity(result);
-    }).catch(() => {
-      if (!cancelled) setError(true);
-    }).finally(() => {
+    Promise.all([
+      api.fetchExchangeActivity().then(result => {
+        if (!cancelled) setActivity(result);
+      }).catch(() => { if (!cancelled) setError(true); }),
+      api.fetchMyImpact().then(result => {
+        if (!cancelled) setImpact(result);
+      }).catch(() => { if (!cancelled) setImpactError(true); }),
+    ]).finally(() => {
       if (!cancelled) setLoading(false);
     });
     return () => { cancelled = true; };
@@ -36,11 +43,10 @@ export const ImpactScreen: React.FC = () => {
     {label: 'Artículos recibidos', value: activity?.personal.receipts, Icon: ArrowDownLeft},
     {label: 'Donaciones realizadas', value: activity?.personal.donations, Icon: Heart},
   ];
-  const upcoming = [
-    {label: 'CO₂ estimado', Icon: Leaf},
-    {label: 'Agua estimada', Icon: Droplets},
-    {label: 'Material reutilizado', Icon: Package},
-    {label: 'Ahorro en soles', Icon: TrendingUp},
+  const environmental = [
+    {label: 'CO₂', value: impact?.totalCo2SavedKg, unit: 'kg', Icon: Leaf, color: 'text-emerald-700', background: 'bg-emerald-50'},
+    {label: 'Agua', value: impact?.totalWaterSavedLiters, unit: 'L', Icon: Droplets, color: 'text-blue-700', background: 'bg-blue-50'},
+    {label: 'Material', value: impact ? impact.totalWasteDivertedKg * 1000 : undefined, unit: 'g', Icon: Package, color: 'text-amber-700', background: 'bg-amber-50'},
   ];
 
   return (
@@ -75,13 +81,18 @@ export const ImpactScreen: React.FC = () => {
       </section>
 
       <section className="mt-6 rounded-2xl bg-slate-50 border border-slate-200 p-4 space-y-4">
-        <h2 className="text-[16px] font-bold text-slate-900">Estimaciones ambientales y económicas</h2>
-        <p className="text-xs text-slate-500">Próximamente: metodología de cálculo y validación técnica para el piloto.</p>
+        <h2 className="text-[16px] font-bold text-slate-900">Impacto Ecológico Estimado al Reusar (ACV PUCP)</h2>
+        <p className="text-xs text-slate-500">Acumulado de tus intercambios completados, según los factores por categoría de las publicaciones.</p>
+        {impactError && <p role="alert" className="text-xs text-red-700">No se pudieron cargar las estimaciones. Pulsa Actualizar para volver a intentarlo.</p>}
         <div className="grid grid-cols-2 gap-3">
-          {upcoming.map(({label, Icon}) => <div key={label} className="rounded-xl bg-white border border-slate-100 p-3 space-y-2">
-            <p className="text-[11px] text-slate-600 flex items-center gap-1.5"><Icon className="w-3.5 h-3.5 text-slate-400 shrink-0" />{label}</p>
-            <span className="inline-block rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-semibold text-slate-500">Próximamente</span>
+          {environmental.map(({label, value, unit, Icon, color, background}) => <div key={label} className={`rounded-xl border border-slate-100 p-3 space-y-2 ${background}`}>
+            <p className="text-[11px] text-slate-600 flex items-center gap-1.5"><Icon className={`w-3.5 h-3.5 shrink-0 ${color}`} />{label}</p>
+            <p className={`text-lg font-extrabold ${color}`}>{loading ? '…' : value == null ? '—' : `${value.toLocaleString('es-PE', { maximumFractionDigits: 2 })} ${unit}`}</p>
           </div>)}
+          <div className="rounded-xl bg-white border border-slate-100 p-3 space-y-2">
+            <p className="text-[11px] text-slate-600 flex items-center gap-1.5"><TrendingUp className="w-3.5 h-3.5 text-slate-400 shrink-0" />Ahorro en soles</p>
+            <span className="inline-block rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-semibold text-slate-500">Próximamente</span>
+          </div>
         </div>
         <button type="button" disabled className="w-full min-h-[46px] rounded-xl bg-slate-200 text-slate-500 font-bold text-xs flex items-center justify-center gap-2 px-3 py-2 cursor-not-allowed"><Award className="w-4 h-4 shrink-0" />Certificado ambiental · Próximamente</button>
       </section>

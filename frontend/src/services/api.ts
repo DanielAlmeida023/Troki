@@ -696,7 +696,12 @@ export const api = {
   },
 
   async fetchMyImpact(): Promise<ImpactMetrics> {
-    return apiFetch('/api/v1/gamification/me');
+    const result = await apiFetch<ImpactMetrics & { totalExchanges: number; totalCo2eSavedKg: number }>('/api/v1/gamification/me');
+    return {
+      ...result,
+      totalCompletedExchanges: result.totalExchanges,
+      totalCo2SavedKg: result.totalCo2eSavedKg,
+    };
   },
 
   async fetchKioskImpact(): Promise<KioskMetrics> {
