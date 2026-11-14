@@ -31,7 +31,6 @@ const clock = { now: () => now };
 function fixture(
   options: {
     donation?: boolean;
-    eligible?: boolean;
     resultStatus?: EscrowStatus;
     existing?: boolean;
   } = {},
@@ -107,16 +106,14 @@ function fixture(
       meetingScheduled: true,
     })),
   };
-  const eligibility = { isFreshmanInTransaction: vi.fn(async () => options.eligible ?? false) };
   const service = new NeedsManagementService(
     db,
     () => repo,
     new CalculatePriceUseCase(),
     { forTransaction: () => adapter },
     clock,
-    eligibility,
   );
-  return { service, repo, need, offer, buyer, adapter, eligibility, tx, escrowId };
+  return { service, repo, need, offer, buyer, adapter, tx, escrowId };
 }
 
 describe('Auditoría de fronteras de dominio y contratos Dev 2', () => {
@@ -134,30 +131,11 @@ describe('Auditoría de fronteras de dominio y contratos Dev 2', () => {
     expect(patchItemSchema.parse({ title: 'Solo título' })).toEqual({ title: 'Solo título' });
     expect(patchItemSchema.parse({ imageIds: [] })).toEqual({ imageIds: [] });
   });
-  it('no permite falsear la elegibilidad de donación mediante el booleano heredado', async () => {
-    const f = fixture({ donation: true, eligible: false });
-    await expect(
-      f.service.acceptOffer(f.buyer, true, {
-        needId: f.need.id,
-        offerId: f.offer.id,
-        acceptedQuantity: 1,
-      }),
-    ).rejects.toMatchObject({ status: 403, code: 'FRESHMAN_REQUIRED' });
-    expect(f.eligibility.isFreshmanInTransaction).toHaveBeenCalledWith(f.tx, f.buyer);
-    expect(f.adapter.createFromNeedOffer).not.toHaveBeenCalled();
-    expect(f.repo.commit).not.toHaveBeenCalled();
-  });
-  it('usa la identidad actual para aceptar una donación aunque el argumento heredado esté obsoleto', async () => {
-    const f = fixture({ donation: true, eligible: true });
-    expect(
-      (
-        await f.service.acceptOffer(f.buyer, false, {
-          needId: f.need.id,
-          offerId: f.offer.id,
-          acceptedQuantity: 1,
-        })
-      ).escrowId,
-    ).toBe(f.escrowId);
+  it.each([true, false])('acepta donación sin restringir por el booleano legado: %s', async legacy => {
+    const f = fixture({ donation: true });
+    const result = await f.service.acceptOffer(f.buyer, legacy, {needId:f.need.id,offerId:f.offer.id,acceptedQuantity:1});
+    expect(result.escrowId).toBe(f.escrowId);
+    expect(f.adapter.createFromNeedOffer).toHaveBeenCalledOnce();
     expect(f.repo.commit).toHaveBeenCalledOnce();
   });
   it('rechaza respuestas de creación incoherentes antes de comprometer unidades', async () => {

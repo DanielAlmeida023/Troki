@@ -6,7 +6,6 @@ import { EscrowStatus } from '../../shared/contracts/exchange-contracts.js';
 import type {
   INeedFulfillmentContract,
   ITransactionalEscrowPort,
-  IUserEligibilityContract,
 } from '../../shared/contracts/integration-contracts.js';
 import {
   EscrowCreationResultSchema,
@@ -36,7 +35,6 @@ export class NeedsManagementService implements INeedFulfillmentContract {
     private readonly valuation: IValuationEngine,
     private readonly escrow: ITransactionalEscrowPort,
     private readonly clock: Clock,
-    private readonly eligibility: IUserEligibilityContract,
   ) {}
   publish(owner: string, input: PublishNeedInput) {
     input = publishNeedSchema.parse(input);
@@ -132,7 +130,7 @@ export class NeedsManagementService implements INeedFulfillmentContract {
       return offer;
     });
   }
-  // The legacy boolean is intentionally ignored: only persisted identity determines eligibility.
+  // Conserva la firma del contrato; las donaciones están abiertas a cualquier estudiante.
   acceptOffer(buyer: string, _isFreshman: boolean, input: AcceptOfferInput) {
     input = acceptOfferSchema.parse(input);
     return this.db.run({ userId: buyer }, async (tx) => {
@@ -187,13 +185,6 @@ export class NeedsManagementService implements INeedFulfillmentContract {
         422,
         'EXCESS_QUANTITY',
         'La cantidad supera la oferta o el saldo pendiente.',
-      );
-      invariant(
-        !offer.is_solidarity_donation ||
-          (await this.eligibility.isFreshmanInTransaction(tx, buyer)),
-        403,
-        'FRESHMAN_REQUIRED',
-        'La donación solidaria está reservada para cachimbos.',
       );
       const parsedResult = EscrowCreationResultSchema.safeParse(
         await this.escrow.forTransaction(tx).createFromNeedOffer({

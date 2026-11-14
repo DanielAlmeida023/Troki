@@ -11,6 +11,7 @@ import {
 } from '../../src/shared/contracts/marketplace-contracts.js';
 import { CategoryEnum, ItemCondition } from '../../src/shared/contracts/exchange-contracts.js';
 import { PostgresValuationEngine } from '../../src/modules/valuation/infrastructure/PostgresValuationEngine.js';
+import { PostgresTransactionalEscrowPort } from '../../src/modules/escrow/usecases/PostgresTransactionalEscrowPort.js';
 
 describe('Auditoría dominio contra PostgreSQL real', () => {
   let database: Awaited<ReturnType<typeof testDatabase>>;
@@ -107,17 +108,28 @@ describe('Auditoría dominio contra PostgreSQL real', () => {
       status: 'ACTIVE',
     });
   });
-  it('rechaza el booleano de elegibilidad falseado y la columna persistida obsoleta', async () => {
+  it('permite a un estudiante regular aceptar una donación', async () => {
     const payload = await donation(regular);
-    await expect(c.needs.acceptOffer(regular, true, payload)).rejects.toMatchObject({
-      code: 'FRESHMAN_REQUIRED',
-    });
-    expect(await c.needs.get(payload.needId, regular)).toMatchObject({
-      quantity_pending: 1,
-      quantity_committed: 0,
-    });
+    expect((await c.needs.acceptOffer(regular, false, payload)).success).toBe(true);
+    expect(await c.needs.get(payload.needId, regular)).toMatchObject({quantity_pending:0,quantity_committed:1});
   });
-  it('deriva cachimbo por email/año actual y no por la columna o el argumento legado', async () => {
+  it('permite solicitar una donación del catálogo sin ser cachimbo ni tener saldo', async () => {
+    await database.pool.query('UPDATE users SET is_freshman=false WHERE id=$1', [regular]);
+    const item = await c.catalog.create(seller, createItemSchema.parse({
+      title:'Bata donada para estudiantes', category:'BATAS', condition:'BUENO', specs:{size:'M'},
+      operationalChecklist:{functional:true,safe:true,clean:true}, quantityTotal:1,
+      preferredSafePoint:'TINKUY', isSolidarityDonation:true, imageIds:[await image()],
+    }));
+    const result = await c.db.run({system:true}, tx => new PostgresTransactionalEscrowPort().forTransaction(tx).createFromItemRequest({itemId:item.id,buyerId:regular,requestedQuantity:1}));
+    expect(result.success).toBe(true);
+    const escrow = (await database.pool.query('SELECT total_amount_tl,is_solidarity_donation FROM escrows WHERE id=$1', [result.escrowId])).rows[0];
+    expect(escrow.total_amount_tl).toBe(0);
+    expect(escrow.is_solidarity_donation).toBe(true);
+    const wallet = (await database.pool.query('SELECT balance_available,balance_locked FROM wallets WHERE user_id=$1', [regular])).rows[0];
+    expect(Number(wallet.balance_available)).toBe(0);
+    expect(Number(wallet.balance_locked)).toBe(0);
+  });
+  it('también permite aceptar la donación a un cachimbo', async () => {
     const payload = await donation(freshman);
     expect((await c.needs.acceptOffer(freshman, false, payload)).success).toBe(true);
     expect(await c.needs.get(payload.needId, freshman)).toMatchObject({

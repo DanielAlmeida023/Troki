@@ -655,13 +655,11 @@ describe('Dev 1: API y persistencia PostgreSQL 16 real', () => {
     ).rejects.toMatchObject({ code: 'SPEC_MISMATCH' });
     const regularNeed = await need(1, outsider);
     const donation = await offer(regularNeed, 1, true);
-    await expect(
-      c.needs.acceptOffer(outsider.id, false, {
+    expect((await c.needs.acceptOffer(outsider.id, false, {
         needId: regularNeed.id,
         offerId: donation.id,
         acceptedQuantity: 1,
-      }),
-    ).rejects.toMatchObject({ code: 'FRESHMAN_REQUIRED' });
+    })).success).toBe(true);
     const gift = await offer(n, 1, true);
     expect(
       (

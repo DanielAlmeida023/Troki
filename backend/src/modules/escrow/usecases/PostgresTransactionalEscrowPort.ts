@@ -171,22 +171,6 @@ export class PostgresTransactionalEscrowPort implements ITransactionalEscrowPort
         }
 
         const isDonation = item.is_solidarity_donation;
-        if (isDonation) {
-          const userRes = await tx.query<{ is_freshman: boolean }>(
-            'SELECT is_freshman FROM users WHERE id = $1',
-            [dto.buyerId],
-          );
-          if (userRes.rows[0] && !userRes.rows[0].is_freshman) {
-            throw new DomainHttpException({
-              status: 403,
-              code: 'FRESHMAN_REQUIRED',
-              title: 'Beneficio Exclusivo para Cachimbos',
-              detail:
-                'Las donaciones solidarias a 0 TL están reservadas exclusivamente para estudiantes cachimbos verificados.',
-            });
-          }
-        }
-
         // RF-ESC-008: Maximum 3 simultaneous active escrows as buyer
         const activeCountRes = await tx.query<{ total: number }>(
           `SELECT count(*)::integer AS total

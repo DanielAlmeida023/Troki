@@ -419,7 +419,7 @@ export const DonateScreen: React.FC = () => {
                   />
                   <div>
                     <p className="text-xs font-bold text-gray-900">Donación Solidaria (0 TL)</p>
-                    <p className="text-[10.5px] text-gray-500">Prioridad 48h para cachimbos</p>
+                    <p className="text-[10.5px] text-gray-500">Disponible para todos los estudiantes</p>
                   </div>
                 </div>
                 <span className="px-2 py-0.5 rounded-full text-[9.5px] font-bold bg-amber-50 text-amber-700 border border-amber-200">

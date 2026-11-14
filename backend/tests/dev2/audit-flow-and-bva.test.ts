@@ -246,7 +246,7 @@ describe("Auditoría Integral Backend: Flujos Inter-Modulares, BVA y Reglas de N
     ).rejects.toThrow("El comprador ya registró su check-in presencial");
   });
 
-  it("TC-BVA-10 (RN-05 / RF-WAL-006 / RF-VAL-004): bloquea donaciones 0 TL a no-cachimbos, prohíbe bono +5 TL en donaciones y acredita ACV real + MENTOR_CACHIMBO", async () => {
+  it("TC-BVA-10 (RN-05 / RF-WAL-006 / RF-VAL-004): permite donaciones 0 TL a todos, prohíbe bono +5 TL en donaciones y acredita ACV real + MENTOR_CACHIMBO", async () => {
     const regularStudentId = crypto.randomUUID();
     await container.creditSeedBonusUseCase.execute(regularStudentId);
     container.itemStockReader.setUserFreshman(regularStudentId, false);
@@ -260,17 +260,12 @@ describe("Auditoría Integral Backend: Flujos Inter-Modulares, BVA y Reglas de N
       category: CategoryEnum.BATAS,
       unitPriceTL: 0,
       isSolidarityDonation: true,
-      quantityAvailable: 3,
+      quantityAvailable: 4,
     });
 
-    // Regular student must be blocked from claiming 0 TL donation
-    await expect(
-      container.requestItemEscrowUseCase.execute({
-        itemId: donationItemId,
-        buyerId: regularStudentId,
-        requestedQuantity: 1,
-      })
-    ).rejects.toThrow("exclusivamente para estudiantes cachimbos");
+    const regularReservation = await container.requestItemEscrowUseCase.execute({itemId:donationItemId,buyerId:regularStudentId,requestedQuantity:1});
+    expect(regularReservation.success).toBe(true);
+    expect((await container.walletService.getAvailableBalance(regularStudentId)).availableTL).toBe(50);
 
     // Freshman completes 3 solidarity donations of BATAS at a Safe Point
     for (let i = 0; i < 3; i++) {

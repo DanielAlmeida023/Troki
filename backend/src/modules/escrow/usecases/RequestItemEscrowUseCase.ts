@@ -62,19 +62,6 @@ export class RequestItemEscrowUseCase {
         );
       }
 
-      // RF-VAL-004 / DON-01: Solidarity Donations (0 TL) are strictly reserved for verified freshmen
-      if (item.isSolidarityDonation && typeof this.itemStockReader.isUserFreshman === "function") {
-        const isFreshman = await this.itemStockReader.isUserFreshman(dto.buyerId);
-        if (isFreshman === false) {
-          throw new DomainHttpException({
-            status: 403,
-            code: "FRESHMAN_REQUIRED",
-            title: "Beneficio Exclusivo para Cachimbos",
-            detail: "Las donaciones solidarias a 0 TL están reservadas exclusivamente para estudiantes cachimbos verificados.",
-          });
-        }
-      }
-
       // RF-ESC-008: Maximum 3 simultaneous active escrows as buyer
       const userEscrows = await this.escrowRepo.findByUserId(dto.buyerId);
       const activeBuyerEscrows = userEscrows.filter(

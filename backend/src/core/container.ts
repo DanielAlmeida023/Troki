@@ -465,7 +465,6 @@ export function createContainer(options?: ContainerOptions): AppContainer | Post
     valuation,
     escrow,
     clock,
-    auth,
   );
 
   // Unified PostgreSQL repositories and cross-module adapters for Dev 2 (M6 - M11)
