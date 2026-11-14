@@ -44,5 +44,12 @@ export async function loadMigrations(): Promise<SqlMigration[]> {
         'utf8',
       ),
     },
+    {
+      version: 8,
+      sql: await readFile(
+        new URL('./migrations/008-allow-item-deletion.sql', import.meta.url),
+        'utf8',
+      ),
+    },
   ];
 }

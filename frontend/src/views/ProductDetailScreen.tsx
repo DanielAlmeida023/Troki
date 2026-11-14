@@ -5,7 +5,7 @@ import { api } from '../services/api';
 import { TrokiCoin } from '../components/BrandAssets';
 import { ScreenHeader } from '../components/common/ScreenHeader';
 import { ItemImage } from '../components/common/ItemImage';
-import { Leaf, Send, Bookmark, Heart, ShieldCheck, X } from 'lucide-react';
+import { Leaf, Send, Bookmark, Heart, ShieldCheck, X, Trash2 } from 'lucide-react';
 import { formatCategory, formatCondition, formatSafePoint } from '../utils/formatters';
 
 const LCA_FACTORS: Record<string, { weightGrams: number; co2eKg: number; waterLiters: number }> = {
@@ -29,6 +29,8 @@ export const ProductDetailScreen: React.FC = () => {
     showToast,
   } = useApp();
   const [showConfirmModal, setShowConfirmModal] = useState<boolean>(false);
+  const [showDeleteModal, setShowDeleteModal] = useState<boolean>(false);
+  const [isDeleting, setIsDeleting] = useState<boolean>(false);
   const item = selectedItem || items[0];
 
   const { user } = useAuth();
@@ -50,6 +52,22 @@ export const ProductDetailScreen: React.FC = () => {
       await refreshCatalog();
     } catch (err: any) {
       showToast(err?.message || 'Error al cambiar estado', 'error');
+    }
+  };
+
+  const handleDeleteItem = async () => {
+    if (!item) return;
+    setIsDeleting(true);
+    try {
+      await api.deleteItem(item.id);
+      showToast('Publicación eliminada correctamente', 'success');
+      await refreshCatalog();
+      navigate('profile');
+    } catch (err: any) {
+      showToast(err?.message || 'No se pudo eliminar la publicación', 'error');
+    } finally {
+      setIsDeleting(false);
+      setShowDeleteModal(false);
     }
   };
 
@@ -148,17 +166,28 @@ export const ProductDetailScreen: React.FC = () => {
                 ? 'Esta publicación está actualmente pausada y oculta en el catálogo.'
                 : 'Disponible en el catálogo para que otros estudiantes lo soliciten.'}
             </p>
-            <button
-              type="button"
-              onClick={handleTogglePauseOwner}
-              className={`px-4 py-2 rounded-xl text-xs font-bold transition shadow-xs active:scale-95 ${
-                itemStatus === 'PAUSED'
-                  ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
-                  : 'bg-slate-700 hover:bg-slate-800 text-white'
-              }`}
-            >
-              {itemStatus === 'PAUSED' ? '▶ Reanudar publicación' : '⏸ Pausar publicación'}
-            </button>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={handleTogglePauseOwner}
+                className={`flex-1 min-h-[44px] px-4 py-2.5 rounded-xl text-xs font-bold transition shadow-xs active:scale-95 ${
+                  itemStatus === 'PAUSED'
+                    ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
+                    : 'bg-slate-700 hover:bg-slate-800 text-white'
+                }`}
+              >
+                {itemStatus === 'PAUSED' ? '▶ Reanudar publicación' : '⏸ Pausar publicación'}
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowDeleteModal(true)}
+                className="min-h-[44px] px-4 py-2.5 rounded-xl text-xs font-bold bg-red-50 text-red-600 hover:bg-red-100 border border-red-200 transition shadow-xs active:scale-95 flex items-center justify-center gap-1.5"
+                title="Eliminar publicación si no ha sido solicitada"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                <span>Eliminar</span>
+              </button>
+            </div>
           </div>
         ) : (
           <button
@@ -232,6 +261,47 @@ export const ProductDetailScreen: React.FC = () => {
                 className="flex-1 min-h-[44px] rounded-xl bg-[#0047FF] hover:bg-[#0039CC] text-white text-xs font-bold transition shadow-sm"
               >
                 Continuar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+      {/* Delete Item Confirmation Modal */}
+      {showDeleteModal && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="w-full max-w-sm bg-white rounded-3xl p-6 shadow-2xl space-y-4">
+            <div className="w-12 h-12 rounded-full bg-red-100 text-red-600 flex items-center justify-center mx-auto">
+              <Trash2 className="w-6 h-6" />
+            </div>
+
+            <div className="text-center">
+              <h3 className="text-base font-extrabold text-slate-900">
+                ¿Eliminar esta publicación?
+              </h3>
+              <p className="text-xs text-slate-600 mt-2 leading-relaxed">
+                ¿Estás seguro de que deseas retirar permanentemente <strong className="text-slate-800 font-bold">"{item.title}"</strong>?
+              </p>
+              <div className="mt-3 p-3 bg-amber-50 rounded-xl border border-amber-200 text-left text-[11px] text-amber-900 leading-snug">
+                Esta acción solo es posible si el artículo nunca ha sido solicitado por otro estudiante. Si ya tiene compromisos de entrega creados, permanecerá protegido.
+              </div>
+            </div>
+
+            <div className="flex gap-2.5 pt-2">
+              <button
+                type="button"
+                disabled={isDeleting}
+                onClick={() => setShowDeleteModal(false)}
+                className="flex-1 min-h-[44px] rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                disabled={isDeleting}
+                onClick={handleDeleteItem}
+                className="flex-1 min-h-[44px] rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold transition shadow-sm disabled:opacity-50"
+              >
+                {isDeleting ? 'Eliminando...' : 'Sí, eliminar'}
               </button>
             </div>
           </div>

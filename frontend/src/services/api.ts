@@ -333,6 +333,10 @@ export const api = {
     await apiFetch(`/api/v1/items/${itemId}/pause`, { method: 'DELETE' });
   },
 
+  async deleteItem(itemId: string): Promise<void> {
+    await apiFetch(`/api/v1/items/${itemId}`, { method: 'DELETE' });
+  },
+
   async resumeItem(itemId: string): Promise<void> {
     await apiFetch(`/api/v1/items/${itemId}`, {
       method: 'PATCH',

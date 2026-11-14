@@ -50,6 +50,8 @@ export const ProfileScreen: React.FC = () => {
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [showComplaintsModal, setShowComplaintsModal] = useState(false);
   const [showPolicyModal, setShowPolicyModal] = useState(false);
+  const [itemToDelete, setItemToDelete] = useState<Item | null>(null);
+  const [isDeletingItem, setIsDeletingItem] = useState(false);
 
   // Complaints form state
   const [complaintType, setComplaintType] = useState<'RECLAMO' | 'QUEJA'>('RECLAMO');
@@ -161,6 +163,22 @@ export const ProfileScreen: React.FC = () => {
       await refreshCatalog();
     } catch (err: any) {
       showToast(err?.message || 'No se pudo actualizar el estado de la publicación', 'error');
+    }
+  };
+
+  const handleDeleteItem = async () => {
+    if (!itemToDelete) return;
+    setIsDeletingItem(true);
+    try {
+      await api.deleteItem(itemToDelete.id);
+      showToast('Publicación eliminada correctamente', 'success');
+      setMyItems((prev) => prev.filter((i) => i.id !== itemToDelete.id));
+      await refreshCatalog();
+      setItemToDelete(null);
+    } catch (err: any) {
+      showToast(err?.message || 'No se pudo eliminar la publicación', 'error');
+    } finally {
+      setIsDeletingItem(false);
     }
   };
 
@@ -466,8 +484,20 @@ export const ProfileScreen: React.FC = () => {
                       </div>
                       <button
                         type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setItemToDelete(item);
+                        }}
+                        className="absolute top-1 left-1 w-[28px] h-[28px] rounded-lg text-[10px] font-bold bg-red-600/85 hover:bg-red-700 text-white backdrop-blur-sm transition shadow-xs flex items-center justify-center active:scale-95"
+                        title="Eliminar publicación"
+                        aria-label="Eliminar publicación"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
                         onClick={(e) => handleTogglePauseItem(e, item)}
-                        className={`absolute top-1 right-1 px-2.5 py-1 rounded-lg min-h-[30px] text-[10px] font-bold backdrop-blur-sm transition shadow-xs ${
+                        className={`absolute top-1 right-1 px-2.5 py-1 rounded-lg min-h-[28px] text-[10px] font-bold backdrop-blur-sm transition shadow-xs ${
                           item.status === 'PAUSED'
                             ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
                             : 'bg-black/60 text-white hover:bg-black/80'
@@ -707,6 +737,48 @@ export const ProfileScreen: React.FC = () => {
           </button>
         </div>
       </div>
+
+      {/* Modal: Confirmar Eliminación de Publicación */}
+      {itemToDelete && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="w-full max-w-sm bg-white rounded-3xl p-6 shadow-2xl space-y-4">
+            <div className="w-12 h-12 rounded-full bg-red-100 text-red-600 flex items-center justify-center mx-auto">
+              <Trash2 className="w-6 h-6" />
+            </div>
+
+            <div className="text-center">
+              <h3 className="text-base font-extrabold text-slate-900">
+                ¿Eliminar esta publicación?
+              </h3>
+              <p className="text-xs text-slate-600 mt-2 leading-relaxed">
+                ¿Estás seguro de que deseas retirar permanentemente <strong className="text-slate-800 font-bold">"{itemToDelete.title}"</strong>?
+              </p>
+              <div className="mt-3 p-3 bg-amber-50 rounded-xl border border-amber-200 text-left text-[11px] text-amber-900 leading-snug">
+                Esta acción solo es posible si el artículo nunca ha sido solicitado por otro estudiante. Si ya tiene compromisos de entrega creados, permanecerá protegido.
+              </div>
+            </div>
+
+            <div className="flex gap-2.5 pt-2">
+              <button
+                type="button"
+                disabled={isDeletingItem}
+                onClick={() => setItemToDelete(null)}
+                className="flex-1 min-h-[44px] rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                disabled={isDeletingItem}
+                onClick={handleDeleteItem}
+                className="flex-1 min-h-[44px] rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold transition shadow-sm disabled:opacity-50"
+              >
+                {isDeletingItem ? 'Eliminando...' : 'Sí, eliminar'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Modal 1: Cerrar Sesión Confirm Dialog */}
       {showLogoutModal && (

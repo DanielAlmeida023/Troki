@@ -5,4 +5,5 @@ export interface IItemRepository {
   insert(item: Item): Promise<void>;
   update(item: Item): Promise<void>;
   replaceImages(itemId: string, ownerId: string, imageIds: string[]): Promise<void>;
+  delete?(id: string): Promise<void>;
 }

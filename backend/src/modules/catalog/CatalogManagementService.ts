@@ -116,6 +116,33 @@ export class CatalogManagementService implements IItemStockReaderContract, IItem
       await repo.update(item);
     });
   }
+  delete(owner: string, id: string): Promise<void> {
+    return this.db.run({ userId: owner }, async (tx) => {
+      const repo = this.repos(tx);
+      const item = await repo.findById(id, true);
+      invariant(item, 404, 'ITEM_NOT_FOUND', 'Publicación no encontrada.');
+      invariant(item.owner_id === owner, 403, 'NOT_OWNER', 'Solo el autor puede eliminar esta publicación.');
+      invariant(
+        item.quantity_reserved === 0 && item.quantity_delivered === 0,
+        409,
+        'ITEM_HAS_ORDERS',
+        'No puedes eliminar un artículo que ya ha sido solicitado o tiene entregas registradas. En su lugar, puedes pausarlo.',
+      );
+      const escrowsRes = await tx.query(
+        'SELECT id FROM escrows WHERE item_id = $1 LIMIT 1',
+        [id],
+      );
+      invariant(
+        escrowsRes.rowCount === 0,
+        409,
+        'ITEM_HAS_ESCROWS',
+        'No puedes eliminar un artículo con compromisos de entrega o custodia creados. En su lugar, puedes pausarlo.',
+      );
+      if (repo.delete) {
+        await repo.delete(id);
+      }
+    });
+  }
   async checkStockAvailability(id: string, qty: number) {
     Quantity.of(qty);
     invariant(qty > 0, 422, 'INVALID_QUANTITY', 'Solicita al menos una unidad.');

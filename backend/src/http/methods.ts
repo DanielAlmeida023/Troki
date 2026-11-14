@@ -10,7 +10,7 @@ const ROUTES: Array<{ pattern: RegExp; methods: readonly string[] }> = [
   { pattern: /^\/api\/v1\/items\/my$/, methods: ['GET'] },
   { pattern: /^\/api\/v1\/items\/favorites$/, methods: ['GET', 'POST'] },
   { pattern: new RegExp(`^/api/v1/items/${UUID}/favorite$`), methods: ['POST', 'DELETE'] },
-  { pattern: new RegExp(`^/api/v1/items/${UUID}$`), methods: ['GET', 'PATCH'] },
+  { pattern: new RegExp(`^/api/v1/items/${UUID}$`), methods: ['GET', 'PATCH', 'DELETE'] },
   { pattern: new RegExp(`^/api/v1/items/${UUID}/pause$`), methods: ['DELETE'] },
   { pattern: /^\/api\/v1\/needs$/, methods: ['GET', 'POST'] },
   { pattern: /^\/api\/v1\/needs\/accept-offer$/, methods: ['POST'] },

@@ -125,4 +125,9 @@ export async function catalogRoute(
     await ctx.container.catalog.pause(user.id, id);
     return new Response(null, { status: 204 });
   }
+  if (!match[2] && req.method === 'DELETE') {
+    const user = await mutationUser(ctx, req);
+    await ctx.container.catalog.delete(user.id, id);
+    return new Response(null, { status: 204 });
+  }
 }

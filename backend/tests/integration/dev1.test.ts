@@ -381,6 +381,25 @@ describe('Dev 1: API y persistencia PostgreSQL 16 real', () => {
         })
       ).statusCode,
     ).toBe(200);
+    // Intento de eliminación por usuario ajeno -> rechazado (403 o 404 por RLS)
+    const outsiderDel = await app.inject({
+      method: 'DELETE',
+      url: `/api/v1/items/${id}`,
+      headers: headers(outsider),
+    });
+    expect([403, 404]).toContain(outsiderDel.statusCode);
+    // Eliminación exitosa por el autor si no fue solicitado -> 204
+    expect(
+      (
+        await app.inject({
+          method: 'DELETE',
+          url: `/api/v1/items/${id}`,
+          headers: headers(seller),
+        })
+      ).statusCode,
+    ).toBe(204);
+    // Ya no existe -> 404
+    expect((await app.inject({ url: `/api/v1/items/${id}` })).statusCode).toBe(404);
     expect(
       (
         await app.inject({

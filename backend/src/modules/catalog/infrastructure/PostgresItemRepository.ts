@@ -96,4 +96,10 @@ export class PostgresItemRepository implements IItemRepository {
         [itemId, image, position],
       );
   }
+  async delete(id: string): Promise<void> {
+    await this.tx.query('DELETE FROM item_photo_links WHERE item_id=$1', [id]);
+    await this.tx.query('DELETE FROM user_favorites WHERE item_id=$1', [id]);
+    await this.tx.query('DELETE FROM fifo_queue WHERE item_id=$1', [id]);
+    await this.tx.query('DELETE FROM items WHERE id=$1', [id]);
+  }
 }
