@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { testDatabase } from '../helpers/database.js';
 import { PostgresEscrowRepository } from '../../src/modules/escrow/repositories/PostgresEscrowRepository.js';
 import { PostgresUnitOfWork } from '../../src/shared/db/supabase-admin.js';
+import { PostgresImpactRepository } from '../../src/modules/gamification/repositories/PostgresImpactRepository.js';
 let db:Awaited<ReturnType<typeof testDatabase>>;
 beforeAll(async()=>{db=await testDatabase();});
 afterAll(async()=>{await db?.stop();});
@@ -15,4 +16,17 @@ it('cuenta compromisos completados en PostgreSQL sin duplicar participantes ni i
  expect(await repo.getCompletedActivity(a)).toEqual({completedExchanges:2,deliveries:1,receipts:1,donations:1,participants:2});
  expect((await repo.getCompletedActivity(randomUUID())).completedExchanges).toBe(0);
  expect(Number((await db.pool.query('SELECT count(*) FROM escrows')).rows[0].count)).toBe(6);
+ const impactRepo=new PostgresImpactRepository(new PostgresUnitOfWork(db.pool));
+ expect(await impactRepo.getGlobalStats()).toEqual({totalExchangesCompleted:3,totalCo2eSavedKg:8.1,totalWaterSavedLiters:3600,totalWasteDivertedKg:2.4,activeStudentsCount:3});
+ const item=randomUUID(),need=randomUUID();
+ await db.pool.query(`INSERT INTO items(id,owner_id,title,description,category,condition,specs,operational_checklist,unit_price_tl,is_solidarity_donation,preferred_safe_point,quantity_total,quantity_available,created_at,last_activity_at,expires_at)
+ VALUES($1,$2,'Bata','Prueba','BATAS','BUENO','{}','{"functional":true,"safe":true,"clean":true}',27,false,'CIA',2,2,now(),now(),now()+interval '1 day')`,[item,b]);
+ await db.pool.query(`INSERT INTO needs(id,owner_id,title,description,category,specs,preferred_safe_point,quantity_needed,quantity_pending,created_at,expires_at)
+ VALUES($1,$2,'Calculadora','Prueba','CALCULADORAS','{}','CIA',1,1,now(),now()+interval '1 day')`,[need,a]);
+ await db.pool.query("UPDATE escrows SET item_id=$1,quantity_committed=2 WHERE status='COMPLETED' AND buyer_id=$2 AND seller_id=$3",[item,a,b]);
+ await db.pool.query("UPDATE escrows SET need_id=$1 WHERE status='COMPLETED' AND buyer_id=$2 AND seller_id=$3",[need,b,a]);
+ expect(await impactRepo.getGlobalStats()).toEqual({totalExchangesCompleted:3,totalCo2eSavedKg:41.9,totalWaterSavedLiters:7050,totalWasteDivertedKg:2.05,activeStudentsCount:3});
+ // Los perfiles de ambos participantes no deben duplicar el total del campus.
+ await db.pool.query('INSERT INTO user_impact_profiles(user_id,total_exchanges,total_co2e_saved_kg,total_water_saved_liters,total_waste_diverted_kg) VALUES($1,99,999,999,999)',[a]);
+ expect((await impactRepo.getGlobalStats()).totalCo2eSavedKg).toBe(41.9);
 });

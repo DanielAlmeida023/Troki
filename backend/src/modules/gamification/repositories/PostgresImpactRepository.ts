@@ -2,6 +2,8 @@ import type { IUnitOfWork, SqlClient } from '../../../shared/db/unit-of-work.js'
 import type { IImpactRepository, GlobalImpactStats } from './IImpactRepository.js';
 import { UserImpactProfile } from '../domain/ImpactRecord.js';
 import { type Badge, BadgeId } from '../domain/Badge.js';
+import { ACVCalculator } from '../services/ACVCalculator.js';
+import { CategoryEnum } from '../../../shared/contracts/exchange-contracts.js';
 
 export type DbExecutor = SqlClient | IUnitOfWork;
 
@@ -119,27 +121,38 @@ export class PostgresImpactRepository implements IImpactRepository {
 
   public async getGlobalStats(): Promise<GlobalImpactStats> {
     return withTx(this.db, async (tx) => {
+      const completed = await tx.query<{ category: CategoryEnum; quantity: string }>(
+        `SELECT coalesce(i.category, n.category, 'LIBROS') AS category,
+                sum(e.quantity_committed) AS quantity
+         FROM escrows e
+         LEFT JOIN items i ON i.id = e.item_id
+         LEFT JOIN needs n ON n.id = e.need_id
+         WHERE e.status = 'COMPLETED'
+         GROUP BY coalesce(i.category, n.category, 'LIBROS')`,
+      );
+      const savings = completed.rows.reduce((total, row) => {
+        const impact = ACVCalculator.calculate(row.category, Number(row.quantity));
+        total.co2eKg += impact.co2eKg;
+        total.waterLiters += impact.waterLiters;
+        total.wasteDivertedKg += impact.wasteDivertedKg;
+        return total;
+      }, { co2eKg: 0, waterLiters: 0, wasteDivertedKg: 0 });
       const res = await tx.query<{
         total_exchanges: number;
-        total_co2: string | number;
-        total_water: string | number;
-        total_waste: string | number;
         active_students: number;
       }>(
         `SELECT
-          coalesce(sum(total_exchanges), 0)::integer AS total_exchanges,
-          coalesce(sum(total_co2e_saved_kg), 0) AS total_co2,
-          coalesce(sum(total_water_saved_liters), 0) AS total_water,
-          coalesce(sum(total_waste_diverted_kg), 0) AS total_waste,
-          count(*)::integer AS active_students
-         FROM user_impact_profiles`,
+          (SELECT count(*)::integer FROM escrows WHERE status = 'COMPLETED') AS total_exchanges,
+          count(DISTINCT id)::integer AS active_students
+         FROM (SELECT buyer_id AS id FROM escrows WHERE status = 'COMPLETED'
+               UNION ALL SELECT seller_id FROM escrows WHERE status = 'COMPLETED') participants`,
       );
       const row = res.rows[0]!;
       return {
         totalExchangesCompleted: row.total_exchanges,
-        totalCo2eSavedKg: Number(Number(row.total_co2).toFixed(2)),
-        totalWaterSavedLiters: Number(Number(row.total_water).toFixed(1)),
-        totalWasteDivertedKg: Number(Number(row.total_waste).toFixed(2)),
+        totalCo2eSavedKg: Number(savings.co2eKg.toFixed(2)),
+        totalWaterSavedLiters: Number(savings.waterLiters.toFixed(1)),
+        totalWasteDivertedKg: Number(savings.wasteDivertedKg.toFixed(2)),
         activeStudentsCount: row.active_students,
       };
     });

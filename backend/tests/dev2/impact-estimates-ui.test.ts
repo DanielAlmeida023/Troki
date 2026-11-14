@@ -24,3 +24,8 @@ it('propaga un fallo de consulta sin transformarlo en ceros',async()=>{
  vi.stubGlobal('sessionStorage',{getItem:()=>null});vi.stubGlobal('fetch',vi.fn(async()=>new Response(JSON.stringify({detail:'No disponible'}),{status:500})));
  await expect(api.fetchMyImpact()).rejects.toThrow('No disponible');
 });
+it('mapea las estimaciones globales sin duplicarlas ni confundirlas con las personales',async()=>{
+ vi.stubGlobal('sessionStorage',{getItem:()=>null});
+ vi.stubGlobal('fetch',vi.fn(async()=>new Response(JSON.stringify({totalExchangesCompleted:3,totalCo2eSavedKg:41.9,totalWaterSavedLiters:7050,totalWasteDivertedKg:2.05}))));
+ expect(await api.fetchKioskImpact()).toEqual({campusTotalExchanges:3,campusCo2SavedKg:41.9,campusWaterSavedLiters:7050,campusWasteDivertedKg:2.05});
+});

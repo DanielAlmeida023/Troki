@@ -704,8 +704,14 @@ export const api = {
     };
   },
 
-  async fetchKioskImpact(): Promise<KioskMetrics> {
-    return apiFetch('/api/v1/gamification/kiosk');
+  async fetchKioskImpact(): Promise<Pick<KioskMetrics, 'campusTotalExchanges' | 'campusCo2SavedKg' | 'campusWaterSavedLiters' | 'campusWasteDivertedKg'>> {
+    const result = await apiFetch<{ totalExchangesCompleted: number; totalCo2eSavedKg: number; totalWaterSavedLiters: number; totalWasteDivertedKg: number }>('/api/v1/gamification/kiosk');
+    return {
+      campusTotalExchanges: result.totalExchangesCompleted,
+      campusCo2SavedKg: result.totalCo2eSavedKg,
+      campusWaterSavedLiters: result.totalWaterSavedLiters,
+      campusWasteDivertedKg: result.totalWasteDivertedKg,
+    };
   },
 
   async generateImpactCertificate(studentFullName: string): Promise<any> {
