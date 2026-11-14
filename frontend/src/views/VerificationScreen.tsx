@@ -60,9 +60,6 @@ export const VerificationScreen: React.FC = () => {
   const [showQrValidation, setShowQrValidation] = useState(false);
   const [showManualCode, setShowManualCode] = useState(false);
   const [statusLoading, setStatusLoading] = useState<boolean>(false);
-  const [checkinDone, setCheckinDone] = useState<boolean>(
-    Boolean(activeMeeting?.buyerCheckinAt || activeMeeting?.sellerCheckinAt),
-  );
   const [userDistanceMeters, setUserDistanceMeters] = useState<number | null>(null);
 
   // Optical Camera Scanner Modal state
@@ -75,6 +72,8 @@ export const VerificationScreen: React.FC = () => {
   const escrowId = String(activeMeeting?.escrowId || fallbackEscrow?.id || '');
   const isBuyer = user?.id ? user.id === activeMeeting?.buyerId : false;
   const confirmed = details?.isConfirmed === true;
+  const checkinDone = Boolean(isBuyer ? details?.buyerCheckinAt : details?.sellerCheckinAt);
+  const counterpartCheckinDone = Boolean(isBuyer ? details?.sellerCheckinAt : details?.buyerCheckinAt);
 
   const loadMeeting = async () => {
     if (!escrowId) return;
@@ -82,7 +81,11 @@ export const VerificationScreen: React.FC = () => {
     try {
       const result = await api.getMeetingDetails(escrowId);
       if (request !== meetingRequest.current) return;
-      setDetails(result.meeting);
+      setDetails({
+        ...result.meeting,
+        buyerCheckinAt: result.buyerCheckinAt,
+        sellerCheckinAt: result.sellerCheckinAt,
+      });
       setMeetingError('');
     } catch (err: any) {
       if (request === meetingRequest.current) setMeetingError(err?.message || 'No se pudo cargar el encuentro');
@@ -313,8 +316,7 @@ export const VerificationScreen: React.FC = () => {
           userLongitude: lon,
         });
 
-        setCheckinDone(true);
-        await refreshEscrows();
+        await Promise.all([refreshEscrows(), loadMeeting()]);
         showToast(`¡Llegada y ubicación confirmadas en ${matchedSafePoint.code}!`, 'success');
       } catch (err: any) {
         showToast(err?.message || 'Error en validación presencial', 'error');
@@ -585,6 +587,7 @@ export const VerificationScreen: React.FC = () => {
                 ownStatus={isBuyer ? details.buyerStatus : details.sellerStatus}
                 counterpartStatus={isBuyer ? details.sellerStatus : details.buyerStatus}
                 counterpartName={name || (isBuyer ? 'Publicador' : 'Solicitante')}
+                counterpartCheckinDone={counterpartCheckinDone}
                 loading={statusLoading}
                 error={meetingError}
                 onRefresh={loadMeeting}

@@ -215,6 +215,11 @@ describe('Dev 2: HTTP Routes & End-to-End API Dispatcher', () => {
     });
     expect(acceptRes.statusCode).toBe(200);
 
+    const beforeArrival = await app.inject({method: 'GET', url: `/api/v1/coordination/${escrowId}`, headers: authHeader(fakeSessionToken)});
+    expect(beforeArrival.statusCode).toBe(200);
+    expect(beforeArrival.json().buyerCheckinAt).toBeNull();
+    expect(beforeArrival.json().sellerCheckinAt).toBeNull();
+
     // 7. Check-in at safe point totem (Buyer and Seller)
     const checkinBuyerRes = await app.inject({
       method: 'POST',
@@ -229,6 +234,13 @@ describe('Dev 2: HTTP Routes & End-to-End API Dispatcher', () => {
     });
     expect(checkinBuyerRes.statusCode, checkinBuyerRes.body).toBe(200);
 
+    for (const token of [fakeSessionToken, fakeSellerToken]) {
+      const arrival = await app.inject({method: 'GET', url: `/api/v1/coordination/${escrowId}`, headers: authHeader(token)});
+      expect(arrival.statusCode).toBe(200);
+      expect(arrival.json().buyerCheckinAt).toEqual(expect.any(String));
+      expect(arrival.json().sellerCheckinAt).toBeNull();
+    }
+
     const checkinSellerRes = await app.inject({
       method: 'POST',
       url: '/api/v1/verification/totem-checkin',
@@ -242,6 +254,9 @@ describe('Dev 2: HTTP Routes & End-to-End API Dispatcher', () => {
     });
     expect(checkinSellerRes.statusCode, checkinSellerRes.body).toBe(200);
     expect(checkinSellerRes.json().newStatus).toBe(EscrowStatus.CHECKED_IN_BOTH);
+    const bothArrived = await app.inject({method: 'GET', url: `/api/v1/coordination/${escrowId}`, headers: authHeader(fakeSessionToken)});
+    expect(bothArrived.json().buyerCheckinAt).toEqual(expect.any(String));
+    expect(bothArrived.json().sellerCheckinAt).toEqual(expect.any(String));
 
     // 8. Generate dynamic QR (Seller)
     const qrGenRes = await app.inject({

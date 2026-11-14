@@ -1,5 +1,5 @@
 import React from 'react';
-import { CheckCircle2, Navigation, RotateCcw, UserRound } from 'lucide-react';
+import { CheckCircle2, Navigation, RotateCcw, UserRound, MapPin } from 'lucide-react';
 
 const options = [
   { value: 'ON_MY_WAY', status: 'STATUS_ON_WAY', label: 'En camino' },
@@ -7,10 +7,11 @@ const options = [
   { value: 'ARRIVED', status: 'STATUS_AT_TOTEM', label: 'Ya llegué' },
 ] as const;
 
-export function ArrivalStatusPanel({ ownStatus, counterpartStatus, counterpartName, loading, error, onRefresh, onSelect }: {
+export function ArrivalStatusPanel({ ownStatus, counterpartStatus, counterpartName, counterpartCheckinDone, loading, error, onRefresh, onSelect }: {
   ownStatus?: string;
   counterpartStatus?: string;
   counterpartName: string;
+  counterpartCheckinDone?: boolean;
   loading: boolean;
   error?: string;
   onRefresh: () => void;
@@ -49,6 +50,10 @@ export function ArrivalStatusPanel({ ownStatus, counterpartStatus, counterpartNa
         <RotateCcw className="w-3.5 h-3.5" />Actualizar
       </button>
         </div>
+        <p className={`text-[11px] font-semibold flex items-center gap-1.5 ${counterpartCheckinDone ? 'text-emerald-700' : 'text-slate-500'}`}>
+          {counterpartCheckinDone ? <CheckCircle2 className="w-3.5 h-3.5 shrink-0" /> : <MapPin className="w-3.5 h-3.5 shrink-0" />}
+          {counterpartCheckinDone ? 'Ubicación validada' : 'Ubicación pendiente'}
+        </p>
         {error && <p role="alert" className="text-xs text-red-600">No se pudo actualizar. El estado mostrado puede estar desactualizado.</p>}
       </div>
     </div>

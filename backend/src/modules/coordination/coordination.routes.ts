@@ -101,6 +101,10 @@ export async function coordinationRoute(
       'FORBIDDEN',
       'No tienes permiso para visualizar los detalles de este encuentro.',
     );
-    return json(details);
+    return json({
+      ...details,
+      buyerCheckinAt: escrow?.checkedInBuyerAt ?? null,
+      sellerCheckinAt: escrow?.checkedInSellerAt ?? null,
+    });
   }
 }
