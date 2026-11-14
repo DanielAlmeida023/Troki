@@ -712,6 +712,28 @@ describe('Dev 1: API y persistencia PostgreSQL 16 real', () => {
     seller = await login('regular@pucp.edu.pe');
     outsider = await login('otro@pucp.edu.pe');
   });
+  it('pagina 10 publicaciones con total real, sin propias ni duplicados y conserva filtros', async () => {
+    const q = 'paginacion' + randomUUID().replaceAll('-', '');
+    for (let i = 0; i < 21; i++) await item(seller, {title: q + ' ' + i, isSolidarityDonation: i === 20});
+    for (let i = 0; i < 3; i++) await item(buyer, {title: q + ' propia ' + i});
+    const read = async (page: number, filter = '') => {
+      const response = await app.inject({url: '/api/v1/search/items?q=' + q + '&pageSize=10&page=' + page + filter, headers: {cookie: buyer.cookie}});
+      expect(response.statusCode, response.body).toBe(200);
+      return response.json();
+    };
+    const pages = await Promise.all([read(1), read(2), read(3)]);
+    expect(pages.map(p => p.data.length)).toEqual([10, 10, 1]);
+    expect(pages.map(p => p.total)).toEqual([21, 21, 21]);
+    const rows = pages.flatMap(p => p.data);
+    expect(new Set(rows.map(row => row.id)).size).toBe(21);
+    expect(rows.every(row => row.owner_id !== buyer.id)).toBe(true);
+    expect((await read(4)).data).toHaveLength(0);
+    expect((await read(1, '&category=BATAS')).total).toBe(21);
+    expect((await read(1, '&category=LIBROS')).total).toBe(0);
+    expect((await read(1, '&maxTL=0')).total).toBe(1);
+    const anonymous = await app.inject({url: '/api/v1/search/items?q=' + q + '&pageSize=10'});
+    expect(anonymous.json().total).toBe(24);
+  });
   it('búsqueda tolera tildes y errores, combina filtros y usa saldo disponible', async () => {
     await item(seller, {
       title: 'Química experimental singular',

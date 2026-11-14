@@ -25,18 +25,9 @@ export class CatalogDiscoveryService {
       );
       balance = result.data.availableTL;
     }
-    return this.db.run({ userId: user }, async (tx) => {
-      const page = await this.repos(tx).items(input, balance);
-      if (user) {
-        page.data = page.data.filter(
-          (item: { owner_id?: string; ownerId?: string }) =>
-            (item.owner_id || item.ownerId) !== user,
-        );
-        page.total = page.data.length;
-      }
-      return page;
-    });
+    return this.db.run({ userId: user }, (tx) => this.repos(tx).items(input, balance));
   }
+
   needs(input: SearchInput, user?: string) {
     input = validateSearch(input);
     invariant(

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useApp } from '../context/AppContext';
 import { useAuth } from '../context/AuthContext';
 import { useWallet } from '../context/WalletContext';
@@ -9,8 +9,11 @@ import {
 } from '../components/BrandAssets';
 import { Search, SlidersHorizontal, Heart, Plus, Gift, Sparkles } from 'lucide-react';
 import { ItemImage } from '../components/common/ItemImage';
-import type { CategoryCode } from '../types';
+import { api } from '../services/api';
+import type { Item, CategoryCode } from '../types';
 import { formatCategory } from '../utils/formatters';
+
+const PAGE_SIZE = 10;
 
 const HOME_CATEGORIES: Array<{ code: CategoryCode; label: string }> = [
   { code: 'CALCULADORAS', label: 'Calculadoras' },
@@ -24,7 +27,7 @@ const HOME_CATEGORIES: Array<{ code: CategoryCode; label: string }> = [
 export const HomeScreen: React.FC = () => {
   const {
     items,
-    isLoadingItems,
+
     setSelectedItem,
     navigate,
     savedItemIds,
@@ -38,20 +41,41 @@ export const HomeScreen: React.FC = () => {
   const [showAllCategories, setShowAllCategories] = useState(false);
   const [onlySolidarity, setOnlySolidarity] = useState<boolean>(false);
 
+  const [page, setPage] = useState(1);
+  const [pageItems, setPageItems] = useState<Item[]>([]);
+  const [total, setTotal] = useState(0);
+  const [isLoadingItems, setIsLoadingItems] = useState(true);
+  const [error, setError] = useState(false);
+  const [retry, setRetry] = useState(0);
+  const resultsRef = useRef<HTMLDivElement>(null);
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+
+  useEffect(() => {
+    let cancelled = false;
+    setIsLoadingItems(true);
+    setError(false);
+    const timer = setTimeout(() => {
+      api.fetchCatalogPage({page, pageSize: PAGE_SIZE, q: searchQuery, category: selectedCategory, onlySolidarity})
+        .then(result => {
+          if (cancelled) return;
+          const lastPage = Math.max(1, Math.ceil(result.total / PAGE_SIZE));
+          if (page > lastPage) { setPage(lastPage); return; }
+          setPageItems(result.data);
+          setTotal(result.total);
+        })
+        .catch(() => { if (!cancelled) setError(true); })
+        .finally(() => { if (!cancelled) setIsLoadingItems(false); });
+    }, 250);
+    return () => { cancelled = true; clearTimeout(timer); };
+  }, [page, searchQuery, selectedCategory, onlySolidarity, user?.id, items, retry]);
+
+  const changePage = (next: number) => {
+    setPage(next);
+    resultsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
   const visibleCategories = showAllCategories ? HOME_CATEGORIES : HOME_CATEGORIES.slice(0, 4);
 
-  // Exclude own items from public catalog (P1-06 / F-12)
-  const availableItems = items.filter((item) => !user || item.sellerId !== user.id);
-
-  const filteredItems = availableItems.filter((item) => {
-    const matchesSearch =
-      !searchQuery.trim() ||
-      item.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      item.description.toLowerCase().includes(searchQuery.toLowerCase());
-    const matchesCategory = selectedCategory === 'ALL' || item.category === selectedCategory;
-    const matchesSolidarity = !onlySolidarity || item.priceTL === 0 || item.isSolidarityDonation;
-    return matchesSearch && matchesCategory && matchesSolidarity;
-  });
 
   return (
     <div className="flex-1 bg-white px-4 sm:px-6 pt-3.5 pb-3 flex flex-col select-none">
@@ -88,7 +112,7 @@ export const HomeScreen: React.FC = () => {
           <input
             type="text"
             value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
+            onChange={(e) => { setSearchQuery(e.target.value); setPage(1); }}
             placeholder="Buscar libros, calculadoras, batas, etc"
             className="w-full bg-transparent text-[14px] text-[#333333] placeholder-[#666666] focus:outline-none"
           />
@@ -144,7 +168,7 @@ export const HomeScreen: React.FC = () => {
               <button
                 key={cat.code}
                 type="button"
-                onClick={() => setSelectedCategory(isActive ? 'ALL' : cat.code)}
+                onClick={() => { setSelectedCategory(isActive ? 'ALL' : cat.code); setPage(1); }}
                 className="flex flex-col items-center gap-1.5 focus:outline-none min-h-[44px]"
               >
                 <CategoryCircleIcon category={cat.code} active={isActive} />
@@ -165,7 +189,7 @@ export const HomeScreen: React.FC = () => {
       <div className="mt-5 flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
         <button
           type="button"
-          onClick={() => setOnlySolidarity(false)}
+          onClick={() => { setOnlySolidarity(false); setPage(1); }}
           className={`min-h-[44px] px-4 rounded-xl text-xs font-bold transition flex items-center gap-1.5 shrink-0 ${
             !onlySolidarity
               ? 'bg-[#0047FF] text-white shadow-sm'
@@ -178,7 +202,7 @@ export const HomeScreen: React.FC = () => {
 
         <button
           type="button"
-          onClick={() => setOnlySolidarity(true)}
+          onClick={() => { setOnlySolidarity(true); setPage(1); }}
           className={`min-h-[44px] px-4 rounded-xl text-xs font-bold transition flex items-center gap-1.5 shrink-0 ${
             onlySolidarity
               ? 'bg-amber-500 text-white shadow-sm'
@@ -205,7 +229,11 @@ export const HomeScreen: React.FC = () => {
           </button>
         </div>
 
-        {isLoadingItems ? (
+        <div ref={resultsRef} className="scroll-mt-4" />
+        {error ? <div role="alert" className="rounded-2xl bg-red-50 p-4 text-sm text-red-700">
+          No se pudieron cargar las publicaciones.
+          <button type="button" onClick={() => setRetry(value => value + 1)} className="block min-h-[44px] font-bold underline">Reintentar</button>
+        </div> : isLoadingItems ? (
           /* Animated Skeletons (Anti-CLS) */
           <div className="grid grid-cols-2 gap-4">
             {[1, 2, 3, 4].map((n) => (
@@ -225,7 +253,7 @@ export const HomeScreen: React.FC = () => {
               </div>
             ))}
           </div>
-        ) : filteredItems.length === 0 ? (
+        ) : pageItems.length === 0 ? (
           <div className="rounded-[22px] bg-[#F5F8FF] border border-[#D5E8FF] p-6 text-center my-4">
             <p className="text-sm font-bold text-[#001E5A] mb-1">
               No hay publicaciones activas en este filtro
@@ -252,7 +280,7 @@ export const HomeScreen: React.FC = () => {
           </div>
         ) : (
           <div className="grid grid-cols-2 gap-4">
-            {filteredItems.map((item) => {
+            {pageItems.map((item) => {
               const isSaved = savedItemIds.includes(item.id);
               return (
                 <div
@@ -323,6 +351,14 @@ export const HomeScreen: React.FC = () => {
             })}
           </div>
         )}
+        {!isLoadingItems && !error && total > 0 && <nav aria-label="Paginación de publicaciones" className="mt-5 space-y-3">
+          <p role="status" className="text-center text-xs text-slate-500">{(page - 1) * PAGE_SIZE + 1}–{Math.min(page * PAGE_SIZE, total)} de {total} publicaciones</p>
+          <div className="flex items-center justify-between gap-2">
+            <button type="button" disabled={page === 1} onClick={() => changePage(page - 1)} className="min-h-[44px] px-4 rounded-xl bg-slate-100 text-[#0047FF] text-xs font-bold disabled:opacity-40">Anterior</button>
+            <span className="text-xs font-semibold text-slate-600">Página {page} de {totalPages}</span>
+            <button type="button" disabled={page >= totalPages} onClick={() => changePage(page + 1)} className="min-h-[44px] px-4 rounded-xl bg-[#0047FF] text-white text-xs font-bold disabled:opacity-40">Siguiente</button>
+          </div>
+        </nav>}
       </div>
     </div>
   );

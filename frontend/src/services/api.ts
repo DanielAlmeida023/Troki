@@ -244,19 +244,28 @@ export const api = {
     condition?: string;
     affordableForMe?: boolean;
   }): Promise<Item[]> {
+    return (await api.fetchCatalogPage({ ...params, pageSize: 50 })).data;
+  },
+
+  async fetchCatalogPage(params?: {
+    q?: string; category?: string; condition?: string; affordableForMe?: boolean;
+    page?: number; pageSize?: number; onlySolidarity?: boolean;
+  }): Promise<{ data: Item[]; total: number }> {
     const qs = new URLSearchParams();
     if (params?.q) qs.set('q', params.q);
     if (params?.category && params.category !== 'ALL') qs.set('category', params.category);
     if (params?.condition) qs.set('condition', params.condition);
     if (params?.affordableForMe) qs.set('affordableForMe', 'true');
-    qs.set('pageSize', '50');
+    qs.set('pageSize', String(params?.pageSize ?? 10));
+    qs.set('page', String(params?.page ?? 1));
+    if (params?.onlySolidarity) qs.set('maxTL', '0');
 
     const res = await apiFetch<{ data: any[]; total: number }>(
       `/api/v1/search/items?${qs.toString()}`,
     );
     const rows = res?.data || [];
     const ownerMap = await resolveOwnerNames(rows.map((r) => r.owner_id));
-    return rows.map((r) => mapBackendItem(r, ownerMap));
+    return { data: rows.map((r) => mapBackendItem(r, ownerMap)), total: res.total };
   },
 
   async getItemById(id: string): Promise<Item> {
