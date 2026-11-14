@@ -30,13 +30,20 @@ export async function migrateAll(
     await client.query('ALTER TABLE public.schema_migrations ENABLE ROW LEVEL SECURITY');
     await client.query('REVOKE ALL PRIVILEGES ON public.schema_migrations FROM PUBLIC');
     for (const { version, sql } of migrations) {
+      const checksumLF = createHash('sha256')
+        .update(sql.replace(/\r?\n/g, '\n'))
+        .digest('hex');
+      const checksumCRLF = createHash('sha256')
+        .update(sql.replace(/\r?\n/g, '\r\n'))
+        .digest('hex');
       const checksum = createHash('sha256').update(sql).digest('hex');
       const existing = await client.query<{ checksum: string }>(
         'SELECT checksum FROM public.schema_migrations WHERE version=$1',
         [version],
       );
       if (existing.rows[0]) {
-        if (existing.rows[0].checksum !== checksum)
+        const stored = existing.rows[0].checksum;
+        if (stored !== checksum && stored !== checksumLF && stored !== checksumCRLF)
           throw new Error('La migración aplicada fue modificada; crea una nueva migración.');
       } else {
         await client.query('SET LOCAL search_path = public, pg_catalog');
