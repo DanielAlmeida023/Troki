@@ -156,7 +156,13 @@ function mapBackendItem(raw: any, ownerMap: Record<string, string>): Item {
 
 const TX_LABELS: Record<string, string> = {
   SEED_BONUS: 'Bono Semilla de Bienvenida PUCP',
-  ESCROW_LOCK: 'Retención en Custodia (Escrow 72h)',
+  ESCROW_LOCK: 'Trokilines retenidos',
+  ESCROW_UNLOCK: 'Devolución de Trokilines',
+  SAFE_POINT_BONUS: 'Bono por punto seguro',
+  DISPUTE_REFUND: 'Devolución por resolución de reclamo',
+  GHOSTING_FINE: 'Penalidad por inasistencia',
+  GHOSTING_COMPENSATION: 'Compensación por inasistencia',
+  LATE_CANCEL_FINE: 'Penalidad por cancelación tardía',
   ESCROW_RELEASE: 'Liquidación de Custodia por Intercambio',
   ESCROW_REFUND: 'Reembolso de Custodia Cancelada',
   TRANSFER_CREDIT: 'Ingreso por Artículo Entregado',
@@ -461,7 +467,9 @@ export const api = {
         type: txType,
         amountTL: Number(tx.amount ?? 0),
         balanceAfter: Number(tx.balanceAfter ?? 0),
-        description: TX_LABELS[txType] || txType,
+        description: txType === 'ESCROW_SETTLEMENT'
+          ? (Number(tx.amount) > 0 ? 'Cobro por entrega' : 'Pago de entrega desde custodia')
+          : TX_LABELS[txType] || 'Movimiento de Trokilines',
         timestamp: tx.timestamp,
         referenceId: tx.referenceId,
         currentHash: tx.hash || tx.currentHash,

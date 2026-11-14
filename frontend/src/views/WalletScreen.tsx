@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useWallet } from '../context/WalletContext';
 import { useApp } from '../context/AppContext';
 import { useAuth } from '../context/AuthContext';
@@ -27,11 +27,28 @@ export const WalletScreen: React.FC = () => {
     refreshWallet,
     claimSeedBonus,
   } = useWallet();
-  const { myEscrows, openEscrowCoordination, refreshEscrows, refreshCatalog, navigate, goBack, showToast } = useApp();
+  const { myEscrows, items, openEscrowCoordination, refreshEscrows, refreshCatalog, navigate, goBack, showToast } = useApp();
   const { user } = useAuth();
 
   const [cancellingId, setCancellingId] = useState<string | null>(null);
   const [confirmCancelId, setConfirmCancelId] = useState<string | null>(null);
+  const [publicationTitles, setPublicationTitles] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    let cancelled = false;
+    setPublicationTitles({});
+    const references = new Set(transactions.map(tx => tx.referenceId));
+    const itemIds = [...new Set([...myEscrows.asBuyer, ...myEscrows.asSeller]
+      .filter(escrow => references.has(escrow.id) && escrow.itemId)
+      .map(escrow => escrow.itemId!))];
+    void Promise.all(itemIds.map(async id => {
+      const cached = items.find(item => item.id === id);
+      if (cached) return [id, cached.title] as const;
+      try { return [id, (await api.getItemById(id)).title] as const; }
+      catch { return [id, 'Publicación no disponible'] as const; }
+    })).then(titles => { if (!cancelled) setPublicationTitles(Object.fromEntries(titles)); });
+    return () => { cancelled = true; };
+  }, [transactions, myEscrows, items, user?.id]);
 
   const handleClaimBonus = async () => {
     const ok = await claimSeedBonus();
@@ -236,17 +253,19 @@ export const WalletScreen: React.FC = () => {
         ) : (
           <div className="space-y-3">
             {transactions.map((tx) => {
-              const isPositive =
-                tx.type === 'SEED_BONUS' ||
-                tx.type === 'TRANSFER_CREDIT' ||
-                tx.type === 'SOLIDARITY_REWARD' ||
-                tx.type === 'ESCROW_REFUND';
+              const isPositive = tx.amountTL > 0;
+              const fromCustody = tx.type === 'ESCROW_SETTLEMENT' && tx.amountTL < 0;
+              const escrow = [...buyerEscrows, ...sellerEscrows].find(entry => entry.id === tx.referenceId);
+              const itemTitle = escrow?.itemId
+                ? items.find(item => item.id === escrow.itemId)?.title || publicationTitles[escrow.itemId] || 'Cargando publicación…'
+                : escrow?.needId ? 'Solicitud de material' : null;
+              const commitmentId = escrow?.id || (/^ESCROW_|^SAFE_POINT_BONUS$/.test(tx.type) ? tx.referenceId : undefined);
               return (
                 <div
                   key={tx.id}
                   className="rounded-[18px] bg-slate-50 border border-slate-200 p-3.5 flex items-center justify-between gap-3 hover:bg-slate-100/80 transition"
                 >
-                  <div className="flex items-center gap-3 min-w-0">
+                  <div className="flex items-start gap-3 min-w-0 flex-1">
                     <div className="w-10 h-10 rounded-xl bg-white border border-slate-200 flex items-center justify-center shrink-0">
                       {isPositive ? (
                         <ArrowDownLeft className="w-5 h-5 text-emerald-600" />
@@ -255,12 +274,14 @@ export const WalletScreen: React.FC = () => {
                       )}
                     </div>
                     <div className="min-w-0">
-                      <p className="text-xs font-bold text-slate-900 truncate">{tx.description}</p>
+                      <p className="text-xs font-bold text-slate-900 break-words">{tx.description}</p>
+                      {itemTitle && <p className="text-xs font-semibold text-slate-600 mt-1 break-words">{itemTitle}</p>}
+                      {fromCustody && <p className="text-[10px] text-slate-500 mt-1">Usa los TL ya retenidos; no vuelve a descontarlos del disponible.</p>}
                       <p className="text-[10px] text-slate-500">
                         {new Date(tx.timestamp).toLocaleString()}
                       </p>
                       <p className="text-[10px] text-slate-400">
-                        Operación #{String(tx.id || '').slice(0, 8)}
+                        {commitmentId ? 'Compromiso #' + commitmentId.slice(0, 8) : 'Operación #' + String(tx.id || '').slice(0, 8)}
                       </p>
                     </div>
                   </div>
@@ -270,10 +291,10 @@ export const WalletScreen: React.FC = () => {
                         isPositive ? 'text-emerald-700' : 'text-[#006699]'
                       }`}
                     >
-                      {isPositive ? '+' : '-'}
+                      {isPositive ? '+' : tx.amountTL < 0 ? '-' : ''}
                       {Math.abs(Number(tx.amountTL ?? 0)).toFixed(2)} TL
                     </span>
-                    <p className="text-[10px] text-slate-500">Saldo: {Number(tx.balanceAfter ?? 0).toFixed(2)} TL</p>
+                    <p className="text-[10px] text-slate-500">Disponible: {Number(tx.balanceAfter ?? 0).toFixed(2)} TL</p>
                   </div>
                 </div>
               );
