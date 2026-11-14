@@ -294,6 +294,10 @@ describe("Auditoría Integral Backend: Flujos Inter-Modulares, BVA y Reglas de N
         attire: { color: AttireColorEnum.NEGRO, upper: AttireUpperEnum.CASACA },
       });
 
+      const escrow = (await container.escrowRepo.findById(escrowId))!;
+      escrow.recordPartyCheckin("BUYER");
+      escrow.recordPartyCheckin("SELLER");
+      await container.escrowRepo.save(escrow);
       const qr = await container.generateDynamicQRUseCase.execute({
         escrowId,
         userId: sellerId,

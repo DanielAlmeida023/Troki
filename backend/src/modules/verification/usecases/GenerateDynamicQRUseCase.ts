@@ -62,6 +62,13 @@ export class GenerateDynamicQRUseCase {
       });
     }
 
+    if (escrow.getStatus() !== EscrowStatus.CHECKED_IN_BOTH || !escrow.checkedInBuyerAt || !escrow.checkedInSellerAt) {
+      throw new InvalidOperationException(
+        "ERR_LOCATION_VALIDATION_REQUIRED",
+        "Ambas personas deben validar su ubicación en el punto de encuentro antes de generar o validar el QR."
+      );
+    }
+
     const now = Date.now();
     for (const [code, existing] of this.activeSessions.entries()) {
       if (existing.expiresAt <= now) {

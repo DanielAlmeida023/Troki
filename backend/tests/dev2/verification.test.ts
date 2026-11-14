@@ -56,6 +56,10 @@ describe("M9: QR - Presencial Verification & Ephemeral Tokens", () => {
     });
   });
 
+  async function validateLocations() {
+    for (const userId of [buyerId, sellerId]) await container.totemCheckinUseCase.execute({escrowId,userId,userLatitude:-12.06941,userLongitude:-77.08011,totemQrStaticSecret:"TOTEM_SECRET_BIB_CENTRAL_2026"});
+  }
+
   it("should validate totem check-in when within 50m geofence and correct secret", async () => {
     // Biblioteca Central coords: (-12.0694, -77.0801)
     // First party checks in
@@ -97,6 +101,7 @@ describe("M9: QR - Presencial Verification & Ephemeral Tokens", () => {
   });
 
   it("should generate Ed25519 dynamic QR and settle exchange upon counterparty scan", async () => {
+    await validateLocations();
     // Seller generates dynamic QR
     const qrData = await container.generateDynamicQRUseCase.execute({
       escrowId,
@@ -128,6 +133,7 @@ describe("M9: QR - Presencial Verification & Ephemeral Tokens", () => {
   });
 
   it("should support fallback 6-char manual code redemption", async () => {
+    await validateLocations();
     const qrData = await container.generateDynamicQRUseCase.execute({
       escrowId,
       userId: sellerId,
@@ -143,7 +149,17 @@ describe("M9: QR - Presencial Verification & Ephemeral Tokens", () => {
     expect(redeemRes.status).toBe(EscrowStatus.COMPLETED);
   });
 
+  it.each([[[]], [[buyerId]], [[sellerId]]])("blocks QR and settlement without both check-ins: %j", async (parties) => {
+    for (const userId of parties) await container.totemCheckinUseCase.execute({escrowId,userId,userLatitude:-12.06941,userLongitude:-77.08011,totemQrStaticSecret:"TOTEM_SECRET_BIB_CENTRAL_2026"});
+    await expect(container.generateDynamicQRUseCase.execute({escrowId,userId:sellerId})).rejects.toThrow("Ambas personas");
+    const signed = container.qrSigner.generateEphemeralToken(escrowId,sellerId,"SELLER",300);
+    await expect(container.redeemQRCodeUseCase.execute({escrowId,scannerUserId:buyerId,qrToken:signed.token})).rejects.toThrow("Ambas personas");
+    expect((await container.walletService.getAvailableBalance(buyerId)).availableTL).toBe(38);
+    expect((await container.walletService.getAvailableBalance(sellerId)).availableTL).toBe(50);
+  });
+
   it("should reject expired dynamic QR (> 300s TTL)", async () => {
+    await validateLocations();
     // Signer generates expired token (60 seconds in the past, exceeds 10s skew)
     const expiredToken = container.qrSigner.generateEphemeralToken(escrowId, sellerId, "SELLER", -60);
 

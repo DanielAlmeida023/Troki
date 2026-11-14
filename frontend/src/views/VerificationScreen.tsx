@@ -624,11 +624,11 @@ export const VerificationScreen: React.FC = () => {
 
               <button
                 type="button"
-                disabled={statusLoading}
+                disabled={statusLoading || !checkinDone || !counterpartCheckinDone}
                 onClick={isBuyer ? () => setShowQrValidation(value => !value) : handleGenerateEd25519Qr}
                 aria-expanded={isBuyer ? showQrValidation : undefined}
                 aria-controls={isBuyer ? 'qr-validation-options' : undefined}
-                className="flex-1 min-h-[44px] rounded-xl bg-[#FCC015] hover:bg-[#E5AC10] text-[#001E5A] font-bold text-xs flex items-center justify-center gap-1.5 transition"
+                className="disabled:opacity-50 disabled:cursor-not-allowed flex-1 min-h-[44px] rounded-xl bg-[#FCC015] hover:bg-[#E5AC10] text-[#001E5A] font-bold text-xs flex items-center justify-center gap-1.5 transition"
               >
                 <QrCode className="w-4 h-4" />
                 <span>{isBuyer ? 'Validar QR' : 'Generar QR'}</span>
@@ -657,7 +657,8 @@ export const VerificationScreen: React.FC = () => {
                     </p>
                   </div>
                 )}
-            {isBuyer && showQrValidation && (
+            {(!checkinDone || !counterpartCheckinDone) && <p className="text-xs text-white/90">Ambos deben validar su ubicación para habilitar el QR.</p>}
+            {isBuyer && showQrValidation && checkinDone && counterpartCheckinDone && (
               <form id="qr-validation-options" onSubmit={handleRedeemQr} className="border-t border-white/25 pt-4 space-y-4 text-left">
                 <div className="grid grid-cols-2 gap-3">
                   <button type="button" disabled={statusLoading} onClick={() => { setShowManualCode(false); void handleStartCameraScan(); }} className="min-h-[64px] min-w-0 px-2 py-3 rounded-xl border border-white/30 bg-white/10 text-white hover:bg-white/20 text-xs font-bold flex flex-col items-center justify-center gap-2 transition disabled:opacity-50">
