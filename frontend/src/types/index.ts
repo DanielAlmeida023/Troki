@@ -149,6 +149,14 @@ export interface NeedPost {
   expiresAt: string;
 }
 
+export interface ExchangeActivity {
+  completedExchanges: number;
+  deliveries: number;
+  receipts: number;
+  donations: number;
+  participants: number;
+}
+
 export interface ImpactMetrics {
   userId: string;
   totalCompletedExchanges: number;

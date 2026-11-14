@@ -1,5 +1,6 @@
 import type {
   CategoryCode,
+  ExchangeActivity,
   EscrowRecord,
   ImpactMetrics,
   Item,
@@ -690,6 +691,10 @@ export const api = {
   },
 
   // 6. Gamification & Environmental Impact ACV
+  async fetchExchangeActivity(): Promise<{ personal: ExchangeActivity; campus: ExchangeActivity }> {
+    return apiFetch('/api/v1/gamification/activity');
+  },
+
   async fetchMyImpact(): Promise<ImpactMetrics> {
     return apiFetch('/api/v1/gamification/me');
   },

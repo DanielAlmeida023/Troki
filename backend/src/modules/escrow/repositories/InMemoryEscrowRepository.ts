@@ -1,4 +1,4 @@
-import { IEscrowRepository } from "./IEscrowRepository.js";
+import { IEscrowRepository, type ExchangeActivity } from "./IEscrowRepository.js";
 import { IFifoQueueRepository } from "./IFifoQueueRepository.js";
 import { EscrowContract } from "../domain/EscrowContract.js";
 import { FifoQueueEntry } from "../domain/FifoQueueEntry.js";
@@ -6,6 +6,17 @@ import { EscrowStatus } from "../../../shared/contracts/exchange-contracts.js";
 
 export class InMemoryEscrowRepository implements IEscrowRepository {
   private escrows = new Map<string, EscrowContract>();
+
+  public async getCompletedActivity(userId?: string): Promise<ExchangeActivity> {
+    const rows = [...this.escrows.values()].filter(e => e.getStatus() === EscrowStatus.COMPLETED && (!userId || e.buyerId === userId || e.sellerId === userId));
+    return {
+      completedExchanges: rows.length,
+      deliveries: rows.filter(e => !userId || e.sellerId === userId).length,
+      receipts: rows.filter(e => !userId || e.buyerId === userId).length,
+      donations: rows.filter(e => (!userId || e.sellerId === userId) && (e.isSolidarityDonation || e.totalAmountTL === 0)).length,
+      participants: new Set(rows.flatMap(e => [e.buyerId, e.sellerId])).size,
+    };
+  }
 
   public async findById(id: string): Promise<EscrowContract | null> {
     return this.escrows.get(id) ?? null;

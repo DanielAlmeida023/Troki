@@ -19,6 +19,16 @@ export async function gamificationRoute(
   ctx: HttpContext,
   path: string,
 ): Promise<Response | undefined> {
+  if (path === 'activity' && req.method === 'GET') {
+    const user = await currentUser(ctx, req);
+    invariant(user, 401, 'UNAUTHENTICATED', 'Inicia sesión para continuar.');
+    const [personal, campus] = await Promise.all([
+      ctx.container.escrowRepo.getCompletedActivity(user.id),
+      ctx.container.escrowRepo.getCompletedActivity(),
+    ]);
+    return json({ personal, campus });
+  }
+
   if ((path === 'me' || path === 'impact/me') && req.method === 'GET') {
     const user = await currentUser(ctx, req);
     return json(await ctx.container.gamificationController.getMyImpact(user.id));

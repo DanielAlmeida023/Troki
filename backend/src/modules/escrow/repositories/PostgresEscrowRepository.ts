@@ -52,6 +52,32 @@ const ESCROW_COLUMNS = `
 export class PostgresEscrowRepository implements IEscrowRepository {
   constructor(private readonly db: DbExecutor) {}
 
+  public async getCompletedActivity(userId?: string) {
+    return withTx(this.db, async tx => {
+      const result = await tx.query<{
+        completed: number; deliveries: number; receipts: number; donations: number; participants: number;
+      }>(
+        `WITH completed AS (
+           SELECT buyer_id, seller_id, total_amount_tl, is_solidarity_donation
+           FROM escrows WHERE status = 'COMPLETED'
+             AND ($1::uuid IS NULL OR buyer_id = $1 OR seller_id = $1)
+         )
+         SELECT count(*)::integer AS completed,
+           count(*) FILTER (WHERE $1::uuid IS NULL OR seller_id = $1)::integer AS deliveries,
+           count(*) FILTER (WHERE $1::uuid IS NULL OR buyer_id = $1)::integer AS receipts,
+           count(*) FILTER (WHERE ($1::uuid IS NULL OR seller_id = $1)
+             AND (is_solidarity_donation OR total_amount_tl = 0))::integer AS donations,
+           (SELECT count(DISTINCT id)::integer FROM (
+             SELECT buyer_id AS id FROM completed UNION ALL SELECT seller_id FROM completed
+           ) parties) AS participants
+         FROM completed`,
+        [userId ?? null],
+      );
+      const row = result.rows[0]!;
+      return { completedExchanges: row.completed, deliveries: row.deliveries, receipts: row.receipts, donations: row.donations, participants: row.participants };
+    });
+  }
+
   public async findById(id: string): Promise<EscrowContract | null> {
     return withTx(this.db, async (tx) => {
       const res = await tx.query<EscrowRow>(
