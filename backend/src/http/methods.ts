@@ -42,7 +42,7 @@ const ROUTES: Array<{ pattern: RegExp; methods: readonly string[] }> = [
     pattern: /^\/api\/v1\/(verification|qr)\/(checkin|totem-checkin|generate-qr|generate|redeem-qr|redeem|reject-delivery)$/,
     methods: ['POST'],
   },
-  { pattern: /^\/api\/v1\/(gamification|impact)\/(me|impact\/me|kiosk)$/, methods: ['GET'] },
+  { pattern: /^\/api\/v1\/(gamification|impact)\/(me|impact\/me|kiosk|activity)$/, methods: ['GET'] },
   { pattern: /^\/api\/v1\/(gamification|impact)\/certificate$/, methods: ['GET', 'POST'] },
   { pattern: /^\/api\/v1\/(gamification|impact)\/rate$/, methods: ['POST'] },
   {

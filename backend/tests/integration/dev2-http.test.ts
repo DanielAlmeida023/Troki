@@ -83,6 +83,21 @@ describe('Dev 2: HTTP Routes & End-to-End API Dispatcher', () => {
     authorization: `Bearer ${token}`,
   });
 
+  it('serves pilot activity through the full HTTP dispatcher and requires authentication', async () => {
+    const res = await app.inject({
+      method: 'GET',
+      url: '/api/v1/gamification/activity',
+      headers: authHeader(fakeSessionToken),
+    });
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toEqual({
+      personal: { completedExchanges: 0, deliveries: 0, receipts: 0, donations: 0, participants: 0 },
+      campus: { completedExchanges: 0, deliveries: 0, receipts: 0, donations: 0, participants: 0 },
+    });
+    const unauthenticated = await app.inject({method: 'GET', url: '/api/v1/gamification/activity'});
+    expect(unauthenticated.statusCode).toBe(401);
+  });
+
   it('claims seed bonus and checks wallet balance through HTTP', async () => {
     // 1. Claim seed bonus (+50 TL)
     const seedRes = await app.inject({
