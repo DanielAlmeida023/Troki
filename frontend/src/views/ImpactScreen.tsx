@@ -96,16 +96,24 @@ export const ImpactScreen: React.FC = () => {
         <p className="text-xs text-white/80 mt-2">Acumulado de tus intercambios completados, según los factores por categoría de las publicaciones.</p>
         {impactError && <p role="alert" className="text-xs text-white mt-3">No se pudieron cargar tus estimaciones. Pulsa Actualizar para volver a intentarlo.</p>}
         <div className="mt-4 pt-4 border-t border-white/20">{impactCards(impact?.totalCo2SavedKg, impact?.totalWaterSavedLiters, impact?.totalWasteDivertedKg, true)}</div>
+        <button type="button" disabled className="mt-4 w-full min-h-[46px] rounded-xl bg-white/15 text-white/70 font-bold text-xs flex items-center justify-center gap-2 px-3 py-2 cursor-not-allowed"><Award className="w-4 h-4 shrink-0" />Certificado ambiental · Próximamente</button>
       </section>
 
-      <section className="mt-6" aria-busy={loading}>
-        <h2 className="text-[16px] font-bold text-slate-900 mb-3 flex items-center gap-2"><Users className="w-4 h-4 text-[#0047FF]" />Reutilización en el campus</h2>
-        <div className="rounded-2xl bg-slate-50 border border-slate-200 p-4 grid grid-cols-2 gap-3">
-          <div className="p-3 bg-white rounded-xl border border-slate-100"><p className="text-[11px] text-slate-500">Intercambios completados</p><p className="text-xl font-bold text-[#0047FF] mt-1">{loading ? '…' : activity?.campus.completedExchanges ?? '—'}</p></div>
-          <div className="p-3 bg-white rounded-xl border border-slate-100"><p className="text-[11px] text-slate-500">Donaciones completadas</p><p className="text-xl font-bold text-[#0047FF] mt-1">{loading ? '…' : activity?.campus.donations ?? '—'}</p></div>
-          <div className="col-span-2 p-3 bg-white rounded-xl border border-slate-100 flex items-center justify-between gap-3"><p className="text-xs text-slate-500">Participantes en intercambios completados</p><p className="text-xl font-bold text-[#006699]">{loading ? '…' : activity?.campus.participants ?? '—'}</p></div>
+      <section className="mt-6 rounded-2xl bg-slate-50 border border-slate-200 p-4 space-y-4" aria-busy={loading}>
+        <p className="text-[11px] uppercase tracking-wider text-slate-500 font-semibold">Actividad global del campus</p>
+        <h2 className="text-[16px] font-bold text-slate-900">Reutilización en el campus</h2>
+        <p className="text-xs text-slate-500">Entregas completadas por la comunidad de Troki.</p>
+        <div className="grid grid-cols-2 gap-3">
+          {[
+            {label: 'Intercambios completados', value: activity?.campus.completedExchanges, Icon: CheckCircle2},
+            {label: 'Donaciones completadas', value: activity?.campus.donations, Icon: Heart},
+            {label: 'Participantes', value: activity?.campus.participants, Icon: Users},
+          ].map(({label, value, Icon}) => <div key={label} className="rounded-xl bg-white border border-slate-100 p-3 space-y-2 last:col-span-2">
+            <p className="text-[11px] text-slate-500 flex items-center gap-1.5"><Icon className="w-3.5 h-3.5 shrink-0 text-[#0047FF]" />{label}</p>
+            <p className="text-xl font-extrabold text-[#006699]">{loading ? '…' : value ?? '—'}</p>
+          </div>)}
         </div>
-        <p className="text-[11px] text-slate-500 mt-2">Cada compromiso se cuenta una sola vez. Las donaciones forman parte del total.</p>
+        <p className="text-[11px] text-slate-500">Cada compromiso y cada participante se cuentan una sola vez. Las donaciones forman parte del total.</p>
       </section>
 
       <section className="mt-4 rounded-2xl bg-slate-50 border border-slate-200 p-4 space-y-4" aria-busy={loading}>
@@ -114,7 +122,6 @@ export const ImpactScreen: React.FC = () => {
         <p className="text-xs text-slate-500">Acumulado del campus, según los factores por categoría de las publicaciones. Cada entrega completada se cuenta una sola vez.</p>
         {campusImpactError && <p role="alert" className="text-xs text-red-700">No se pudieron cargar las estimaciones del campus. Pulsa Actualizar para volver a intentarlo.</p>}
         {impactCards(campusImpact?.campusCo2SavedKg, campusImpact?.campusWaterSavedLiters, campusImpact?.campusWasteDivertedKg)}
-        <button type="button" disabled className="w-full min-h-[46px] rounded-xl bg-slate-200 text-slate-500 font-bold text-xs flex items-center justify-center gap-2 px-3 py-2 cursor-not-allowed"><Award className="w-4 h-4 shrink-0" />Certificado ambiental · Próximamente</button>
       </section>
     </div>
   );
