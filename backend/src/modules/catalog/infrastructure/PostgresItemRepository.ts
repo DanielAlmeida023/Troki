@@ -5,7 +5,8 @@ import type { IItemRepository } from '../domain/repositories/IItemRepository.js'
 export const itemColumns = `i.id,i.owner_id,i.title,i.description,i.category,i.condition,i.specs,i.operational_checklist,
   i.unit_price_tl,i.is_solidarity_donation,i.preferred_safe_point,i.quantity_total,i.quantity_available,i.quantity_reserved,
   i.quantity_delivered,i.status,i.created_at,i.last_activity_at,i.expires_at,
-  ARRAY(SELECT image_id FROM item_photo_links p WHERE p.item_id=i.id ORDER BY position) AS image_ids`;
+  ARRAY(SELECT image_id FROM item_photo_links p WHERE p.item_id=i.id ORDER BY position) AS image_ids,
+  (EXISTS(SELECT 1 FROM escrows e WHERE e.item_id=i.id) OR i.quantity_reserved > 0 OR i.quantity_delivered > 0) AS has_orders`;
 export class PostgresItemRepository implements IItemRepository {
   constructor(private readonly tx: SqlClient) {}
   async findById(id: string, lock = false): Promise<Item | undefined> {
@@ -100,6 +101,12 @@ export class PostgresItemRepository implements IItemRepository {
     await this.tx.query('DELETE FROM item_photo_links WHERE item_id=$1', [id]);
     await this.tx.query('DELETE FROM user_favorites WHERE item_id=$1', [id]);
     await this.tx.query('DELETE FROM fifo_queue WHERE item_id=$1', [id]);
-    await this.tx.query('DELETE FROM items WHERE id=$1', [id]);
+    const res = await this.tx.query('DELETE FROM items WHERE id=$1', [id]);
+    invariant(
+      res.rowCount !== null && res.rowCount > 0,
+      404,
+      'ITEM_NOT_FOUND',
+      'No se pudo eliminar la publicación.',
+    );
   }
 }

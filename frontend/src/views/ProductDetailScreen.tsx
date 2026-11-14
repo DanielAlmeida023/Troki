@@ -178,15 +178,17 @@ export const ProductDetailScreen: React.FC = () => {
               >
                 {itemStatus === 'PAUSED' ? '▶ Reanudar publicación' : '⏸ Pausar publicación'}
               </button>
-              <button
-                type="button"
-                onClick={() => setShowDeleteModal(true)}
-                className="min-h-[44px] px-4 py-2.5 rounded-xl text-xs font-bold bg-red-50 text-red-600 hover:bg-red-100 border border-red-200 transition shadow-xs active:scale-95 flex items-center justify-center gap-1.5"
-                title="Eliminar publicación si no ha sido solicitada"
-              >
-                <Trash2 className="w-3.5 h-3.5" />
-                <span>Eliminar</span>
-              </button>
+              {!item.hasOrders && (
+                <button
+                  type="button"
+                  onClick={() => setShowDeleteModal(true)}
+                  className="min-h-[44px] px-4 py-2.5 rounded-xl text-xs font-bold bg-red-50 text-red-600 hover:bg-red-100 border border-red-200 transition shadow-xs active:scale-95 flex items-center justify-center gap-1.5"
+                  title="Eliminar publicación si no ha sido solicitada"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  <span>Eliminar</span>
+                </button>
+              )}
             </div>
           </div>
         ) : (

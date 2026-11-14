@@ -119,6 +119,14 @@ export const ProfileScreen: React.FC = () => {
             sellerId: raw.owner_id || raw.ownerId || user.id,
             preferredSafePoint: raw.preferred_safe_point || raw.preferredSafePoint || 'CIA',
             quantityAvailable: Number(raw.quantity_available ?? raw.quantityAvailable ?? 1),
+            quantityReserved: Number(raw.quantity_reserved ?? raw.quantityReserved ?? 0),
+            quantityDelivered: Number(raw.quantity_delivered ?? raw.quantityDelivered ?? 0),
+            hasOrders: Boolean(
+              raw.has_orders ??
+              raw.hasOrders ??
+              (Number(raw.quantity_reserved ?? raw.quantityReserved ?? 0) > 0 ||
+                Number(raw.quantity_delivered ?? raw.quantityDelivered ?? 0) > 0)
+            ),
             status: (raw.status || 'ACTIVE') as 'ACTIVE' | 'PAUSED' | 'EXPIRED',
             specs: raw.specs || {},
             isSolidarityDonation: Boolean(raw.is_solidarity_donation ?? raw.isSolidarityDonation),
@@ -168,13 +176,15 @@ export const ProfileScreen: React.FC = () => {
 
   const handleDeleteItem = async () => {
     if (!itemToDelete) return;
+    const targetId = itemToDelete.id;
     setIsDeletingItem(true);
     try {
-      await api.deleteItem(itemToDelete.id);
+      await api.deleteItem(targetId);
       showToast('Publicación eliminada correctamente', 'success');
-      setMyItems((prev) => prev.filter((i) => i.id !== itemToDelete.id));
-      await refreshCatalog();
+      setMyItems((prev) => prev.filter((i) => i.id !== targetId));
       setItemToDelete(null);
+      await refreshCatalog();
+      await fetchMyPublishedItems();
     } catch (err: any) {
       showToast(err?.message || 'No se pudo eliminar la publicación', 'error');
     } finally {
@@ -482,30 +492,41 @@ export const ProfileScreen: React.FC = () => {
                         <p className="text-white text-[9.5px] font-bold line-clamp-1">{item.title}</p>
                         <p className="text-[#FCC015] text-[9.5px] font-black">{item.priceTL === 0 ? '0 TL (Donación)' : `${item.priceTL} TL`}</p>
                       </div>
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setItemToDelete(item);
-                        }}
-                        className="absolute top-1 left-1 w-[28px] h-[28px] rounded-lg text-[10px] font-bold bg-red-600/85 hover:bg-red-700 text-white backdrop-blur-sm transition shadow-xs flex items-center justify-center active:scale-95"
-                        title="Eliminar publicación"
-                        aria-label="Eliminar publicación"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={(e) => handleTogglePauseItem(e, item)}
-                        className={`absolute top-1 right-1 px-2.5 py-1 rounded-lg min-h-[28px] text-[10px] font-bold backdrop-blur-sm transition shadow-xs ${
-                          item.status === 'PAUSED'
-                            ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
-                            : 'bg-black/60 text-white hover:bg-black/80'
-                        }`}
-                        title={item.status === 'PAUSED' ? 'Reanudar publicación' : 'Pausar publicación'}
-                      >
-                        {item.status === 'PAUSED' ? '▶ Reanudar' : '⏸ Pausar'}
-                      </button>
+                      {/* Action 1: Delete button - Only shown if item has never been ordered */}
+                      {!item.hasOrders && item.quantityAvailable > 0 && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setItemToDelete(item);
+                          }}
+                          className="absolute top-1 left-1 w-[28px] h-[28px] rounded-lg text-[10px] font-bold bg-red-600/85 hover:bg-red-700 text-white backdrop-blur-sm transition shadow-xs flex items-center justify-center active:scale-95"
+                          title="Eliminar publicación"
+                          aria-label="Eliminar publicación"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+
+                      {/* Action 2: Pause/Resume or Out of Stock Badge */}
+                      {item.quantityAvailable === 0 ? (
+                        <span className="absolute top-1 right-1 px-2 py-0.5 rounded-md text-[9px] font-bold bg-slate-900/80 text-amber-300 backdrop-blur-sm border border-slate-700">
+                          Entregado
+                        </span>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={(e) => handleTogglePauseItem(e, item)}
+                          className={`absolute top-1 right-1 px-2.5 py-1 rounded-lg min-h-[28px] text-[10px] font-bold backdrop-blur-sm transition shadow-xs ${
+                            item.status === 'PAUSED'
+                              ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
+                              : 'bg-black/60 text-white hover:bg-black/80'
+                          }`}
+                          title={item.status === 'PAUSED' ? 'Reanudar publicación' : 'Pausar publicación'}
+                        >
+                          {item.status === 'PAUSED' ? '▶ Reanudar' : '⏸ Pausar'}
+                        </button>
+                      )}
                     </div>
                   ))}
                 </div>

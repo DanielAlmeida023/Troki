@@ -24,4 +24,5 @@ export interface Item {
   last_activity_at: Date;
   expires_at: Date;
   image_ids: string[];
+  has_orders?: boolean;
 }

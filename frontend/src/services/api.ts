@@ -148,6 +148,14 @@ function mapBackendItem(raw: any, ownerMap: Record<string, string>): Item {
     sellerId: ownerId,
     preferredSafePoint: raw.preferred_safe_point || raw.preferredSafePoint || 'CIA',
     quantityAvailable: Number(raw.quantity_available ?? raw.quantityAvailable ?? 1),
+    quantityReserved: Number(raw.quantity_reserved ?? raw.quantityReserved ?? 0),
+    quantityDelivered: Number(raw.quantity_delivered ?? raw.quantityDelivered ?? 0),
+    hasOrders: Boolean(
+      raw.has_orders ??
+      raw.hasOrders ??
+      (Number(raw.quantity_reserved ?? raw.quantityReserved ?? 0) > 0 ||
+        Number(raw.quantity_delivered ?? raw.quantityDelivered ?? 0) > 0)
+    ),
     status: (raw.status || 'ACTIVE') as 'ACTIVE' | 'PAUSED' | 'EXPIRED',
     specs: raw.specs || {},
     isSolidarityDonation: Boolean(raw.is_solidarity_donation ?? raw.isSolidarityDonation),

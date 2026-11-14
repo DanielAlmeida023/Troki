@@ -44,6 +44,9 @@ export interface Item {
   sellerId: string;
   preferredSafePoint: string;
   quantityAvailable: number;
+  quantityReserved?: number;
+  quantityDelivered?: number;
+  hasOrders?: boolean;
   status: 'ACTIVE' | 'PAUSED' | 'EXPIRED';
   specs: Record<string, any>;
   isSolidarityDonation: boolean;
