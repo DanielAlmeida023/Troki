@@ -184,7 +184,7 @@ export class IdentityAuthService {
     const localPart = email.split('@')[0]!;
     const fullName = (params.fullName.trim() || localPart).toUpperCase();
     // RN-02: Freshman status is strictly derived from the Lima academic year and student code email format.
-    // Manual overrides are not permitted; personalized aliases (e.g. almeida.daniel@pucp.edu.pe) return false.
+    // Manual overrides are not permitted; personalized aliases (e.g. usuario.ejemplo@pucp.edu.pe) return false.
     const freshmanFlag = isFreshman(email, this.clock.now());
     const googleSub = `pucp-oidc-${localPart}`;
     const token = randomBytes(32).toString('base64url');
